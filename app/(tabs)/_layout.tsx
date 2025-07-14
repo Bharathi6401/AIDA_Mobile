@@ -10,7 +10,7 @@ export default function TabLayout() {
 
   return (
     <Tabs>
-      <Tabs.Screen name="home" options={{ title: 'Dashnoard' }} />
+      <Tabs.Screen name="home" options={{ title: 'Dashnoard',  headerShown: false }} />
       <Tabs.Screen name="two" options={{ title: 'Second' }} />
     </Tabs>
   );
