@@ -19,19 +19,21 @@
 //   );
 // }
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Button } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import Header from '@/components/home/Header';
 import StatsCard from '@/components/home/StatsCard';
 import ModuleCard from '@/components/home/ModuleCard';
 import { modules, stats } from '../../data/moduleData';
+import { useAuthStore } from '@/store/useAuthStore';
 
 export default function SilverManufacturingApp() {
+  const logout = useAuthStore((s) => s.logout);
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
       
-      <Header />
+      <Header logout={logout} />
 
       <ScrollView 
         style={styles.scrollView}
@@ -41,6 +43,7 @@ export default function SilverManufacturingApp() {
         {/* Stats Section */}
         <View style={styles.statsSection}>
           <Text style={styles.sectionTitle}>Today's Overview</Text>
+          
           <View style={styles.statsContainer}>
             {stats.map((stat, index) => (
               <StatsCard key={index} stat={stat} />
