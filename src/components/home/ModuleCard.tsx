@@ -1,5 +1,6 @@
 import React from 'react';
 import { TouchableOpacity, Image, StyleSheet, Dimensions } from 'react-native';
+import { router } from 'expo-router';
 
 const { width } = Dimensions.get('window');
 
@@ -16,12 +17,22 @@ interface ModuleCardProps {
 }
 
 export default function ModuleCard({ module }: ModuleCardProps) {
+  const handlePress = () => {
+    if (module.id === 3) {
+      router.push('/quality-control');
+    }
+  };
+
   return (
-    <TouchableOpacity key={module.id} style={styles.moduleCard}>
+    <TouchableOpacity 
+      key={module.id} 
+      style={styles.moduleCard}
+      onPress={handlePress}
+    >
       <Image 
         source={module.image}
         style={styles.moduleImage}
-        resizeMode="cover"
+        resizeMode="contain"
       />
     </TouchableOpacity>
   );
@@ -29,14 +40,16 @@ export default function ModuleCard({ module }: ModuleCardProps) {
 
 const styles = StyleSheet.create({
   moduleCard: {
+    display: 'flex',
+    alignItems: 'center',
     width: (width - 52) / 2,
     borderRadius: 16,
     marginBottom: 16,
     overflow: 'hidden',
   },
   moduleImage: {
-    width: '100%',
-    height: 140,
+    width: 85,
+    height: 85,
     borderRadius: 16,
   },
 });

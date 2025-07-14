@@ -22,7 +22,7 @@ const styles = StyleSheet.create({
   statCard: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    padding: 24,
+    padding: 5,
     borderRadius: 20,
     marginHorizontal: 6,
     alignItems: 'center',
