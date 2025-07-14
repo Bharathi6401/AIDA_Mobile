@@ -1,86 +1,141 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
-    View,
-    TextInput,
-    Button,
-    Text,
-    StyleSheet,
-    useColorScheme,
-} from 'react-native';
-import { useAuthStore } from '@/store/useAuthStore';
-import { Redirect } from 'expo-router';
+  View,
+  TextInput,
+  Text,
+  StyleSheet,
+  useColorScheme,
+  ImageBackground,
+  TouchableOpacity,
+} from "react-native";
+import { useAuthStore } from "@/store/useAuthStore";
+import { Redirect } from "expo-router";
+import { BlurView } from "expo-blur";
 
 export default function LoginScreen() {
-    const { login, isLoading, token } = useAuthStore();
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
-    const theme = useColorScheme();
+  const { login, isLoading, token } = useAuthStore();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const theme = useColorScheme();
 
-    if (token) {
-        return <Redirect href="/home" />;
+  if (token) {
+    return <Redirect href="/home" />;
+  }
+
+  const handleLogin = async () => {
+    try {
+      await login(email, password);
+    } catch (err: any) {
+      setError("Login failed. Check credentials.");
     }
+  };
 
-    const handleLogin = async () => {
-        try {
-            await login(email, password);
-        } catch (err: any) {
-            setError('Login failed. Check credentials.');
-        }
-    };
+  const isDark = theme === "dark";
+  const themedStyles = styles(isDark);
 
-    const isDark = theme === 'dark';
-    const themedStyles = styles(isDark);
+  return (
+    <>
+    <ImageBackground
+      source={require("../assets/images/factory.jpg")} 
+      style={themedStyles.background}
+      resizeMode="cover"
+    >
+      <View style={themedStyles.overlay}>
+        <BlurView
+          intensity={70}
+          tint={isDark ? "dark" : "light"}
+          style={themedStyles.container}
+        >
+          <Text
+            style={[
+            //   themedStyles.title,
+              { color: "#000", textAlign: "center", fontWeight: "900" },
+            ]}
+          >
+            Login
+          </Text>
+          <Text>Email</Text>
+          <TextInput
+            style={themedStyles.input}
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            placeholder="Enter your email"
+            placeholderTextColor={isDark ? "#aaa" : "#666"}
+          />
+          <Text>Password</Text>
+          <TextInput
+            style={themedStyles.input}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            placeholder="Enter your password"
+            placeholderTextColor={isDark ? "#aaa" : "#666"}
+          />
 
-    return (
-        <View style={themedStyles.container}>
-            <Text style={themedStyles.label}>Email</Text>
-            <TextInput
-                style={themedStyles.input}
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                placeholder="Enter your email"
-                placeholderTextColor={isDark ? '#aaa' : '#666'}
-            />
-            <Text style={themedStyles.label}>Password</Text>
-            <TextInput
-                style={themedStyles.input}
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                placeholder="Enter your password"
-                placeholderTextColor={isDark ? '#aaa' : '#666'}
-            />
-            <Button title={isLoading ? 'Logging in...' : 'Login'} onPress={handleLogin} />
-            {error && <Text style={themedStyles.error}>{error}</Text>}
-        </View>
-    );
+          <TouchableOpacity style={themedStyles.button} onPress={handleLogin}>
+            <Text style={themedStyles.buttonText}>
+              {isLoading ? "Logging in..." : "Login"}
+            </Text>
+          </TouchableOpacity>
+
+          {error && <Text style={themedStyles.error}>{error}</Text>}
+        </BlurView>
+      </View>
+    </ImageBackground>
+    </>
+    
+  );
 }
 
 const styles = (isDark: boolean) =>
-    StyleSheet.create({
-        container: {
-            padding: 16,
-            flex: 1,
-            justifyContent: 'center',
-            backgroundColor: isDark ? '#000' : '#fff',
-        },
-        label: {
-            color: isDark ? '#fff' : '#000',
-            marginBottom: 4,
-        },
-        input: {
-            borderWidth: 1,
-            borderColor: isDark ? '#555' : '#ccc',
-            backgroundColor: isDark ? '#222' : '#fff',
-            color: isDark ? '#fff' : '#000',
-            padding: 10,
-            marginBottom: 16,
-            borderRadius: 6,
-        },
-        error: {
-            color: 'red',
-            marginTop: 10,
-        },
-    });
+  StyleSheet.create({
+    background: {
+      flex: 1,
+      justifyContent: "center",
+    },
+    overlay: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 16,
+    },
+    container: {
+      width: "100%",
+      maxWidth: 350,
+      padding: 24,
+      borderRadius: 16,
+      overflow: "hidden",
+      backgroundColor: "rgba(255, 255, 255, 0.1)",
+      borderColor: "rgba(255, 255, 255, 0.3)",
+      borderWidth: 1,
+    },
+    input: {
+      borderWidth: 1,
+      borderColor: "#ccc",
+      backgroundColor: "rgba(255, 255, 255, 0.15)",
+      color: "black",
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      marginBottom: 16,
+      borderRadius: 8,
+    },
+    button: {
+      backgroundColor: "#6c47ff",
+      paddingVertical: 12,
+      borderRadius: 8,
+      alignItems: "center",
+      marginTop: 8,
+    },
+    buttonText: {
+      color: "#fff",
+      fontWeight: "bold",
+      fontSize: 16,
+    },
+    error: {
+      color: "red",
+      marginTop: 12,
+      textAlign: "center",
+    },
+  });
