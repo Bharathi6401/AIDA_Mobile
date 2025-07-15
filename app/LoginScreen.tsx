@@ -11,11 +11,13 @@ import {
 import { useAuthStore } from "@/store/useAuthStore";
 import { Redirect } from "expo-router";
 import { BlurView } from "expo-blur";
+import { Ionicons } from "@expo/vector-icons";
 
 export default function LoginScreen() {
   const { login, isLoading, token } = useAuthStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const theme = useColorScheme();
 
@@ -36,56 +38,70 @@ export default function LoginScreen() {
 
   return (
     <>
-    <ImageBackground
-      source={require("../assets/images/factory.jpg")} 
-      style={themedStyles.background}
-      resizeMode="cover"
-    >
-      <View style={themedStyles.overlay}>
-        <BlurView
-          intensity={70}
-          tint={isDark ? "dark" : "light"}
-          style={themedStyles.container}
-        >
-          <Text
-            style={[
-            //   themedStyles.title,
-              { color: "#000", textAlign: "center", fontWeight: "900" },
-            ]}
+      <ImageBackground
+        source={require("../assets/images/factory.jpg")}
+        style={themedStyles.background}
+        resizeMode="cover"
+      >
+        <View style={themedStyles.overlay}>
+          <BlurView
+            intensity={70}
+            tint={isDark ? "dark" : "light"}
+            style={themedStyles.container}
           >
-            Login
-          </Text>
-          <Text>Email</Text>
-          <TextInput
-            style={themedStyles.input}
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            placeholder="Enter your email"
-            placeholderTextColor={isDark ? "#aaa" : "#666"}
-          />
-          <Text>Password</Text>
-          <TextInput
-            style={themedStyles.input}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            placeholder="Enter your password"
-            placeholderTextColor={isDark ? "#aaa" : "#666"}
-          />
-
-          <TouchableOpacity style={themedStyles.button} onPress={handleLogin}>
-            <Text style={themedStyles.buttonText}>
-              {isLoading ? "Logging in..." : "Login"}
+            <Text
+              style={[
+                //   themedStyles.title,
+                { color: "#000", textAlign: "center", fontWeight: "900" },
+              ]}
+            >
+              Login
             </Text>
-          </TouchableOpacity>
+            <Text>Email</Text>
+            <TextInput
+              style={themedStyles.input}
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              placeholder="Enter your email"
+              placeholderTextColor={isDark ? "#aaa" : "#666"}
+            />
+            <Text>Password</Text>
+            <View style={themedStyles.passwordContainer}>
+              <TextInput
+                style={themedStyles.passwordInput}
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+                placeholder="Enter your password"
+                placeholderTextColor={isDark ? "#aaa" : "#666"}
+              />
+              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                <Ionicons
+                  name={showPassword ? "eye-off" : "eye"}
+                  size={24}
+                  color={isDark ? "#aaa" : "#333"}
+                />
+              </TouchableOpacity>
+            </View>
+            <TouchableOpacity
+              onPress={() => console.log("Forgot Password tapped")}
+            >
+              <Text style={themedStyles.forgotPasswordText}>
+                Forgot Password?
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={themedStyles.button} onPress={handleLogin}>
+              <Text style={themedStyles.buttonText}>
+                {isLoading ? "Logging in..." : "Login"}
+              </Text>
+            </TouchableOpacity>
 
-          {error && <Text style={themedStyles.error}>{error}</Text>}
-        </BlurView>
-      </View>
-    </ImageBackground>
+            {error && <Text style={themedStyles.error}>{error}</Text>}
+          </BlurView>
+        </View>
+      </ImageBackground>
     </>
-    
   );
 }
 
@@ -110,6 +126,27 @@ const styles = (isDark: boolean) =>
       backgroundColor: "rgba(255, 255, 255, 0.1)",
       borderColor: "rgba(255, 255, 255, 0.3)",
       borderWidth: 1,
+    },
+    passwordContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      borderWidth: 1,
+      borderColor: "#ccc",
+      backgroundColor: "rgba(255, 255, 255, 0.15)",
+      paddingHorizontal: 14,
+      borderRadius: 8,
+      marginBottom: 16,
+    },
+    passwordInput: {
+      flex: 1,
+      paddingVertical: 12,
+      color: "black",
+    },
+    forgotPasswordText: {
+      color: "#6c47ff",
+      textAlign: "right",
+      marginBottom: 16,
+      fontWeight: "600",
     },
     input: {
       borderWidth: 1,
