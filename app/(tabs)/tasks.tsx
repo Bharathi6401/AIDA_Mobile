@@ -8,9 +8,10 @@ import {
   ActivityIndicator,
 } from "react-native";
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 import apiClient from "@/lib/apiClient";
 import { useAuthStore } from "@/store/useAuthStore";
+import { ArrowLeft, Search, Filter } from "lucide-react-native";
+import { router } from "expo-router";
 
 interface Task {
   task_id: number;
@@ -56,9 +57,7 @@ const TaskItem = ({ item }: { item: Task }) => {
           <Text style={styles.machineName}>{item.machine_name}</Text>
           <Text style={styles.taskId}>Task ID: {item.task_id}</Text>
         </View>
-        <View
-          style={[styles.statusBadge, { backgroundColor: statusInfo.color }]}
-        >
+        <View style={[styles.statusBadge, { backgroundColor: statusInfo.color }]}>
           <Text style={styles.statusText}>{statusInfo.text}</Text>
         </View>
       </View>
@@ -73,32 +72,21 @@ const TaskItem = ({ item }: { item: Task }) => {
             <Text style={styles.detailLabel}>Assigned To:</Text>
             <Text style={styles.detailValue}>{item.assigned_to}</Text>
           </View>
-
           <View style={styles.detailsRow}>
             <Text style={styles.detailLabel}>Maintenance:</Text>
             <Text style={styles.detailValue}>{item.maintanence_type}</Text>
           </View>
-
           <View style={styles.detailsRow}>
             <Text style={styles.detailLabel}>Date:</Text>
             <Text style={styles.detailValue}>{item.date}</Text>
           </View>
-
           <View style={styles.detailsRow}>
             <Text style={styles.detailLabel}>Assigned At:</Text>
-            <Text style={styles.detailValue}>
-              {new Date(item.assigned_at).toLocaleString()}
-            </Text>
+            <Text style={styles.detailValue}>{new Date(item.assigned_at).toLocaleString()}</Text>
           </View>
-
           <View style={styles.detailsRow}>
             <Text style={styles.detailLabel}>Asset ID:</Text>
             <Text style={styles.detailValue}>{item.asset_master_id}</Text>
-          </View>
-
-          <View style={styles.detailsRow}>
-            <Text style={styles.detailLabel}>Status:</Text>
-            <Text style={styles.detailValue}>{statusInfo.text}</Text>
           </View>
         </View>
       )}
@@ -117,17 +105,14 @@ const Tasks = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<
-    "all" | "pending" | "inprogress" | "completed"
-  >("all");
+  const [filter, setFilter] = useState<"all" | "pending" | "inprogress" | "completed">("all");
   const { userData } = useAuthStore();
 
   const fetchTasks = async () => {
     try {
       const res = await apiClient.get("maintenance/fetch-item/tasks");
       const filtered = res.data.filter(
-        (task: Task) =>
-          task.assigned_to_id === userData?.id
+        (task: Task) => task.assigned_to_id === userData?.id
       );
       setTasks(filtered);
     } catch (error) {
@@ -150,36 +135,39 @@ const Tasks = () => {
     return true;
   });
 
-  if (loading) {
-    return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" style={{ marginTop: 50 }} />
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.errorText}>{error}</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={fetchTasks}>
-          <Text style={styles.retryButtonText}>Retry</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
   return (
     <View style={styles.container}>
       <StatusBar backgroundColor="#fff" barStyle="dark-content" />
+
+      {/* Header same as machine_wise_task */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>My Tasks</Text>
-        <Text style={styles.headerSubtitle}>
-          {filteredTasks.length} tasks assigned to you
-        </Text>
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          <ArrowLeft size={24} color="#1E293B" strokeWidth={2} />
+        </TouchableOpacity>
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle}>My Tasks</Text>
+          <Text style={styles.headerSubtitle}>{filteredTasks.length} tasks assigned to you</Text>
+        </View>
+        <View style={styles.headerActions}>
+          <TouchableOpacity style={styles.headerAction}>
+            <Search size={20} color="#64748B" strokeWidth={2} />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.headerAction}>
+            <Filter size={20} color="#64748B" strokeWidth={2} />
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {filteredTasks.length > 0 ? (
+      {loading ? (
+        <ActivityIndicator size="large" style={{ marginTop: 20 }} />
+      ) : error ? (
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={fetchTasks}>
+            <Text style={styles.retryButtonText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : filteredTasks.length > 0 ? (
         <FlatList
           data={filteredTasks}
           renderItem={({ item }) => <TaskItem item={item} />}
@@ -193,39 +181,15 @@ const Tasks = () => {
       )}
 
       <View style={styles.filters}>
-        <TouchableOpacity
-          style={[styles.filterButton, filter === "all" && styles.activeFilter]}
-          onPress={() => setFilter("all")}
-        >
-          <Text>All</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.filterButton,
-            filter === "pending" && styles.activeFilter,
-          ]}
-          onPress={() => setFilter("pending")}
-        >
-          <Text>Pending</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.filterButton,
-            filter === "inprogress" && styles.activeFilter,
-          ]}
-          onPress={() => setFilter("inprogress")}
-        >
-          <Text>In Progress</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.filterButton,
-            filter === "completed" && styles.activeFilter,
-          ]}
-          onPress={() => setFilter("completed")}
-        >
-          <Text>Completed</Text>
-        </TouchableOpacity>
+        {["all", "pending", "inprogress", "completed"].map((type) => (
+          <TouchableOpacity
+            key={type}
+            style={[styles.filterButton, filter === type && styles.activeFilter]}
+            onPress={() => setFilter(type as typeof filter)}
+          >
+            <Text>{type.charAt(0).toUpperCase() + type.slice(1)}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
     </View>
   );
@@ -239,20 +203,37 @@ const styles = StyleSheet.create({
     backgroundColor: "#f5f5f5",
   },
   header: {
-    padding: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingTop: 50,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#e0e0e0",
   },
+  backButton: {
+    padding: 4,
+  },
+  headerCenter: {
+    flex: 1,
+    marginLeft: 8,
+  },
   headerTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "bold",
     color: "#333",
   },
   headerSubtitle: {
-    fontSize: 14,
+    fontSize: 12,
     color: "#666",
-    marginTop: 5,
+  },
+  headerActions: {
+    flexDirection: "row",
+  },
+  headerAction: {
+    padding: 8,
+    marginLeft: 4,
   },
   listContainer: {
     padding: 15,
@@ -298,7 +279,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#555",
     marginBottom: 12,
-    fontStyle: "normal",
   },
   expandedContent: {
     marginTop: 10,
@@ -334,6 +314,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-around",
     padding: 15,
+    paddingBottom:24,
     backgroundColor: "#fff",
     borderTopWidth: 1,
     borderTopColor: "#e0e0e0",
@@ -356,19 +337,24 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#666",
   },
+  errorContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
   errorText: {
     color: "red",
     textAlign: "center",
-    marginTop: 20,
   },
   retryButton: {
     marginTop: 20,
     backgroundColor: "#1E90FF",
     padding: 10,
     borderRadius: 5,
-    alignSelf: "center",
   },
   retryButtonText: {
-    color: "white",
+    color: "#fff",
+    fontWeight: "600",
   },
 });

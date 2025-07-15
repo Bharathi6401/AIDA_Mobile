@@ -1,12 +1,38 @@
 import { Redirect, Tabs } from 'expo-router';
 import { useAuthStore } from '@/store/useAuthStore';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Chrome as Home, User, Settings, Wrench } from 'lucide-react-native';
+import { View, TouchableOpacity, StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 
-function TabBarIcon({ name, color, size = 24 }: { name: any; color: string; size?: number }) {
-  const IconComponent = name;
-  return <IconComponent size={size} color={color} strokeWidth={2} />;
+// Lucide icons
+import {
+  Home,
+  ClipboardList,
+  Bot,
+  Settings,
+  ScanBarcode,
+} from 'lucide-react-native';
+
+function TabBarIcon({
+  Icon,
+  label,
+  focused,
+}: {
+  Icon: any;
+  label: string;
+  focused: boolean;
+}) {
+  return (
+    <View style={styles.iconWrapper}>
+      <Icon
+        size={24}
+        color={focused ? '#4F46E5' : '#64748B'}
+        strokeWidth={2}
+      />
+      <Text style={[styles.label, { color: focused ? '#4F46E5' : '#64748B' }]}>
+        {label}
+      </Text>
+    </View>
+  );
 }
 
 function CustomTabBar({ state, descriptors, navigation }: any) {
@@ -16,10 +42,8 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
     <View style={styles.tabBar}>
       {state.routes.map((route: any, index: number) => {
         const { options } = descriptors[route.key];
-        const label = options.tabBarLabel !== undefined ? options.tabBarLabel : options.title !== undefined ? options.title : route.name;
         const isFocused = state.index === index;
 
-        // Skip rendering the scanner tab in normal flow
         if (route.name === 'scanner') return null;
 
         const onPress = () => {
@@ -34,50 +58,47 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
           }
         };
 
-        let iconName;
+        let IconComponent = Home;
+        let label = '';
+
         switch (route.name) {
-          case 'index':
-            iconName = Home;
+          case 'home':
+            IconComponent = Home;
+            label = 'Dashboard';
             break;
-          case 'profile':
-            iconName = User;
+          case 'tasks':
+            IconComponent = ClipboardList;
+            label = 'Tasks';
+            break;
+          case 'machine_wise_task':
+            IconComponent = Bot;
+            label = 'Machines';
             break;
           case 'settings':
-            iconName = Settings;
+            IconComponent = Settings;
+            label = 'Settings';
             break;
-          default:
-            iconName = Home;
         }
 
         return (
           <TouchableOpacity
             key={route.key}
-            accessibilityRole="button"
-            accessibilityState={isFocused ? { selected: true } : {}}
-            accessibilityLabel={options.tabBarAccessibilityLabel}
-            testID={options.tabBarTestID}
             onPress={onPress}
             style={styles.tabItem}
           >
-            <View style={[styles.tabIconContainer, isFocused && styles.activeTab]}>
-              <TabBarIcon
-                name={iconName}
-                color={isFocused ? '#4F46E5' : '#64748B'}
-                size={22}
-              />
-            </View>
+            <TabBarIcon Icon={IconComponent} label={label} focused={isFocused} />
           </TouchableOpacity>
         );
       })}
 
-      {/* Center Spanner Button */}
+      {/* Floating Center Scanner Button */}
       <TouchableOpacity
         style={styles.centerButton}
         onPress={() => router.push('/scanner')}
-        activeOpacity={0.8}
+        activeOpacity={0.9}
       >
         <View style={styles.centerButtonInner}>
-          <Wrench size={28} color="#FFFFFF" strokeWidth={2.5} />
+          <ScanBarcode size={28} color="#FFFFFF" strokeWidth={2.5} />
         </View>
       </TouchableOpacity>
     </View>
@@ -85,22 +106,19 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
 }
 
 export default function TabLayout() {
-   const { token } = useAuthStore();
+  const { token } = useAuthStore();
 
   if (!token) {
     return <Redirect href="/LoginScreen" />;
   }
 
   return (
-    <Tabs>
-      <Tabs.Screen name="home" options={{ title: 'Dashnoard',  headerShown: false }} />
-      {/* <Tabs.Screen name='tasks' options={{title: 'Task', headerShown: false}}/> */}
-            {/* <Tabs.Screen
-        name="scanner"
-        options={{
-          href: null, 
-        }}
-      /> */}
+    <Tabs tabBar={(props) => <CustomTabBar {...props} />}>
+      <Tabs.Screen name="home" options={{ headerShown: false }} />
+      <Tabs.Screen name="tasks" options={{ headerShown: false }} />
+      <Tabs.Screen name="machine_wise_task" options={{ headerShown: false }} />
+      <Tabs.Screen name="settings" options={{ headerShown: false }} />
+      <Tabs.Screen name="scanner" options={{ href: null }} />
     </Tabs>
   );
 }
@@ -109,36 +127,34 @@ const styles = StyleSheet.create({
   tabBar: {
     flexDirection: 'row',
     backgroundColor: '#FFFFFF',
-    paddingBottom: 34,
-    paddingTop: 12,
-    paddingHorizontal: 20,
+    height: 70,
+    paddingBottom: 10,
+    paddingTop: 10,
+    paddingHorizontal: 15,
     borderTopWidth: 1,
     borderTopColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 8,
     position: 'relative',
+    alignItems: 'center',
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
   },
-  tabIconContainer: {
-    padding: 8,
-    borderRadius: 12,
+  iconWrapper: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  activeTab: {
-    backgroundColor: '#EEF2FF',
+  label: {
+    fontSize: 11,
+    fontWeight: '500',
+    marginTop: 3,
   },
   centerButton: {
     position: 'absolute',
     top: -25,
-    left: '50%',
-    marginLeft: -30,
+    left: '55%',
+    transform: [{ translateX: -30 }],
     width: 60,
     height: 60,
     borderRadius: 30,
@@ -156,8 +172,7 @@ const styles = StyleSheet.create({
   centerButtonInner: {
     width: '100%',
     height: '100%',
-    borderRadius: 26,
-    backgroundColor: '#4F46E5',
+    borderRadius: 30,
     justifyContent: 'center',
     alignItems: 'center',
   },
