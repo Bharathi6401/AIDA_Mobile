@@ -35,9 +35,8 @@ const styles = StyleSheet.create({
     borderColor: '#F1F5F9',
   },
   statValue: {
-    fontSize: 32,
+    fontSize: 22,
     fontWeight: '800',
-    marginBottom: 4,
   },
   statLabel: {
     fontSize: 12,
