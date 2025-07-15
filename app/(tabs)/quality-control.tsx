@@ -1,8 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
+import { 
+  View, 
+  Text, 
+  FlatList, 
+  StyleSheet, 
+  ActivityIndicator, 
+  TouchableOpacity, 
+  ScrollView,
+  RefreshControl,
+  Dimensions 
+} from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { router } from 'expo-router';
+import { ArrowLeft, CircleCheck as CheckCircle, Circle as XCircle, Clock, TrendingUp, TriangleAlert as AlertTriangle, Filter, Search, Plus, FileText } from 'lucide-react-native';
 import axios from 'axios';
 import apiClient from '@/lib/apiClient';
 import { useAuthStore } from '@/store/useAuthStore';
+
+const { width } = Dimensions.get('window');
 
 interface Task {
   task_id: number;
@@ -11,25 +26,59 @@ interface Task {
   description: string;
   date: string;
   maintanence_type: string;
+  assigned_to_id: number;
   status: number;
 }
 
-const BreakdownTasks = () => {
+interface QualityStats {
+  passed: number;
+  failed: number;
+  pending: number;
+  total: number;
+  passRate: number;
+}
+
+const QualityControlPage = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [stats, setStats] = useState<QualityStats>({
+    passed: 0,
+    failed: 0,
+    pending: 0,
+    total: 0,
+    passRate: 0
+  });
   const { userData } = useAuthStore();
-
-  alert(userData.id)
 
   const fetchTasks = async () => {
     try {
       const res = await apiClient.get('maintenance/fetch-item/tasks');
-      const filtered = res.data.filter((task: Task) => task.maintanence_type === 'Breakdown');
+      const filtered = res.data.filter(
+        (task: Task) =>
+          task.maintanence_type === 'Breakdown' &&
+          task.assigned_to_id === userData.id
+      );
       setTasks(filtered);
+      
+      // Calculate stats
+      const completed = filtered.filter((task: Task) => task.status === 1).length;
+      const pending = filtered.filter((task: Task) => task.status === 0).length;
+      const total = filtered.length;
+      const passRate = total > 0 ? (completed / total) * 100 : 0;
+      
+      setStats({
+        passed: completed,
+        failed: 0, // You can add failed logic based on your data
+        pending: pending,
+        total: total,
+        passRate: passRate
+      });
     } catch (error) {
       console.error('Error fetching tasks:', error);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -37,49 +86,501 @@ const BreakdownTasks = () => {
     fetchTasks();
   }, []);
 
-  const renderItem = ({ item }: { item: Task }) => (
-    <View style={styles.card}>
-      <Text style={styles.title}>🛠️ {item.machine_name}</Text>
-      <Text>👨 Assigned to: {item.assigned_to}</Text>
-      <Text>📅 Date: {item.date}</Text>
-      <Text>📝 Description: {item.description}</Text>
-      <Text>Status: {item.status === 1 ? '✅ Completed' : '⏳ Pending'}</Text>
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchTasks();
+  };
+
+  const getStatusColor = (status: number) => {
+    return status === 1 ? '#10B981' : '#F59E0B';
+  };
+
+  const getStatusIcon = (status: number) => {
+    return status === 1 ? CheckCircle : Clock;
+  };
+
+  const getStatusText = (status: number) => {
+    return status === 1 ? 'Completed' : 'In Progress';
+  };
+
+  const getPriorityColor = (description: string) => {
+    if (description.toLowerCase().includes('urgent') || description.toLowerCase().includes('critical')) {
+      return '#EF4444';
+    } else if (description.toLowerCase().includes('high')) {
+      return '#F59E0B';
+    }
+    return '#6B7280';
+  };
+
+  const StatCard = ({ title, value, subtitle, color, icon: Icon }: any) => (
+    <View style={[styles.statCard, { borderLeftColor: color }]}>
+      <View style={styles.statHeader}>
+        <View style={[styles.iconContainer, { backgroundColor: color + '15' }]}>
+          <Icon size={20} color={color} strokeWidth={2} />
+        </View>
+        <Text style={styles.statValue}>{value}</Text>
+      </View>
+      <Text style={styles.statTitle}>{title}</Text>
+      {subtitle && <Text style={styles.statSubtitle}>{subtitle}</Text>}
     </View>
   );
 
+  const TaskCard = ({ item }: { item: Task }) => {
+    const StatusIcon = getStatusIcon(item.status);
+    const statusColor = getStatusColor(item.status);
+    const priorityColor = getPriorityColor(item.description);
+
+    return (
+      <TouchableOpacity style={styles.taskCard} activeOpacity={0.7}>
+        <View style={styles.taskHeader}>
+          <View style={styles.taskTitleContainer}>
+            <View style={[styles.machineIcon, { backgroundColor: priorityColor + '15' }]}>
+              <Text style={[styles.machineIconText, { color: priorityColor }]}>
+                {item.machine_name.charAt(0).toUpperCase()}
+              </Text>
+            </View>
+            <View style={styles.taskInfo}>
+              <Text style={styles.taskTitle}>{item.machine_name}</Text>
+              <Text style={styles.taskAssignee}>Assigned to: {item.assigned_to}</Text>
+            </View>
+          </View>
+          <View style={[styles.statusBadge, { backgroundColor: statusColor + '15' }]}>
+            <StatusIcon size={14} color={statusColor} strokeWidth={2} />
+            <Text style={[styles.statusText, { color: statusColor }]}>
+              {getStatusText(item.status)}
+            </Text>
+          </View>
+        </View>
+        
+        <Text style={styles.taskDescription}>{item.description}</Text>
+        
+        <View style={styles.taskFooter}>
+          <View style={styles.dateContainer}>
+            <Text style={styles.dateLabel}>Due Date</Text>
+            <Text style={styles.dateValue}>{new Date(item.date).toLocaleDateString()}</Text>
+          </View>
+          <View style={[styles.priorityIndicator, { backgroundColor: priorityColor }]} />
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
   if (loading) {
-    return <ActivityIndicator size="large" style={{ marginTop: 50 }} />;
+    return (
+      <View style={styles.loadingContainer}>
+        <StatusBar style="dark" />
+        <ActivityIndicator size="large" color="#4F46E5" />
+        <Text style={styles.loadingText}>Loading Quality Control Data...</Text>
+      </View>
+    );
   }
 
   return (
-    <FlatList
-      data={tasks}
-      keyExtractor={(item) => item.task_id.toString()}
-      renderItem={renderItem}
-      contentContainerStyle={styles.container}
-    />
+    <View style={styles.container}>
+      <StatusBar style="dark" />
+      
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity 
+          style={styles.backButton} 
+          onPress={() => router.back()}
+        >
+          <ArrowLeft size={24} color="#1E293B" strokeWidth={2} />
+        </TouchableOpacity>
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle}>Quality Control</Text>
+          <Text style={styles.headerSubtitle}>Inspection Dashboard</Text>
+        </View>
+        <View style={styles.headerActions}>
+          <TouchableOpacity style={styles.headerAction}>
+            <Search size={20} color="#64748B" strokeWidth={2} />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.headerAction}>
+            <Filter size={20} color="#64748B" strokeWidth={2} />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <ScrollView 
+        style={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Stats Overview */}
+        <View style={styles.statsSection}>
+          <Text style={styles.sectionTitle}>Today's Overview</Text>
+          <View style={styles.statsGrid}>
+            <StatCard
+              title="Completed"
+              value={stats.passed}
+              subtitle={`${stats.passRate.toFixed(1)}% pass rate`}
+              color="#10B981"
+              icon={CheckCircle}
+            />
+            <StatCard
+              title="In Progress"
+              value={stats.pending}
+              subtitle="Active tasks"
+              color="#F59E0B"
+              icon={Clock}
+            />
+            <StatCard
+              title="Total Tasks"
+              value={stats.total}
+              subtitle="This period"
+              color="#4F46E5"
+              icon={TrendingUp}
+            />
+          </View>
+        </View>
+
+        {/* Quick Actions */}
+        {/* <View style={styles.actionsSection}>
+          <Text style={styles.sectionTitle}>Quick Actions</Text>
+          <View style={styles.actionsGrid}>
+            <TouchableOpacity style={styles.actionButton}>
+              <View style={[styles.actionIcon, { backgroundColor: '#4F46E515' }]}>
+                <Plus size={24} color="#4F46E5" strokeWidth={2} />
+              </View>
+              <Text style={styles.actionText}>New Inspection</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.actionButton}>
+              <View style={[styles.actionIcon, { backgroundColor: '#10B98115' }]}>
+                <FileText size={24} color="#10B981" strokeWidth={2} />
+              </View>
+              <Text style={styles.actionText}>Generate Report</Text>
+            </TouchableOpacity>
+          </View>
+        </View> */}
+
+        {/* Tasks List */}
+        <View style={styles.tasksSection}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Breakdowns</Text>
+            <TouchableOpacity>
+              <Text style={styles.viewAllText}>View All</Text>
+            </TouchableOpacity>
+          </View>
+          
+          {tasks.length > 0 ? (
+            <FlatList
+              data={tasks}
+              keyExtractor={(item) => item.task_id.toString()}
+              renderItem={({ item }) => <TaskCard item={item} />}
+              scrollEnabled={false}
+              showsVerticalScrollIndicator={false}
+            />
+          ) : (
+            <View style={styles.emptyState}>
+              <AlertTriangle size={48} color="#9CA3AF" strokeWidth={1.5} />
+              <Text style={styles.emptyTitle}>No Tasks Found</Text>
+              <Text style={styles.emptySubtitle}>
+                No quality control tasks assigned to you at the moment.
+              </Text>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+    </View>
   );
 };
 
-export default BreakdownTasks;
+export default QualityControlPage;
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
+    flex: 1,
+    backgroundColor: '#F8FAFC',
   },
-  card: {
-    backgroundColor: '#f2f2f2',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 12,
+  
+  // Loading
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+
+  // Header
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: 60,
+    paddingBottom: 20,
+    paddingHorizontal: 20,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
     shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 3,
   },
-  title: {
+  backButton: {
+    padding: 8,
+    marginRight: 12,
+  },
+  headerCenter: {
+    flex: 1,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#1E293B',
+    letterSpacing: -0.5,
+  },
+  headerSubtitle: {
+    fontSize: 14,
+    color: '#64748B',
+    fontWeight: '500',
+    marginTop: 2,
+  },
+  headerActions: {
+    flexDirection: 'row',
+  },
+  headerAction: {
+    padding: 8,
+    marginLeft: 8,
+  },
+
+  // Content
+  content: {
+    flex: 1,
+  },
+
+  // Stats Section
+  statsSection: {
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#1E293B',
+    marginBottom: 16,
+    letterSpacing: -0.3,
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    padding: 20,
+    borderRadius: 16,
+    marginHorizontal: 4,
+    borderLeftWidth: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  statHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  iconContainer: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  statValue: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#1E293B',
+  },
+  statTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#64748B',
+    marginBottom: 4,
+  },
+  statSubtitle: {
+    fontSize: 12,
+    color: '#9CA3AF',
+    fontWeight: '500',
+  },
+
+  // Actions Section
+  actionsSection: {
+    paddingHorizontal: 20,
+    paddingBottom: 32,
+  },
+  actionsGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  actionButton: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    padding: 20,
+    borderRadius: 16,
+    alignItems: 'center',
+    marginHorizontal: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  actionIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  actionText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1E293B',
+    textAlign: 'center',
+  },
+
+  // Tasks Section
+  tasksSection: {
+    paddingHorizontal: 20,
+    paddingBottom: 32,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  viewAllText: {
+    fontSize: 14,
+    color: '#4F46E5',
+    fontWeight: '600',
+  },
+
+  // Task Card
+  taskCard: {
+    backgroundColor: '#FFFFFF',
+    padding: 20,
+    borderRadius: 16,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+  },
+  taskHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 16,
+  },
+  taskTitleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  machineIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  machineIconText: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  taskInfo: {
+    flex: 1,
+  },
+  taskTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1E293B',
+    marginBottom: 4,
+  },
+  taskAssignee: {
+    fontSize: 13,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginLeft: 4,
+  },
+  taskDescription: {
+    fontSize: 14,
+    color: '#475569',
+    lineHeight: 20,
+    marginBottom: 16,
+  },
+  taskFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  dateContainer: {
+    flex: 1,
+  },
+  dateLabel: {
+    fontSize: 12,
+    color: '#9CA3AF',
+    fontWeight: '500',
+    marginBottom: 2,
+  },
+  dateValue: {
+    fontSize: 14,
+    color: '#1E293B',
+    fontWeight: '600',
+  },
+  priorityIndicator: {
+    width: 4,
+    height: 24,
+    borderRadius: 2,
+  },
+
+  // Empty State
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 48,
+  },
+  emptyTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 6,
+    fontWeight: '600',
+    color: '#374151',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: '#9CA3AF',
+    textAlign: 'center',
+    lineHeight: 20,
   },
 });
