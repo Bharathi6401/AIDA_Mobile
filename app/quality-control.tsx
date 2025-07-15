@@ -235,27 +235,6 @@ const QualityControlPage = () => {
             />
           </View>
         </View>
-
-        {/* Quick Actions */}
-        {/* <View style={styles.actionsSection}>
-          <Text style={styles.sectionTitle}>Quick Actions</Text>
-          <View style={styles.actionsGrid}>
-            <TouchableOpacity style={styles.actionButton}>
-              <View style={[styles.actionIcon, { backgroundColor: '#4F46E515' }]}>
-                <Plus size={24} color="#4F46E5" strokeWidth={2} />
-              </View>
-              <Text style={styles.actionText}>New Inspection</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.actionButton}>
-              <View style={[styles.actionIcon, { backgroundColor: '#10B98115' }]}>
-                <FileText size={24} color="#10B981" strokeWidth={2} />
-              </View>
-              <Text style={styles.actionText}>Generate Report</Text>
-            </TouchableOpacity>
-          </View>
-        </View> */}
-
-        {/* Tasks List */}
         <View style={styles.tasksSection}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Breakdowns</Text>
@@ -584,3 +563,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 });
+
+export const navigationOptions = {
+  headerShown: false,
+};

@@ -53,7 +53,24 @@ function RootLayoutNav() {
     <ThemeProvider>
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        {/* <Stack.Screen name="modal" options={{ headerShown: true }} /> */}
+         <Stack.Screen
+        name="quality-control"
+        options={{ headerShown: false }} />
+        <Stack.Screen
+        name="tasks"
+        options={{ headerShown: false }} />
+        <Stack.Screen
+        name="machine_wise_task"
+        options={{ headerShown: false }} />
+        <Stack.Screen
+        name="guided_maintenance"
+        options={{ headerShown: false }} />
+        <Stack.Screen
+        name="inventory"
+        options={{ headerShown: false }} />
+        <Stack.Screen
+        name="Ticket"
+        options={{ headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );
