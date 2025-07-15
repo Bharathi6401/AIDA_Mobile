@@ -17,6 +17,7 @@ interface ModuleCardProps {
 }
 
 export default function ModuleCard({ module }: ModuleCardProps) {
+<<<<<<< Updated upstream
 const handlePress = () => {
   if (module.id === 3) {
     router.push('/quality-control');
@@ -28,6 +29,16 @@ const handlePress = () => {
   }
      
 };
+=======
+  const handlePress = () => {
+    if (module.id === 1) {
+      router.push('/tasks');
+    }
+    if (module.id === 3) {
+      router.push('/quality-control');
+    }
+  };
+>>>>>>> Stashed changes
 
   return (
     <TouchableOpacity 
