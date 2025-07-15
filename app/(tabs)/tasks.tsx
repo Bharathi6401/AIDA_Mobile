@@ -27,6 +27,14 @@ interface Task {
   status: number;
 }
 
+const formatDate = (dateString: string) => {
+  const date = new Date(dateString);
+  const day = date.getDate().toString().padStart(2, "0");
+  const month = (date.getMonth() + 1).toString().padStart(2, "0");
+  const year = date.getFullYear();
+  return `${day}-${month}-${year}`;
+};
+
 const TaskItem = ({ item }: { item: Task }) => {
   const [expanded, setExpanded] = useState(false);
 
@@ -81,7 +89,7 @@ const TaskItem = ({ item }: { item: Task }) => {
 
           <View style={styles.detailsRow}>
             <Text style={styles.detailLabel}>Date:</Text>
-            <Text style={styles.detailValue}>{item.date}</Text>
+            <Text style={styles.detailValue}>{formatDate(item.date)}</Text>
           </View>
 
           <View style={styles.detailsRow}>
@@ -106,7 +114,7 @@ const TaskItem = ({ item }: { item: Task }) => {
       {!expanded && (
         <View style={styles.collapsedFooter}>
           <Text style={styles.collapsedText}>{item.maintanence_type}</Text>
-          <Text style={styles.collapsedText}>{item.date}</Text>
+          <Text style={styles.collapsedText}>{formatDate(item.date)}</Text>
         </View>
       )}
     </TouchableOpacity>

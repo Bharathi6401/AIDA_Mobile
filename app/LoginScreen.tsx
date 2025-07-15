@@ -12,6 +12,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { Redirect } from "expo-router";
 import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 
 export default function LoginScreen() {
   const { login, isLoading, token } = useAuthStore();
@@ -19,6 +20,8 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const router = useRouter();
+
   const theme = useColorScheme();
 
   if (token) {
@@ -84,9 +87,7 @@ export default function LoginScreen() {
                 />
               </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              onPress={() => console.log("Forgot Password tapped")}
-            >
+            <TouchableOpacity onPress={() => router.push("/Forgotpassword")}>
               <Text style={themedStyles.forgotPasswordText}>
                 Forgot Password?
               </Text>
@@ -123,8 +124,8 @@ const styles = (isDark: boolean) =>
       padding: 24,
       borderRadius: 16,
       overflow: "hidden",
-      backgroundColor: "rgba(255, 255, 255, 0.1)",
-      borderColor: "rgba(255, 255, 255, 0.3)",
+      backgroundColor: "rgb(255, 255, 255)",
+      borderColor: "rgba(255, 255, 255, 0.74)",
       borderWidth: 1,
     },
     passwordContainer: {
@@ -132,7 +133,7 @@ const styles = (isDark: boolean) =>
       alignItems: "center",
       borderWidth: 1,
       borderColor: "#ccc",
-      backgroundColor: "rgba(255, 255, 255, 0.15)",
+      backgroundColor: "rgb(255, 255, 255)",
       paddingHorizontal: 14,
       borderRadius: 8,
       marginBottom: 16,
@@ -151,7 +152,7 @@ const styles = (isDark: boolean) =>
     input: {
       borderWidth: 1,
       borderColor: "#ccc",
-      backgroundColor: "rgba(255, 255, 255, 0.15)",
+      backgroundColor: "rgb(255, 255, 255)",
       color: "black",
       paddingHorizontal: 14,
       paddingVertical: 12,
