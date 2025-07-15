@@ -21,6 +21,9 @@ export default function ModuleCard({ module }: ModuleCardProps) {
     if (module.id === 3) {
       router.push('/quality-control');
     }
+    if (module.id === 4) {
+      router.push('/inventory');
+    }
   };
 
   return (
