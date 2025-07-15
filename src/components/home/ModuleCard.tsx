@@ -21,7 +21,13 @@ export default function ModuleCard({ module }: ModuleCardProps) {
 const handlePress = () => {
   if (module.id === 3) {
     router.push('/quality-control');
-  } else if (module.id === 2) {
+
+  }
+
+  if (module.id === 4) {
+      router.push('/inventory');
+    }
+   else if (module.id === 2) {
     router.push('/machine_wise_task');
   } else if(module.id ===5){
     router.push('/guided_maintenance');
