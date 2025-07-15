@@ -94,6 +94,7 @@ export default function TabLayout() {
   return (
     <Tabs>
       <Tabs.Screen name="home" options={{ title: 'Dashnoard',  headerShown: false }} />
+      {/* <Tabs.Screen name='tasks' options={{title: 'Task', headerShown: false}}/> */}
             {/* <Tabs.Screen
         name="scanner"
         options={{

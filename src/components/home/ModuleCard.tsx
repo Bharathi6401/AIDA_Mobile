@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   moduleImage: {
-    width: 85,
+    width: 65,
     height: 85,
     borderRadius: 16,
   },

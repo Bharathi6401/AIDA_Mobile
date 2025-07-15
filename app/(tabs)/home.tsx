@@ -1,23 +1,3 @@
-// import { View, Text, Button } from 'react-native';
-// import { useAuthStore } from '@/store/useAuthStore';
-// import { useRouter } from 'expo-router';
-
-// export default function HomeScreen() {
-//   const logout = useAuthStore((s) => s.logout);
-//   const router = useRouter();
-
-//   return (
-//     <View style={{ padding: 24 }}>
-//       <Button
-//         title="Logout"
-//         onPress={() => {
-//           logout();
-//           router.replace('/LoginScreen');
-//         }}
-//       />
-//     </View>
-//   );
-// }
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Button } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -54,7 +34,7 @@ export default function SilverManufacturingApp() {
         {/* Modules Section */}
         <View style={styles.modulesSection}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}></Text>
+            <Text style={styles.sectionTitle}>Production Modules</Text>
             <TouchableOpacity>
               <Text style={styles.seeAllText}>See All</Text>
             </TouchableOpacity>
@@ -91,8 +71,8 @@ const styles = StyleSheet.create({
   // Stats Section
   statsSection: {
     paddingHorizontal: 20,
-    marginTop: 24,
-    marginBottom: 36,
+    marginTop: 10,
+    marginBottom: 18,
   },
   sectionTitle: {
     fontSize: 24,

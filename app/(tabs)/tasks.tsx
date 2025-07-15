@@ -127,7 +127,6 @@ const Tasks = () => {
       const res = await apiClient.get("maintenance/fetch-item/tasks");
       const filtered = res.data.filter(
         (task: Task) =>
-          task.maintanence_type === "Breakdown" &&
           task.assigned_to_id === userData?.id
       );
       setTasks(filtered);
