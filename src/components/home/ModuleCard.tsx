@@ -19,10 +19,10 @@ interface ModuleCardProps {
 export default function ModuleCard({ module }: ModuleCardProps) {
 const handlePress = () => {
       if (module.id === 1) {
-      router.push('/tasks');
+      router.push('/pages/tasks');
     }
   if (module.id === 3) {
-    router.push('/quality-control');
+    router.push('/pages/quality-control');
 
   }
 
@@ -30,11 +30,14 @@ const handlePress = () => {
       router.push('/inventory');
     }
   if (module.id === 2) {
-    router.push('/machine_wise_task');
+    router.push('/pages/machine_wise_task');
   }
   if(module.id ===5){
-    router.push('/guided_maintenance');
+    router.push('/pages/guided_maintenance');
 
+  }
+  if(module.id === 6){
+    router.push('/pages/Ticket')
   }
      
 };

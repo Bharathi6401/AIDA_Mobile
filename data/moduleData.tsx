@@ -51,7 +51,7 @@ export const modules = [
     title: 'Work Orders',
     subtitle: 'Task Management',
     icon: Ticket,
-    image: require('../assets/img/tablet.jpg'),
+    image: require('../assets/img/list.png'),
     iconColor: '#0891B2',
     bgColor: '#F0F9FF'
   }
