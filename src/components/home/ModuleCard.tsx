@@ -26,9 +26,10 @@ const handlePress = () => {
   if (module.id === 4) {
       router.push('/inventory');
     }
-   else if (module.id === 2) {
+  if (module.id === 2) {
     router.push('/machine_wise_task');
-  } else if(module.id ===5){
+  }
+  if(module.id ===5){
     router.push('/guided_maintenance');
 
   }
