@@ -17,14 +17,23 @@ interface ModuleCardProps {
 }
 
 export default function ModuleCard({ module }: ModuleCardProps) {
-  const handlePress = () => {
-    if (module.id === 3) {
-      router.push('/quality-control');
-    }
-    if (module.id === 4) {
+const handlePress = () => {
+  if (module.id === 3) {
+    router.push('/quality-control');
+
+  }
+
+  if (module.id === 4) {
       router.push('/inventory');
     }
-  };
+   else if (module.id === 2) {
+    router.push('/machine_wise_task');
+  } else if(module.id ===5){
+    router.push('/guided_maintenance');
+
+  }
+     
+};
 
   return (
     <TouchableOpacity 
@@ -40,6 +49,8 @@ export default function ModuleCard({ module }: ModuleCardProps) {
     </TouchableOpacity>
   );
 }
+
+
 
 const styles = StyleSheet.create({
   moduleCard: {
