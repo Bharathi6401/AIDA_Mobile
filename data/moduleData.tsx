@@ -3,7 +3,7 @@ import { ClipboardList, Cog, TriangleAlert as AlertTriangle, Package, Wrench, Ti
 export const modules = [
   {
     id: 1,
-    title: 'Production Planning',
+    title: 'My Tasks',
     subtitle: 'Schedule & Monitor',
     icon: ClipboardList,
     image: require('../assets/img/task.png'),
@@ -12,7 +12,7 @@ export const modules = [
   },
   {
     id: 2,
-    title: 'Machine Control',
+    title: 'Machine wise Tasks',
     subtitle: 'Operations & Settings',
     icon: Cog,
     image: require('../assets/img/robotic-arm.png'),
@@ -21,7 +21,7 @@ export const modules = [
   },
   {
     id: 3,
-    title: 'Quality Control',
+    title: 'Breakdown',
     subtitle: 'Inspection & Testing',
     icon: AlertTriangle,
     image: require('../assets/img/repair.png'),
@@ -39,7 +39,7 @@ export const modules = [
   },
   {
     id: 5,
-    title: 'Maintenance',
+    title: 'Guided Maintenance',
     subtitle: 'Service & Repair',
     icon: Wrench,
     image: require('../assets/img/mechanic.png'),
@@ -48,7 +48,7 @@ export const modules = [
   },
   {
     id: 6,
-    title: 'Work Orders',
+    title: 'Tickets',
     subtitle: 'Task Management',
     icon: Ticket,
     image: require('../assets/img/list.png'),

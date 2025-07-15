@@ -1,14 +1,803 @@
-import { StyleSheet, Text, View } from 'react-native'
-import React from 'react'
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  Animated,
+  Alert,
+} from 'react-native';
+import { CameraView, Camera } from 'expo-camera';
+import { 
+  X, 
+  Zap, 
+  Send, 
+  Bot, 
+  User, 
+  QrCode, 
+  MessageCircle,
+  ArrowLeft 
+} from 'lucide-react-native';
+import { useFocusEffect } from 'expo-router';
 
-const guided_maintenance = () => {
-  return (
-    <View>
-      <Text>guided_maintenance</Text>
-    </View>
-  )
+interface Message {
+  id: string;
+  text: string;
+  isUser: boolean;
+  timestamp: Date;
 }
 
-export default guided_maintenance
+export default function GuidedMaintenance() {
+  // Scanner states
+  const [hasPermission, setHasPermission] = useState<boolean | null>(null);
+  const [scanned, setScanned] = useState(false);
+  const [flashOn, setFlashOn] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
+  const [scannedData, setScannedData] = useState<string | null>(null);
 
-const styles = StyleSheet.create({})
+  // Chat states
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [inputText, setInputText] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+  const [showChat, setShowChat] = useState(false);
+  
+  const scrollViewRef = useRef<ScrollView>(null);
+  const typingAnimation = useRef(new Animated.Value(0)).current;
+
+  // Reset scanned state when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      setScanned(false);
+    }, [])
+  );
+
+  useEffect(() => {
+    const getCameraPermissions = async () => {
+      const { status } = await Camera.requestCameraPermissionsAsync();
+      setHasPermission(status === 'granted');
+    };
+
+    getCameraPermissions();
+  }, []);
+
+  useEffect(() => {
+    if (isTyping) {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(typingAnimation, {
+            toValue: 1,
+            duration: 600,
+            useNativeDriver: true,
+          }),
+          Animated.timing(typingAnimation, {
+            toValue: 0,
+            duration: 600,
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+    } else {
+      typingAnimation.setValue(0);
+    }
+  }, [isTyping]);
+
+  useEffect(() => {
+    if (scannedData && showChat) {
+      const initialMessage: Message = {
+        id: '1',
+        text: `Hello! I've received your scanned data: "${scannedData}". How can I help you with this maintenance information?`,
+        isUser: false,
+        timestamp: new Date(),
+      };
+      setMessages([initialMessage]);
+    }
+  }, [scannedData, showChat]);
+
+  const handleBarCodeScanned = ({ type, data }: { type: string; data: string }) => {
+    setScanned(true);
+    setScannedData(data);
+    setShowScanner(false);
+    setShowChat(true);
+  };
+
+  const simulateTyping = () => {
+    setIsTyping(true);
+    setTimeout(() => {
+      setIsTyping(false);
+    }, 2000);
+  };
+
+  const sendMessage = () => {
+    if (inputText.trim() === '') return;
+
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      text: inputText.trim(),
+      isUser: true,
+      timestamp: new Date(),
+    };
+
+    setMessages(prev => [...prev, userMessage]);
+    setInputText('');
+
+    // Simulate bot response
+    simulateTyping();
+    setTimeout(() => {
+      const botResponse: Message = {
+        id: (Date.now() + 1).toString(),
+        text: generateBotResponse(inputText.trim()),
+        isUser: false,
+        timestamp: new Date(),
+      };
+      setMessages(prev => [...prev, botResponse]);
+    }, 2000);
+  };
+
+  const generateBotResponse = (userInput: string): string => {
+    const responses = [
+      "Based on the maintenance data you scanned, here's what I recommend for this equipment.",
+      "I can help you with the maintenance procedure for this component. Let me guide you through it.",
+      "Great question! According to the scanned maintenance code, here's the next step you should take.",
+      "I understand your maintenance query. Let me provide you with the relevant safety information.",
+      "Perfect! I can assist you with this maintenance task. Here's what you need to know.",
+    ];
+    return responses[Math.floor(Math.random() * responses.length)];
+  };
+
+  const scrollToBottom = () => {
+    setTimeout(() => {
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+    }, 100);
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, isTyping]);
+
+  const openScanner = () => {
+    if (hasPermission) {
+      setShowScanner(true);
+      setScanned(false);
+    } else {
+      Alert.alert(
+        'Camera Permission Required',
+        'Please enable camera permissions to scan QR codes.',
+        [{ text: 'OK' }]
+      );
+    }
+  };
+
+  const closeScanner = () => {
+    setShowScanner(false);
+    setScanned(false);
+  };
+
+  const backToMain = () => {
+    setShowChat(false);
+    setMessages([]);
+    setScannedData(null);
+  };
+ 
+  const renderMessage = (message: Message) => (
+    <View
+      key={message.id}
+      style={[
+        styles.messageContainer,
+        message.isUser ? styles.userMessage : styles.botMessage,
+      ]}
+    >
+      <View style={styles.messageHeader}>
+        <View style={[
+          styles.avatarContainer,
+          message.isUser ? styles.userAvatar : styles.botAvatar
+        ]}>
+          {message.isUser ? (
+            <User size={16} color="#FFFFFF" strokeWidth={2} />
+          ) : (
+            <Bot size={16} color="#FFFFFF" strokeWidth={2} />
+          )}
+        </View>
+        <Text style={styles.senderName}>
+          {message.isUser ? 'You' : 'Assistant'}
+        </Text>
+      </View>
+      <View style={[
+        styles.messageBubble,
+        message.isUser ? styles.userBubble : styles.botBubble,
+      ]}>
+        <Text style={[
+          styles.messageText,
+          message.isUser ? styles.userText : styles.botText,
+        ]}>
+          {message.text}
+        </Text>
+      </View>
+    </View>
+  );
+
+  const renderTypingIndicator = () => (
+    <View style={[styles.messageContainer, styles.botMessage]}>
+      <View style={styles.messageHeader}>
+        <View style={[styles.avatarContainer, styles.botAvatar]}>
+          <Bot size={16} color="#FFFFFF" strokeWidth={2} />
+        </View>
+        <Text style={styles.senderName}>Assistant</Text>
+      </View>
+      <View style={[styles.messageBubble, styles.botBubble]}>
+        <View style={styles.typingContainer}>
+          <Animated.View style={[
+            styles.typingDot,
+            { opacity: typingAnimation }
+          ]} />
+          <Animated.View style={[
+            styles.typingDot,
+            { opacity: typingAnimation, marginLeft: 4 }
+          ]} />
+          <Animated.View style={[
+            styles.typingDot,
+            { opacity: typingAnimation, marginLeft: 4 }
+          ]} />
+        </View>
+      </View>
+    </View>
+  );
+
+  // Scanner Screen
+  if (showScanner) {
+    if (hasPermission === null) {
+      return (
+        <View style={styles.permissionContainer}>
+          <Text style={styles.permissionText}>Requesting camera permission...</Text>
+        </View>
+      );
+    }
+
+    if (hasPermission === false) {
+      return (
+        <View style={styles.permissionContainer}>
+          <Text style={styles.permissionText}>No access to camera</Text>
+          <Text style={styles.permissionSubtext}>Please enable camera permissions in settings</Text>
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.scannerContainer}>
+        <CameraView
+          style={styles.camera}
+          facing="back"
+          onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
+          flash={flashOn ? 'on' : 'off'}
+        >
+          {/* Scanner Header */}
+          <View style={styles.scannerHeader}>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={closeScanner}
+            >
+              <X size={24} color="#FFFFFF" strokeWidth={2} />
+            </TouchableOpacity>
+            
+            <Text style={styles.scannerHeaderTitle}>Scan QR Code</Text>
+            
+            <TouchableOpacity
+              style={styles.flashButton}
+              onPress={() => setFlashOn(!flashOn)}
+            >
+              <Zap size={24} color={flashOn ? '#FCD34D' : '#FFFFFF'} strokeWidth={2} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Scanning Frame */}
+          <View style={styles.scanningArea}>
+            <View style={styles.scanFrame}>
+              <View style={[styles.corner, styles.topLeft]} />
+              <View style={[styles.corner, styles.topRight]} />
+              <View style={[styles.corner, styles.bottomLeft]} />
+              <View style={[styles.corner, styles.bottomRight]} />
+            </View>
+          </View>
+
+          {/* Scanner Instructions */}
+          <View style={styles.scannerInstructions}>
+            <Text style={styles.scannerInstructionText}>
+              Position the QR code within the frame
+            </Text>
+            <Text style={styles.scannerInstructionSubtext}>
+              The scanner will automatically detect the code
+            </Text>
+          </View>
+        </CameraView>
+      </View>
+    );
+  }
+
+  // Chat Screen
+  if (showChat) {
+    return (
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        {/* Chat Header */}
+        <View style={styles.chatHeader}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={backToMain}
+          >
+            <ArrowLeft size={24} color="#1E293B" strokeWidth={2} />
+          </TouchableOpacity>
+          <View style={styles.headerInfo}>
+            <Text style={styles.headerTitle}>AI Assistant</Text>
+            <Text style={styles.headerSubtitle}>Maintenance Support</Text>
+          </View>
+          <View style={styles.statusIndicator} />
+        </View>
+
+        {/* Messages */}
+        <ScrollView
+          ref={scrollViewRef}
+          style={styles.messagesContainer}
+          contentContainerStyle={styles.messagesContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {messages.map(renderMessage)}
+          {isTyping && renderTypingIndicator()}
+        </ScrollView>
+
+        {/* Input */}
+        <View style={styles.inputContainer}>
+          <View style={styles.inputWrapper}>
+            <TextInput
+              style={styles.textInput}
+              value={inputText}
+              onChangeText={setInputText}
+              placeholder="Type your message..."
+              placeholderTextColor="#94A3B8"
+              multiline
+              maxLength={500}
+            />
+            <TouchableOpacity
+              style={[
+                styles.sendButton,
+                inputText.trim() ? styles.sendButtonActive : styles.sendButtonInactive
+              ]}
+              onPress={sendMessage}
+              disabled={!inputText.trim()}
+            >
+              <Send
+                size={20}
+                color={inputText.trim() ? '#FFFFFF' : '#94A3B8'}
+                strokeWidth={2}
+              />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    );
+  }
+
+  // Main Screen
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Guided Maintenance</Text>
+        <Text style={styles.subtitle}>Scan QR codes to access maintenance instructions</Text>
+      </View>
+
+      <View style={styles.content}>
+        <View style={styles.scanSection}>
+          <QrCode size={120} color="#4F46E5" />
+          <Text style={styles.scanTitle}>QR Code Scanner</Text>
+          <Text style={styles.scanDescription}>
+            Scan maintenance QR codes to get step-by-step instructions and AI assistance
+          </Text>
+          
+          <TouchableOpacity style={styles.scanButton} onPress={openScanner}>
+            <QrCode size={24} color="#fff" />
+            <Text style={styles.scanButtonText}>Start Scanning</Text>
+          </TouchableOpacity>
+        </View>
+
+        {scannedData && (
+          <View style={styles.resultContainer}>
+            <Text style={styles.resultTitle}>Last Scanned Code:</Text>
+            <View style={styles.resultBox}>
+              <Text style={styles.resultText}>{scannedData}</Text>
+            </View>
+            <TouchableOpacity 
+              style={styles.chatButton} 
+              onPress={() => setShowChat(true)}
+            >
+              <MessageCircle size={20} color="#fff" />
+              <Text style={styles.chatButtonText}>Continue Chat</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  scannerContainer: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
+  camera: {
+    flex: 1,
+  },
+  header: {
+    backgroundColor: '#fff',
+    padding: 24,
+    paddingTop: 60,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#1e293b',
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#64748b',
+  },
+  content: {
+    flex: 1,
+    padding: 24,
+  },
+  scanSection: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 32,
+    alignItems: 'center',
+    marginBottom: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  scanTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#1e293b',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  scanDescription: {
+    fontSize: 16,
+    color: '#64748b',
+    textAlign: 'center',
+    marginBottom: 24,
+    lineHeight: 24,
+  },
+  scanButton: {
+    backgroundColor: '#4F46E5',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+    borderRadius: 12,
+    gap: 8,
+  },
+  scanButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  resultContainer: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  resultTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1e293b',
+    marginBottom: 12,
+  },
+  resultBox: {
+    backgroundColor: '#f1f5f9',
+    borderRadius: 8,
+    padding: 16,
+    borderLeftWidth: 4,
+    borderLeftColor: '#10b981',
+    marginBottom: 16,
+  },
+  resultText: {
+    fontSize: 14,
+    color: '#374151',
+    fontFamily: 'monospace',
+  },
+  chatButton: {
+    backgroundColor: '#059669',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+    gap: 8,
+  },
+  chatButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  // Scanner styles
+  permissionContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    padding: 20,
+  },
+  permissionText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1E293B',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  permissionSubtext: {
+    fontSize: 14,
+    color: '#64748B',
+    textAlign: 'center',
+  },
+  scannerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: 60,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+  },
+  closeButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  scannerHeaderTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  flashButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  scanningArea: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  scanFrame: {
+    width: 250,
+    height: 250,
+    position: 'relative',
+  },
+  corner: {
+    position: 'absolute',
+    width: 30,
+    height: 30,
+    borderColor: '#4F46E5',
+    borderWidth: 4,
+  },
+  topLeft: {
+    top: 0,
+    left: 0,
+    borderRightWidth: 0,
+    borderBottomWidth: 0,
+  },
+  topRight: {
+    top: 0,
+    right: 0,
+    borderLeftWidth: 0,
+    borderBottomWidth: 0,
+  },
+  bottomLeft: {
+    bottom: 0,
+    left: 0,
+    borderRightWidth: 0,
+    borderTopWidth: 0,
+  },
+  bottomRight: {
+    bottom: 0,
+    right: 0,
+    borderLeftWidth: 0,
+    borderTopWidth: 0,
+  },
+  scannerInstructions: {
+    paddingHorizontal: 40,
+    paddingBottom: 100,
+    alignItems: 'center',
+  },
+  scannerInstructionText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  scannerInstructionSubtext: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.7)',
+    textAlign: 'center',
+  },
+  // Chat styles
+  chatHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: 60,
+    paddingBottom: 16,
+    paddingHorizontal: 20,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  backButton: {
+    padding: 8,
+    marginRight: 12,
+  },
+  headerInfo: {
+    flex: 1,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+  headerSubtitle: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  statusIndicator: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#10B981',
+  },
+  messagesContainer: {
+    flex: 1,
+  },
+  messagesContent: {
+    padding: 20,
+    paddingBottom: 10,
+  },
+  messageContainer: {
+    marginBottom: 24,
+  },
+  userMessage: {
+    alignItems: 'flex-end',
+  },
+  botMessage: {
+    alignItems: 'flex-start',
+  },
+  messageHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  avatarContainer: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 8,
+  },
+  userAvatar: {
+    backgroundColor: '#4F46E5',
+  },
+  botAvatar: {
+    backgroundColor: '#059669',
+  },
+  senderName: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+  messageBubble: {
+    maxWidth: '80%',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 20,
+  },
+  userBubble: {
+    backgroundColor: '#4F46E5',
+    borderBottomRightRadius: 6,
+  },
+  botBubble: {
+    backgroundColor: '#FFFFFF',
+    borderBottomLeftRadius: 6,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  messageText: {
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  userText: {
+    color: '#FFFFFF',
+  },
+  botText: {
+    color: '#1E293B',
+  },
+  typingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  typingDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#94A3B8',
+  },
+  inputContainer: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    backgroundColor: '#F1F5F9',
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    minHeight: 48,
+  },
+  textInput: {
+    flex: 1,
+    fontSize: 16,
+    color: '#1E293B',
+    maxHeight: 100,
+    paddingVertical: 8,
+  },
+  sendButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: 8,
+  },
+  sendButtonActive: {
+    backgroundColor: '#4F46E5',
+  },
+  sendButtonInactive: {
+    backgroundColor: 'transparent',
+  },
+});

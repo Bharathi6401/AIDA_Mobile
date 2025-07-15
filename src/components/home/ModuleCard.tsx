@@ -1,5 +1,5 @@
 import React from 'react';
-import { TouchableOpacity, Image, StyleSheet, Dimensions } from 'react-native';
+import { TouchableOpacity, Image, StyleSheet, Dimensions,Text} from 'react-native';
 import { router } from 'expo-router';
 
 const { width } = Dimensions.get('window');
@@ -55,6 +55,7 @@ const handlePress = () => {
         style={styles.moduleImage}
         resizeMode="contain"
       />
+      <Text style={styles.moduleTitle}>{module.title}</Text>
     </TouchableOpacity>
   );
 }
@@ -74,5 +75,12 @@ const styles = StyleSheet.create({
     width: 85,
     height: 85,
     borderRadius: 16,
+  },
+  moduleTitle: {
+    marginTop: 8,
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+    textAlign: 'center',
   },
 });
