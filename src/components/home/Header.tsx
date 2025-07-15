@@ -2,14 +2,14 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Menu, Search, ShoppingBag } from 'lucide-react-native';
 
-export default function Header({logout}) {
+export default function Header() {
   return (
     <View style={styles.header}>
       <View style={styles.headerLeft}>
         <TouchableOpacity style={styles.headerButton}>
           <Menu size={24} color="#1E293B" strokeWidth={2} />
         </TouchableOpacity>
-        <Text onPress={logout} style={styles.logoText}>AIDA</Text>
+        <Text style={styles.logoText}>AIDA</Text>
       </View>
       
       <View style={styles.headerRight}>
