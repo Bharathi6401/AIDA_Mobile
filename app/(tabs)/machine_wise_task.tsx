@@ -15,18 +15,16 @@ import { ArrowLeft, Search, Filter } from 'lucide-react-native';
 
 interface Task {
   task_id: number;
-  asset_master_id: number;
-  assigned_to: string;
-  assigned_to_id: number;
-  assigned_at: string;
-  description: string;
-  is_active: boolean;
-  is_scheduled: boolean;
-  maintanence_type: string;
+  model_id: string;
+  machine_id: number;
   machine_name: string;
-  date: string;
+  service_name: string;
+  assigned_to: number;
+  username: string;
+  description: string;
   status: number;
-  reason?: string;
+  date: string;
+  assigned_at: string;
 }
 
 const MachineWiseTask = () => {
@@ -37,7 +35,6 @@ const MachineWiseTask = () => {
     status,
     assigned_to,
     description,
-    reason,
     assigned_at,
   } = params;
 
@@ -48,20 +45,17 @@ const MachineWiseTask = () => {
 
   const fetchTasks = async () => {
     try {
-      const res = await apiClient.get('maintenance/fetch-item/tasks');
+      const res = await apiClient.get('maintenance/fetch-item/machine_task');
       const allTasks: Task[] = res.data;
       let filtered = [...allTasks];
 
-      if (model_id) filtered = filtered.filter(task => task.asset_master_id.toString() === model_id);
+      if (model_id) filtered = filtered.filter(task => task.model_id === model_id);
       if (machine_name && typeof machine_name === 'string')
         filtered = filtered.filter(task => task.machine_name?.toLowerCase().includes(machine_name.toLowerCase()));
       if (status !== undefined) filtered = filtered.filter(task => task.status === Number(status));
-      if (assigned_to && typeof assigned_to === 'string')
-        filtered = filtered.filter(task => task.assigned_to?.toLowerCase().includes(assigned_to.toLowerCase()));
+      if (assigned_to !== undefined) filtered = filtered.filter(task => task.assigned_to === Number(assigned_to));
       if (description && typeof description === 'string')
         filtered = filtered.filter(task => task.description?.toLowerCase().includes(description.toLowerCase()));
-      if (reason && typeof reason === 'string')
-        filtered = filtered.filter(task => task.reason?.toLowerCase().includes(reason.toLowerCase()));
       if (assigned_at && !isNaN(Date.parse(assigned_at as string)))
         filtered = filtered.filter(task => new Date(task.assigned_at).toLocaleDateString() === new Date(assigned_at as string).toLocaleDateString());
 
@@ -77,6 +71,8 @@ const MachineWiseTask = () => {
   useEffect(() => {
     fetchTasks();
   }, []);
+
+
 
   const getStatusInfo = (status: number) => {
     switch (status) {
@@ -105,7 +101,7 @@ const MachineWiseTask = () => {
         <View style={styles.taskHeader}>
           <View>
             <Text style={styles.machineName}>{item.machine_name}</Text>
-            <Text style={styles.taskId}>Task ID: {item.task_id}</Text>
+            {/* <Text style={styles.taskId}>Task ID: {item.task_id}</Text> */}
           </View>
           <View style={[styles.statusBadge, { backgroundColor: statusInfo.color }]}>
             <Text style={styles.statusText}>{statusInfo.text}</Text>
@@ -118,17 +114,19 @@ const MachineWiseTask = () => {
 
         {expanded && (
           <View style={styles.expandedContent}>
-            <View style={styles.detailsRow}><Text style={styles.detailLabel}>Assigned To:</Text><Text style={styles.detailValue}>{item.assigned_to}</Text></View>
-            <View style={styles.detailsRow}><Text style={styles.detailLabel}>Maintenance:</Text><Text style={styles.detailValue}>{item.maintanence_type}</Text></View>
+            <View style={styles.detailsRow}><Text style={styles.detailLabel}>Assigned To:</Text><Text style={styles.detailValue}>{item.username}</Text></View>
+            <View style={styles.detailsRow}><Text style={styles.detailLabel}>Service:</Text><Text style={styles.detailValue}>{item.service_name}</Text></View>
             <View style={styles.detailsRow}><Text style={styles.detailLabel}>Date:</Text><Text style={styles.detailValue}>{item.date}</Text></View>
             <View style={styles.detailsRow}><Text style={styles.detailLabel}>Assigned At:</Text><Text style={styles.detailValue}>{new Date(item.assigned_at).toLocaleString()}</Text></View>
-            <View style={styles.detailsRow}><Text style={styles.detailLabel}>Asset ID:</Text><Text style={styles.detailValue}>{item.asset_master_id}</Text></View>
+            <View style={styles.detailsRow}><Text style={styles.detailLabel}>Model ID:</Text><Text style={styles.detailValue}>{item.model_id}</Text></View>
+
+            
           </View>
         )}
 
         {!expanded && (
           <View style={styles.collapsedFooter}>
-            <Text style={styles.collapsedText}>{item.maintanence_type}</Text>
+            <Text style={styles.collapsedText}>{item.service_name}</Text>
             <Text style={styles.collapsedText}>{item.date}</Text>
           </View>
         )}
@@ -188,6 +186,8 @@ const MachineWiseTask = () => {
 
 export default MachineWiseTask;
 
+
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingTop:50,
+    paddingTop: 50,
     paddingHorizontal: 16,
     paddingVertical: 14,
     backgroundColor: '#fff',
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     padding: 15,
-    paddingBottom:24,
+    paddingBottom: 24,
     backgroundColor: '#fff',
     borderTopWidth: 1,
     borderTopColor: '#e0e0e0',
@@ -352,4 +352,5 @@ const styles = StyleSheet.create({
   retryButtonText: {
     color: 'white',
   },
-});
+}); 
+

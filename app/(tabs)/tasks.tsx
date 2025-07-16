@@ -16,16 +16,17 @@ import { router } from "expo-router";
 interface Task {
   task_id: number;
   asset_master_id: number;
-  assigned_to: string;
-  assigned_to_id: number;
+  assigned_to: number;
   assigned_at: string;
   description: string;
   is_active: boolean;
   is_scheduled: boolean;
-  maintanence_type: string;
+  maintanence_type: number;
   machine_name: string;
   date: string;
   status: number;
+  username: string;
+  service_name: string;
 }
 
 const formatDate = (dateString: string) => {
@@ -36,34 +37,39 @@ const formatDate = (dateString: string) => {
   return `${day}-${month}-${year}`;
 };
 
-const TaskItem = ({ item }: { item: Task }) => {
+const TaskItem = ({ item, onTaskStarted }: { item: Task; onTaskStarted: (taskId: number) => void }) => {
   const [expanded, setExpanded] = useState(false);
+  const [starting, setStarting] = useState(false);
 
   const getStatusInfo = () => {
     switch (item.status) {
-      case 0:
-        return { text: "Pending", color: "#FFA500" };
-      case 1:
-        return { text: "In Progress", color: "#1E90FF" };
-      case 2:
-        return { text: "Completed", color: "#32CD32" };
-      default:
-        return { text: "Unknown", color: "#A9A9A9" };
+      case 0: return { text: "Pending", color: "#FFA500" };
+      case 1: return { text: "In Progress", color: "#1E90FF" };
+      case 2: return { text: "Completed", color: "#32CD32" };
+      default: return { text: "Unknown", color: "#A9A9A9" };
+    }
+  };
+
+  const handleStart = async () => {
+    try {
+      setStarting(true);
+      await apiClient.post("maintenance/start-task/", { task_id: item.task_id });
+      onTaskStarted(item.task_id);
+    } catch (err) {
+      console.error("Start failed", err);
+    } finally {
+      setStarting(false);
     }
   };
 
   const statusInfo = getStatusInfo();
 
   return (
-    <TouchableOpacity
-      style={styles.taskItem}
-      onPress={() => setExpanded(!expanded)}
-      activeOpacity={0.8}
-    >
+    <TouchableOpacity style={styles.taskItem} onPress={() => setExpanded(!expanded)} activeOpacity={0.8}>
       <View style={styles.taskHeader}>
         <View>
           <Text style={styles.machineName}>{item.machine_name}</Text>
-          <Text style={styles.taskId}>Task ID: {item.task_id}</Text>
+          {/* <Text style={styles.taskId}>Task ID: {item.task_id}</Text> */}
         </View>
         <View style={[styles.statusBadge, { backgroundColor: statusInfo.color }]}>
           <Text style={styles.statusText}>{statusInfo.text}</Text>
@@ -76,32 +82,23 @@ const TaskItem = ({ item }: { item: Task }) => {
 
       {expanded && (
         <View style={styles.expandedContent}>
-          <View style={styles.detailsRow}>
-            <Text style={styles.detailLabel}>Assigned To:</Text>
-            <Text style={styles.detailValue}>{item.assigned_to}</Text>
-          </View>
-          <View style={styles.detailsRow}>
-            <Text style={styles.detailLabel}>Maintenance:</Text>
-            <Text style={styles.detailValue}>{item.maintanence_type}</Text>
-          </View>
-          <View style={styles.detailsRow}>
-            <Text style={styles.detailLabel}>Date:</Text>
-            <Text style={styles.detailValue}>{formatDate(item.date)}</Text>
-          </View>
-          <View style={styles.detailsRow}>
-            <Text style={styles.detailLabel}>Assigned At:</Text>
-            <Text style={styles.detailValue}>{new Date(item.assigned_at).toLocaleString()}</Text>
-          </View>
-          <View style={styles.detailsRow}>
-            <Text style={styles.detailLabel}>Asset ID:</Text>
-            <Text style={styles.detailValue}>{item.asset_master_id}</Text>
-          </View>
+          <View style={styles.detailsRow}><Text style={styles.detailLabel}>Assigned To:</Text><Text style={styles.detailValue}>{item.username}</Text></View>
+          <View style={styles.detailsRow}><Text style={styles.detailLabel}>Service:</Text><Text style={styles.detailValue}>{item.service_name}</Text></View>
+          <View style={styles.detailsRow}><Text style={styles.detailLabel}>Date:</Text><Text style={styles.detailValue}>{formatDate(item.date)}</Text></View>
+          <View style={styles.detailsRow}><Text style={styles.detailLabel}>Assigned At:</Text><Text style={styles.detailValue}>{new Date(item.assigned_at).toLocaleString()}</Text></View>
+          <View style={styles.detailsRow}><Text style={styles.detailLabel}>Model:</Text><Text style={styles.detailValue}>{item.machine_name}</Text></View>
+
+          {item.status === 0 && (
+            <TouchableOpacity style={styles.startButton} onPress={handleStart} disabled={starting}>
+              <Text style={styles.startButtonText}>{starting ? "Starting..." : "Start"}</Text>
+            </TouchableOpacity>
+          )}
         </View>
       )}
 
       {!expanded && (
         <View style={styles.collapsedFooter}>
-          <Text style={styles.collapsedText}>{item.maintanence_type}</Text>
+          <Text style={styles.collapsedText}>{item.service_name}</Text>
           <Text style={styles.collapsedText}>{formatDate(item.date)}</Text>
         </View>
       )}
@@ -118,11 +115,10 @@ const Tasks = () => {
 
   const fetchTasks = async () => {
     try {
-      const res = await apiClient.get("maintenance/fetch-item/tasks");
-      const filtered = res.data.filter(
-        (task: Task) => task.assigned_to_id === userData?.id
-      );
-      setTasks(filtered);
+      const res = await apiClient.post("maintenance/fetch-item/task_by_user", {
+        user_id: userData?.id,
+      });
+      setTasks(res.data);
     } catch (error) {
       console.error("Error fetching tasks:", error);
       setError("Failed to fetch tasks");
@@ -132,8 +128,16 @@ const Tasks = () => {
   };
 
   useEffect(() => {
-    fetchTasks();
+    if (userData?.id) fetchTasks();
   }, [userData?.id]);
+
+  const handleTaskStarted = (taskId: number) => {
+    setTasks(prev =>
+      prev.map(task =>
+        task.task_id === taskId ? { ...task, status: 1 } : task
+      )
+    );
+  };
 
   const filteredTasks = tasks.filter((task) => {
     if (filter === "all") return true;
@@ -147,7 +151,6 @@ const Tasks = () => {
     <View style={styles.container}>
       <StatusBar backgroundColor="#fff" barStyle="dark-content" />
 
-      {/* Header same as machine_wise_task */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
           <ArrowLeft size={24} color="#1E293B" strokeWidth={2} />
@@ -157,12 +160,8 @@ const Tasks = () => {
           <Text style={styles.headerSubtitle}>{filteredTasks.length} tasks assigned to you</Text>
         </View>
         <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.headerAction}>
-            <Search size={20} color="#64748B" strokeWidth={2} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.headerAction}>
-            <Filter size={20} color="#64748B" strokeWidth={2} />
-          </TouchableOpacity>
+          <TouchableOpacity style={styles.headerAction}><Search size={20} color="#64748B" /></TouchableOpacity>
+          <TouchableOpacity style={styles.headerAction}><Filter size={20} color="#64748B" /></TouchableOpacity>
         </View>
       </View>
 
@@ -178,14 +177,12 @@ const Tasks = () => {
       ) : filteredTasks.length > 0 ? (
         <FlatList
           data={filteredTasks}
-          renderItem={({ item }) => <TaskItem item={item} />}
+          renderItem={({ item }) => <TaskItem item={item} onTaskStarted={handleTaskStarted} />}
           keyExtractor={(item) => item.task_id.toString()}
           contentContainerStyle={styles.listContainer}
         />
       ) : (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>No tasks assigned to you</Text>
-        </View>
+        <View style={styles.emptyContainer}><Text style={styles.emptyText}>No tasks assigned to you</Text></View>
       )}
 
       <View style={styles.filters}>
@@ -204,6 +201,9 @@ const Tasks = () => {
 };
 
 export default Tasks;
+
+// 📌 Keep your same styles here
+
 
 const styles = StyleSheet.create({
   container: {
@@ -365,4 +365,17 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontWeight: "600",
   },
+  startButton: {
+  marginTop: 15,
+  backgroundColor: "#1E90FF",
+  paddingVertical: 10,
+  borderRadius: 8,
+  alignItems: "center",
+},
+startButtonText: {
+  color: "#fff",
+  fontWeight: "bold",
+  fontSize: 14,
+},
+
 });
