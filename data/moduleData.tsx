@@ -15,7 +15,7 @@ export const modules = [
     title: 'Machine wise Tasks',
     subtitle: 'Operations & Settings',
     icon: Cog,
-    image: require('../assets/img/robotic-arm.png'),
+    image: require('../assets/img/machinewisetask.png'),
     iconColor: '#DC2626',
     bgColor: '#FEF2F2'
   },
