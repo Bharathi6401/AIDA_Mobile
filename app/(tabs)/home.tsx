@@ -13,7 +13,7 @@ export default function SilverManufacturingApp() {
     <View style={styles.container}>
       <StatusBar style="dark" />
       
-      <Header logout={logout} />
+      <Header />
 
       <ScrollView 
         style={styles.scrollView}
@@ -33,12 +33,12 @@ export default function SilverManufacturingApp() {
 
         {/* Modules Section */}
         <View style={styles.modulesSection}>
-          <View style={styles.sectionHeader}>
+          {/* <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}></Text>
             <TouchableOpacity>
               <Text style={styles.seeAllText}>See All</Text>
             </TouchableOpacity>
-          </View>
+          </View> */}
           
           <View style={styles.modulesGrid}>
             {modules.map((module) => (
