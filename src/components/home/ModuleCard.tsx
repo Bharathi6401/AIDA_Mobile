@@ -18,28 +18,21 @@ interface ModuleCardProps {
 
 export default function ModuleCard({ module }: ModuleCardProps) {
 const handlePress = () => {
-      if (module.id === 1) {
-      router.push('/tasks');
-    }
-  if (module.id === 3) {
-    router.push('/quality-control');
-
-  }
-
-  if (module.id === 4) {
+  requestAnimationFrame(() => {
+    if (module.id === 1) {
+      router.push('/(tabs)/tasks');
+    } else if (module.id === 2) {
+      router.push('/(tabs)/machine_wise_task');
+    } else if (module.id === 3) {
+      router.push('/quality-control');
+    } else if (module.id === 4) {
       router.push('/inventory');
+    } else if (module.id === 5) {
+      router.push('/guided_maintenance');
+    } else if (module.id === 6) {
+      router.push('/Ticket');
     }
-  if (module.id === 2) {
-    router.push('/machine_wise_task');
-  }
-  if(module.id ===5){
-    router.push('/guided_maintenance');
-
-  }
-  if(module.id === 6){
-    router.push('/Ticket')
-  }
-     
+  });
 };
 
 

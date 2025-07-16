@@ -57,12 +57,6 @@ function RootLayoutNav() {
         name="quality-control"
         options={{ headerShown: false }} />
         <Stack.Screen
-        name="tasks"
-        options={{ headerShown: false }} />
-        <Stack.Screen
-        name="machine_wise_task"
-        options={{ headerShown: false }} />
-        <Stack.Screen
         name="guided_maintenance"
         options={{ headerShown: false }} />
         <Stack.Screen
