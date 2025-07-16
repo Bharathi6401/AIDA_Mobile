@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   // Stats Section
   statsSection: {
     paddingHorizontal: 20,
-    marginTop: 10,
+    marginTop: 19,
     marginBottom: 18,
   },
   sectionTitle: {

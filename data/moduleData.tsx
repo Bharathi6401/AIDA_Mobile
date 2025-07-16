@@ -6,7 +6,7 @@ export const modules = [
     title: 'My Tasks',
     subtitle: 'Schedule & Monitor',
     icon: ClipboardList,
-    image: require('../assets/img/task.png'),
+    image: require('../assets/img/tickets.png'),
     iconColor: '#4F46E5',
     bgColor: '#EEF2FF'
   },
@@ -24,7 +24,7 @@ export const modules = [
     title: 'Breakdown',
     subtitle: 'Inspection & Testing',
     icon: AlertTriangle,
-    image: require('../assets/img/repair.png'),
+    image: require('../assets/img/breakdown.png'),
     iconColor: '#EA580C',
     bgColor: '#FFF7ED'
   },
@@ -33,7 +33,7 @@ export const modules = [
     title: 'Inventory',
     subtitle: 'Stock Management',
     icon: Package,
-    image: require('../assets/img/supplier.png'),
+    image: require('../assets/img/inventory.png'),
     iconColor: '#059669',
     bgColor: '#F0FDF4'
   },
@@ -42,16 +42,16 @@ export const modules = [
     title: 'Guided Maintenance',
     subtitle: 'Service & Repair',
     icon: Wrench,
-    image: require('../assets/img/mechanic.png'),
+    image: require('../assets/img/guided_maintenance.png'),
     iconColor: '#7C3AED',
     bgColor: '#FAF5FF'
   },
   {
     id: 6,
-    title: 'Tickets',
+    title: 'Logs',
     subtitle: 'Task Management',
     icon: Ticket,
-    image: require('../assets/img/list.png'),
+    image: require('../assets/img/userlog.png'),
     iconColor: '#0891B2',
     bgColor: '#F0F9FF'
   }

@@ -40,6 +40,7 @@ const formatDate = (dateString: string) => {
 const TaskItem = ({ item, onTaskStarted }: { item: Task; onTaskStarted: (taskId: number) => void }) => {
   const [expanded, setExpanded] = useState(false);
   const [starting, setStarting] = useState(false);
+  
 
   const getStatusInfo = () => {
     switch (item.status) {
@@ -112,6 +113,7 @@ const Tasks = () => {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "pending" | "inprogress" | "completed">("all");
   const { userData } = useAuthStore();
+  
 
   const fetchTasks = async () => {
     try {
@@ -124,6 +126,7 @@ const Tasks = () => {
       setError("Failed to fetch tasks");
     } finally {
       setLoading(false);
+ 
     }
   };
 
@@ -166,8 +169,11 @@ const Tasks = () => {
       </View>
 
       {loading ? (
-        <ActivityIndicator size="large" style={{ marginTop: 20 }} />
-      ) : error ? (
+  <View style={styles.loadingContainer}>
+    <ActivityIndicator size="large" color="#1E90FF" />
+    <Text style={styles.loadingText}>Loading your tasks...</Text>
+  </View>
+) : error ? (
         <View style={styles.errorContainer}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={fetchTasks}>
@@ -198,6 +204,7 @@ const Tasks = () => {
       </View>
     </View>
   );
+
 };
 
 export default Tasks;
@@ -376,6 +383,18 @@ startButtonText: {
   color: "#fff",
   fontWeight: "bold",
   fontSize: 14,
+},
+loadingContainer: {
+  flex: 1,
+  justifyContent: 'center',
+  alignItems: 'center',
+  backgroundColor: '#F8FAFC',
+},
+loadingText: {
+  marginTop: 16,
+  fontSize: 16,
+  color: '#64748B',
+  fontWeight: '500',
 },
 
 });

@@ -53,7 +53,7 @@ const QualityControlPage = () => {
 
   const fetchTasks = async () => {
     try {
-      const res = await apiClient.get('maintenance/fetch-item/tasks');
+      const res = await apiClient.post('maintenance/upsert-item/task_by_breakdown');
       const filtered = res.data.filter(
         (task: Task) =>
           task.maintanence_type === 'Breakdown' &&
@@ -141,7 +141,7 @@ const QualityControlPage = () => {
             </View>
             <View style={styles.taskInfo}>
               <Text style={styles.taskTitle}>{item.machine_name}</Text>
-              <Text style={styles.taskAssignee}>Assigned to: {item.assigned_to}</Text>
+              {/* <Text style={styles.taskAssignee}>Assigned to: {item.assigned_to}</Text> */}
             </View>
           </View>
           <View style={[styles.statusBadge, { backgroundColor: statusColor + '15' }]}>
@@ -238,7 +238,7 @@ const QualityControlPage = () => {
         <View style={styles.tasksSection}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Breakdowns</Text>
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => router.push('/tasks')}>
               <Text style={styles.viewAllText}>View All</Text>
             </TouchableOpacity>
           </View>

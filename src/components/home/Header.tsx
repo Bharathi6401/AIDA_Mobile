@@ -1,16 +1,21 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Menu, Search, ShoppingBag } from 'lucide-react-native';
+import { Image } from 'react-native';
+
 
 export default function Header() {
   return (
     <View style={styles.header}>
       <View style={styles.headerLeft}>
-        <TouchableOpacity style={styles.headerButton}>
-          <Menu size={24} color="#1E293B" strokeWidth={2} />
-        </TouchableOpacity>
-        <Text style={styles.logoText}>AIDA</Text>
-      </View>
+  <TouchableOpacity style={styles.headerButton}>
+    <Menu size={24} color="#1E293B" strokeWidth={2} />
+  </TouchableOpacity>
+  <View style={styles.logoContainer}>
+    <Image source={require('../../../assets/img/AIDA_FULL.png')} style={styles.logoImage} />
+  </View>
+</View>
+
       
       <View style={styles.headerRight}>
         <TouchableOpacity style={styles.headerButton}>
@@ -29,7 +34,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 60,
+    paddingTop: 50,
     paddingBottom: 16,
     paddingHorizontal: 20,
     backgroundColor: '#FFFFFF',
@@ -61,4 +66,19 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     marginLeft: 12,
   },
+  logoContainer: {
+  flexDirection: "row",
+  alignItems: "center",
+  marginLeft: -10,
+},
+
+logoImage: {
+  width: 80,
+  height: 30,
+  marginRight: 6,
+  resizeMode: "contain",
+},
+
+
+
 });
