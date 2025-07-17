@@ -1,30 +1,203 @@
-import { StyleSheet, Text, View, FlatList } from 'react-native';
-import React from 'react';
+import {
+  StyleSheet,
+  Text,
+  View,
+  FlatList,
+  TouchableOpacity,
+  TextInput,
+  StatusBar,
+  ActivityIndicator,
+  SafeAreaView,
+} from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { useLocalSearchParams, router } from 'expo-router';
+import apiClient from '@/lib/apiClient';
+import { ArrowLeft, Search } from 'lucide-react-native';
 
-const activities = [
-  { id: '1', action: 'Logged in', timestamp: '2025-07-17 09:12 AM' },
-  { id: '2', action: 'Started maintenance task: VMC001', timestamp: '2025-07-17 09:15 AM' },
-  { id: '3', action: 'Uploaded machine report', timestamp: '2025-07-17 09:45 AM' },
-  { id: '4', action: 'Logged out', timestamp: '2025-07-17 10:00 AM' },
-];
+interface TaskSummary {
+  task_id: number;
+  asset_master_id: number;
+  machine_name: string;
+  assigned_to: number;
+  username: string;
+  issue: string;
+  action_taken: string | null;
+  pending_action: string | null;
+  updated_at: string;
+}
+
+const formatDateTime = (isoDate: string) => {
+  const date = new Date(isoDate);
+  const options: Intl.DateTimeFormatOptions = {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  };
+  return date.toLocaleString('en-IN', options).replace('am', 'AM').replace('pm', 'PM');
+};
 
 const UserActivityLog = () => {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.header}>User Activity Log</Text>
+  const [tasks, setTasks] = useState<TaskSummary[]>([]);
+  const [filteredTasks, setFilteredTasks] = useState<TaskSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [filterRange, setFilterRange] = useState<'today' | 'last7' | 'last30' | 'all'>('all');
 
-      <FlatList
-        data={activities}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContainer}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Text style={styles.action}>{item.action}</Text>
-            <Text style={styles.timestamp}>{item.timestamp}</Text>
-          </View>
-        )}
-      />
+  useEffect(() => {
+    const fetchTasks = async () => {
+      try {
+        const response = await apiClient.get('maintenance/fetch-item/user-task-summary');
+        const rawData = response.data;
+
+        const cleanedData = rawData.map((item: TaskSummary) => ({
+          ...item,
+          username: item.username || 'Unknown User',
+          issue: item.issue || 'No issue reported',
+          action_taken: item.action_taken?.trim() || 'No completed action',
+          pending_action: item.pending_action?.trim() || 'No pending action',
+          updated_at: item.updated_at || new Date().toISOString(),
+        }));
+
+        setTasks(cleanedData);
+        setFilteredTasks(cleanedData);
+      } catch (error) {
+        console.error('Error fetching task summary:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTasks();
+  }, []);
+
+  useEffect(() => {
+    let filtered = tasks;
+    const now = new Date();
+
+    filtered = filtered.filter((item) => {
+      const updatedDate = new Date(item.updated_at);
+      if (filterRange === 'today') {
+        return updatedDate.toDateString() === now.toDateString();
+      } else if (filterRange === 'last7') {
+        const lastWeek = new Date(now);
+        lastWeek.setDate(lastWeek.getDate() - 7);
+        return updatedDate >= lastWeek;
+      } else if (filterRange === 'last30') {
+        const lastMonth = new Date(now);
+        lastMonth.setDate(lastMonth.getDate() - 30);
+        return updatedDate >= lastMonth;
+      }
+      return true;
+    });
+
+    if (search.trim()) {
+      filtered = filtered.filter((item) =>
+        item.username.toLowerCase().includes(search.toLowerCase())
+      );
+    }
+
+    setFilteredTasks(filtered);
+  }, [search, filterRange, tasks]);
+
+  const toggleExpand = (id: number) => {
+    setExpandedId(expandedId === id ? null : id);
+  };
+
+  const renderItem = ({ item }: { item: TaskSummary }) => {
+    const isExpanded = expandedId === item.task_id;
+    return (
+      <TouchableOpacity onPress={() => toggleExpand(item.task_id)} style={styles.card}>
+        <View style={styles.rowBetween}>
+          <Text style={styles.username}>{item.username}</Text>
+          <Text style={styles.timeText}>{formatDateTime(item.updated_at)}</Text>
+        </View>
+        <Text style={styles.activity}>🔧 Issue: {item.issue}</Text>
+        {isExpanded && (
+  <View style={styles.detailsWrapper}>
+    <View style={styles.detailRow}>
+      <Text style={styles.detailLabel}>Completed:</Text>
+      <Text style={styles.detailValue}>{item.action_taken}</Text>
     </View>
+    <View style={styles.detailRow}>
+      <Text style={styles.detailLabel}>Pending:</Text>
+      <Text style={styles.detailValue}>{item.pending_action}</Text>
+    </View>
+  </View>
+)}
+
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <StatusBar backgroundColor="#fff" barStyle="dark-content" />
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          <ArrowLeft size={24} color="#1E293B" strokeWidth={2} />
+        </TouchableOpacity>
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle}>Log Book</Text>
+          <Text style={styles.headerSubtitle}>Track user actions</Text>
+        </View>
+      </View>
+
+      <View style={styles.searchRow}>
+        <View style={styles.searchInputWrapper}>
+          <Search size={16} color="#64748B" style={{ marginRight: 4 }} />
+          <TextInput
+            placeholder="Search by username..."
+            placeholderTextColor="#999"
+            style={styles.searchInput}
+            value={search}
+            onChangeText={setSearch}
+          />
+        </View>
+
+        <View style={styles.filterTabs}>
+          {['today', 'last7', 'last30', 'all'].map((range) => (
+            <TouchableOpacity
+              key={range}
+              style={[
+                styles.filterButton,
+                filterRange === range && styles.activeFilter,
+              ]}
+              onPress={() => setFilterRange(range as any)}
+            >
+              <Text
+                style={[
+                  styles.filterText,
+                  filterRange === range && styles.activeFilterText,
+                ]}
+              >
+                {range === 'today'
+                  ? 'Today'
+                  : range === 'last7'
+                  ? 'Last 7 Days'
+                  : range === 'last30'
+                  ? 'Last 30 Days'
+                  : 'All'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+
+      {loading ? (
+        <ActivityIndicator size="large" style={{ marginTop: 20 }} />
+      ) : (
+        <FlatList
+          data={filteredTasks}
+          keyExtractor={(item) => item.task_id.toString()}
+          contentContainerStyle={styles.list}
+          renderItem={renderItem}
+        />
+      )}
+    </SafeAreaView>
   );
 };
 
@@ -33,39 +206,123 @@ export default UserActivityLog;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F4F4F4',
-    paddingHorizontal: 16,
-    paddingTop: 60,
+    backgroundColor: '#F1F5F9',
   },
   header: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 20,
-    color: '#333',
-    textAlign: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    paddingTop:50,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderColor: '#E2E8F0',
   },
-  listContainer: {
-    paddingBottom: 20,
+  backButton: {
+    padding: 6,
+  },
+  headerCenter: {
+    marginLeft: 12,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1E293B',
+  },
+  headerSubtitle: {
+    fontSize: 12,
+    color: '#64748B',
+  },
+  searchRow: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: '#fff',
+  },
+  searchInputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E2E8F0',
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    marginBottom: 8,
+  },
+  searchInput: {
+    flex: 1,
+    height: 40,
+    color: '#1E293B',
+  },
+  filterTabs: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  filterButton: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 20,
+    backgroundColor: '#E2E8F0',
+  },
+  activeFilter: {
+    backgroundColor: '#1E40AF',
+  },
+  filterText: {
+    color: '#1E293B',
+    fontSize: 12,
+  },
+  activeFilterText: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+  list: {
+    padding: 12,
   },
   card: {
     backgroundColor: '#fff',
-    padding: 16,
-    borderRadius: 12,
+    padding: 14,
+    borderRadius: 10,
+    marginBottom: 10,
     shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 6,
-    elevation: 3,
-    marginBottom: 12,
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
   },
-  action: {
+  rowBetween: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  username: {
+    fontWeight: 'bold',
     fontSize: 16,
-    fontWeight: '600',
-    color: '#444',
+    color: '#1E293B',
   },
-  timestamp: {
+  timeText: {
+    fontSize: 12,
+    color: '#64748B',
+  },
+  activity: {
     fontSize: 14,
-    color: '#888',
     marginTop: 4,
+    color: '#334155',
   },
+  summaryText: {
+    fontSize: 13,
+    marginTop: 6,
+    color: '#475569',
+  },
+  detailsWrapper: {
+  marginTop: 8,
+},
+detailRow: {
+  flexDirection: 'row',
+  alignItems: 'flex-start',
+  marginBottom: 4,
+},
+detailLabel: {
+  width: 90,
+  fontWeight: '600',
+  color: '#1E293B',
+},
+detailValue: {
+  flex: 1,
+  color: '#475569',
+},
+
 });

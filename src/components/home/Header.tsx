@@ -26,14 +26,15 @@ export default function Header() {
         </View>
       </View>
 
-      <View style={styles.headerRight}>
+      
+      {/* <View style={styles.headerRight}>
         <TouchableOpacity style={styles.headerButton}>
           <Search size={24} color="#64748B" strokeWidth={2} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.headerButton}>
           <ShoppingBag size={24} color="#64748B" strokeWidth={2} />
         </TouchableOpacity>
-      </View>
+      </View> */}
     </View>
   );
 }
