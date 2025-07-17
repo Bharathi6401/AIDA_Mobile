@@ -1,16 +1,11 @@
 import { Redirect, Tabs } from 'expo-router';
 import { useAuthStore } from '@/store/useAuthStore';
 import { View, TouchableOpacity, StyleSheet, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
 // Lucide icons
-import {
-  Home,
-  ClipboardList,
-  Bot,
-  Settings,
-  ScanBarcode,
-} from 'lucide-react-native';
+import {Home, ClipboardList, Bot, Settings, ScanBarcode } from 'lucide-react-native';
 
 function TabBarIcon({
   Icon,
@@ -37,9 +32,10 @@ function TabBarIcon({
 
 function CustomTabBar({ state, descriptors, navigation }: any) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   return (
-    <View style={styles.tabBar}>
+    <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
       {state.routes.map((route: any, index: number) => {
         const { options } = descriptors[route.key];
         const isFocused = state.index === index;
@@ -127,8 +123,7 @@ const styles = StyleSheet.create({
   tabBar: {
     flexDirection: 'row',
     backgroundColor: '#FFFFFF',
-    height: 70,
-    paddingBottom: 10,
+    minHeight: 70,
     paddingTop: 10,
     paddingHorizontal: 15,
     borderTopWidth: 1,

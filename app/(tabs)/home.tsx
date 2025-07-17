@@ -33,12 +33,6 @@ export default function SilverManufacturingApp() {
 
         {/* Modules Section */}
         <View style={styles.modulesSection}>
-          {/* <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}></Text>
-            <TouchableOpacity>
-              <Text style={styles.seeAllText}>See All</Text>
-            </TouchableOpacity>
-          </View> */}
           
           <View style={styles.modulesGrid}>
             {modules.map((module) => (

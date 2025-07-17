@@ -6,8 +6,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 import { ThemeProvider } from '@/context/ThemeContext';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { useColorScheme } from '@/components/useColorScheme';
+import { useColorScheme } from '@/components/useColorScheme'
+// import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -23,6 +25,7 @@ export const unstable_settings = {
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  // useFrameworkReady();
   const [loaded, error] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
     ...FontAwesome.font,
@@ -50,22 +53,24 @@ function RootLayoutNav() {
   const colorScheme = useColorScheme();
 
   return (
-    <ThemeProvider>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-         <Stack.Screen
-        name="quality-control"
-        options={{ headerShown: false }} />
-        <Stack.Screen
-        name="guided_maintenance"
-        options={{ headerShown: false }} />
-        <Stack.Screen
-        name="inventory"
-        options={{ headerShown: false }} />
-        <Stack.Screen
-        name="Ticket"
-        options={{ headerShown: false }} />
-      </Stack>
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <Stack>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+           <Stack.Screen
+          name="quality-control"
+          options={{ headerShown: false }} />
+          <Stack.Screen
+          name="guided_maintenance"
+          options={{ headerShown: false }} />
+          <Stack.Screen
+          name="inventory"
+          options={{ headerShown: false }} />
+          <Stack.Screen
+          name="Ticket"
+          options={{ headerShown: false }} />
+        </Stack>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
