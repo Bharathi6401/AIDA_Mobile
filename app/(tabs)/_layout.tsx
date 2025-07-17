@@ -105,7 +105,8 @@ export default function TabLayout() {
   const { token } = useAuthStore();
 
   if (!token) {
-    return <Redirect href="/LoginScreen" />;
+    return <Redirect href="/LoaderScreen" />;
+    // return <Redirect href="/LoginScreen" />;
   }
 
   return (
