@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Button } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import Header from '@/components/home/Header';
@@ -6,9 +6,21 @@ import StatsCard from '@/components/home/StatsCard';
 import ModuleCard from '@/components/home/ModuleCard';
 import { modules, stats } from '../../data/moduleData';
 import { useAuthStore } from '@/store/useAuthStore';
+import LoaderScreen from 'app/LoaderScreen';
 
 export default function SilverManufacturingApp() {
   const logout = useAuthStore((s) => s.logout);
+  // const [isLoading, setIsLoading] = useState(true);
+
+  //   useEffect(() => {
+  //   // Show loading screen for 2.5 seconds
+  //   const timer = setTimeout(() => {
+  //     setIsLoading(false);
+  //   }, 2500);
+  //   return () => clearTimeout(timer);
+  // }, []);
+
+  // if (isLoading) return <LoaderScreen />;
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />

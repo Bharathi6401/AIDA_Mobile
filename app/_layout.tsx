@@ -57,6 +57,8 @@ function RootLayoutNav() {
       <ThemeProvider>
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="LoaderScreen" options={{ headerShown: false }} />
+          <Stack.Screen name="LoginScreen" options={{ headerShown: false }} />
            <Stack.Screen
           name="quality-control"
           options={{ headerShown: false }} />
@@ -68,6 +70,9 @@ function RootLayoutNav() {
           options={{ headerShown: false }} />
           <Stack.Screen
           name="Ticket"
+          options={{ headerShown: false }} />
+          <Stack.Screen
+          name="chat"
           options={{ headerShown: false }} />
         </Stack>
       </ThemeProvider>
