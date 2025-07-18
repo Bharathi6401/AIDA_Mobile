@@ -59,7 +59,6 @@ useEffect(() => {
         },
       ]);
     } catch (error) {
-      console.error("Failed to send OTP:", error);
       Alert.alert("Error", "Failed to send OTP. Please try again.");
     } finally {
       setIsLoading(false);

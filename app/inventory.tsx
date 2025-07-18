@@ -1,19 +1,27 @@
-import React, { useEffect, useState } from 'react';
-import { 
-  View, 
-  Text, 
-  FlatList, 
-  StyleSheet, 
-  ActivityIndicator, 
-  TouchableOpacity, 
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  ActivityIndicator,
+  TouchableOpacity,
   ScrollView,
   RefreshControl,
   TextInput,
-} from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { router } from 'expo-router';
-import { ArrowLeft, Search, Filter, Package, TriangleAlert as AlertTriangle, CircleCheck as CheckCircle } from 'lucide-react-native';
-import apiClient from '@/lib/apiClient';
+} from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { router } from "expo-router";
+import {
+  ArrowLeft,
+  Search,
+  Filter,
+  Package,
+  TriangleAlert as AlertTriangle,
+  CircleCheck as CheckCircle,
+} from "lucide-react-native";
+import apiClient from "@/lib/apiClient";
+import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 
 interface InventoryItem {
   id: number;
@@ -27,16 +35,29 @@ const InventoryPage = () => {
   const [filteredItems, setFilteredItems] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'low' | 'others'>('all');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedFilter, setSelectedFilter] = useState<
+    "all" | "critical" | "low" | "others"
+  >("all");
 
   const fetchInventoryData = async () => {
     try {
-      const response = await apiClient.get('maintenance/fetch-item/inventory-app');
+      const response = await apiClient.get(
+        "maintenance/fetch-item/inventory-app"
+      );
       setItems(response.data);
       setFilteredItems(response.data);
+      Toast.show({
+        type: "success",
+        text1: "Inventory loaded successfully",
+      });
     } catch (error) {
-      console.error('Error fetching inventory data:', error);
+      Toast.show({
+        type: "error",
+        text1: "Failed to load inventory",
+        text2: "Please check your connection or try again later.",
+      });
+      console.error("Error fetching inventory data:", error);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -53,23 +74,24 @@ const InventoryPage = () => {
 
   const filterItems = () => {
     let filtered = items;
-    
+
     // Search filter
     if (searchQuery) {
-      filtered = filtered.filter(item =>
-        item.part_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.part_id.toLowerCase().includes(searchQuery.toLowerCase())
+      filtered = filtered.filter(
+        (item) =>
+          item.part_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          item.part_id.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
-    
+
     // Status filter
-    if (selectedFilter !== 'all') {
-      filtered = filtered.filter(item => {
+    if (selectedFilter !== "all") {
+      filtered = filtered.filter((item) => {
         const status = getItemStatus(item.count_no);
         return status === selectedFilter;
       });
     }
-    
+
     setFilteredItems(filtered);
   };
 
@@ -79,27 +101,35 @@ const InventoryPage = () => {
   };
 
   // Determine item status based on quantity
-  const getItemStatus = (quantity: number): 'critical' | 'low' | 'others' => {
-    if (quantity <= 10) return 'critical';
-    if (quantity <= 30) return 'low';
-    return 'others';
+  const getItemStatus = (quantity: number): "critical" | "low" | "others" => {
+    if (quantity <= 10) return "critical";
+    if (quantity <= 30) return "low";
+    return "others";
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'critical': return '#EF4444';
-      case 'low': return '#F59E0B';
-      case 'others': return '#10B981';
-      default: return '#6B7280';
+      case "critical":
+        return "#EF4444";
+      case "low":
+        return "#F59E0B";
+      case "others":
+        return "#10B981";
+      default:
+        return "#6B7280";
     }
   };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'critical': return AlertTriangle;
-      case 'low': return AlertTriangle;
-      case 'others': return CheckCircle;
-      default: return Package;
+      case "critical":
+        return AlertTriangle;
+      case "low":
+        return AlertTriangle;
+      case "others":
+        return CheckCircle;
+      default:
+        return Package;
     }
   };
 
@@ -142,12 +172,16 @@ const InventoryPage = () => {
         <View style={styles.quantityRow}>
           <View style={styles.quantityItem}>
             <Text style={styles.quantityText}>
-              Available: <Text style={[styles.quantityValue, { color: statusColor }]}>{item.count_no}</Text>
+              Available:{" "}
+              <Text style={[styles.quantityValue, { color: statusColor }]}>
+                {item.count_no}
+              </Text>
             </Text>
           </View>
           <View style={styles.quantityItem}>
             <Text style={styles.quantityText}>
-              Reorder Level: <Text style={styles.reorderValue}>{reorderLevel}</Text>
+              Reorder Level:{" "}
+              <Text style={styles.reorderValue}>{reorderLevel}</Text>
             </Text>
           </View>
         </View>
@@ -155,7 +189,7 @@ const InventoryPage = () => {
         {/* Reorder Button */}
         {needsReorder && (
           <View style={styles.reorderButtonContainer}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.reorderButton}
               onPress={handleReorder}
               activeOpacity={0.8}
@@ -168,40 +202,46 @@ const InventoryPage = () => {
     );
   };
 
-  const FilterButton = ({ 
-    filter, 
-    label, 
-    count 
-  }: { 
-    filter: 'all' | 'critical' | 'low' | 'others'; 
-    label: string; 
+  const FilterButton = ({
+    filter,
+    label,
+    count,
+  }: {
+    filter: "all" | "critical" | "low" | "others";
+    label: string;
     count: number;
   }) => {
     const isActive = selectedFilter === filter;
-    const color = filter === 'all' ? '#4F46E5' : getStatusColor(filter);
-    
+    const color = filter === "all" ? "#4F46E5" : getStatusColor(filter);
+
     return (
       <TouchableOpacity
         style={[
           styles.filterButton,
-          isActive && { backgroundColor: color + '15', borderColor: color }
+          isActive && { backgroundColor: color + "15", borderColor: color },
         ]}
         onPress={() => setSelectedFilter(filter)}
       >
-        <Text style={[
-          styles.filterButtonText,
-          isActive && { color: color, fontWeight: '600' }
-        ]}>
+        <Text
+          style={[
+            styles.filterButtonText,
+            isActive && { color: color, fontWeight: "600" },
+          ]}
+        >
           {label}
         </Text>
-        <View style={[
-          styles.filterCount,
-          { backgroundColor: isActive ? color : '#E5E7EB' }
-        ]}>
-          <Text style={[
-            styles.filterCountText,
-            { color: isActive ? '#FFFFFF' : '#6B7280' }
-          ]}>
+        <View
+          style={[
+            styles.filterCount,
+            { backgroundColor: isActive ? color : "#E5E7EB" },
+          ]}
+        >
+          <Text
+            style={[
+              styles.filterCountText,
+              { color: isActive ? "#FFFFFF" : "#6B7280" },
+            ]}
+          >
             {count}
           </Text>
         </View>
@@ -219,18 +259,24 @@ const InventoryPage = () => {
     );
   }
 
-  const criticalCount = items.filter(item => getItemStatus(item.count_no) === 'critical').length;
-  const lowCount = items.filter(item => getItemStatus(item.count_no) === 'low').length;
-  const othersCount = items.filter(item => getItemStatus(item.count_no) === 'others').length;
+  const criticalCount = items.filter(
+    (item) => getItemStatus(item.count_no) === "critical"
+  ).length;
+  const lowCount = items.filter(
+    (item) => getItemStatus(item.count_no) === "low"
+  ).length;
+  const othersCount = items.filter(
+    (item) => getItemStatus(item.count_no) === "others"
+  ).length;
 
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
-      
+
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton} 
+        <TouchableOpacity
+          style={styles.backButton}
           onPress={() => router.back()}
         >
           <ArrowLeft size={24} color="#1E293B" strokeWidth={2} />
@@ -244,7 +290,7 @@ const InventoryPage = () => {
         </TouchableOpacity>
       </View>
 
-      <ScrollView 
+      <ScrollView
         style={styles.content}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -270,9 +316,17 @@ const InventoryPage = () => {
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={styles.filterButtons}>
               <FilterButton filter="all" label="All" count={items.length} />
-              <FilterButton filter="critical" label="Critical" count={criticalCount} />
+              <FilterButton
+                filter="critical"
+                label="Critical"
+                count={criticalCount}
+              />
               <FilterButton filter="low" label="Low Qty" count={lowCount} />
-              <FilterButton filter="others" label="Others" count={othersCount} />
+              <FilterButton
+                filter="others"
+                label="Others"
+                count={othersCount}
+              />
             </View>
           </ScrollView>
         </View>
@@ -282,7 +336,7 @@ const InventoryPage = () => {
           <Text style={styles.sectionTitle}>
             Stock Items ({filteredItems.length})
           </Text>
-          
+
           {filteredItems.length > 0 ? (
             <FlatList
               data={filteredItems}
@@ -296,15 +350,42 @@ const InventoryPage = () => {
               <Package size={48} color="#9CA3AF" strokeWidth={1.5} />
               <Text style={styles.emptyTitle}>No Items Found</Text>
               <Text style={styles.emptySubtitle}>
-                {searchQuery || selectedFilter !== 'all' 
-                  ? 'Try adjusting your search or filters'
-                  : 'No inventory items available.'
-                }
+                {searchQuery || selectedFilter !== "all"
+                  ? "Try adjusting your search or filters"
+                  : "No inventory items available."}
               </Text>
             </View>
           )}
         </View>
       </ScrollView>
+      <Toast
+        config={{
+          success: (props) => (
+            <BaseToast
+              {...props}
+              style={{ borderLeftColor: "#10B981" }}
+              contentContainerStyle={{ paddingHorizontal: 15 }}
+              text1Style={{
+                fontSize: 16,
+                fontWeight: "600",
+              }}
+            />
+          ),
+          error: (props) => (
+            <ErrorToast
+              {...props}
+              style={{ borderLeftColor: "#EF4444" }}
+              text1Style={{
+                fontSize: 16,
+                fontWeight: "600",
+              }}
+              text2Style={{
+                fontSize: 14,
+              }}
+            />
+          ),
+        }}
+      />
     </View>
   );
 };
@@ -314,34 +395,34 @@ export default InventoryPage;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
   },
-  
+
   // Loading
   loadingContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#F8FAFC",
   },
   loadingText: {
     marginTop: 16,
     fontSize: 16,
-    color: '#64748B',
-    fontWeight: '500',
+    color: "#64748B",
+    fontWeight: "500",
   },
 
   // Header
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingTop: 60,
     paddingBottom: 20,
     paddingHorizontal: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-    shadowColor: '#000',
+    borderBottomColor: "#E2E8F0",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -356,14 +437,14 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 24,
-    fontWeight: '800',
-    color: '#1E293B',
+    fontWeight: "800",
+    color: "#1E293B",
     letterSpacing: -0.5,
   },
   headerSubtitle: {
     fontSize: 14,
-    color: '#64748B',
-    fontWeight: '500',
+    color: "#64748B",
+    fontWeight: "500",
     marginTop: 2,
   },
   headerAction: {
@@ -382,15 +463,15 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
+    borderColor: "#E2E8F0",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 8,
@@ -400,8 +481,8 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 12,
     fontSize: 16,
-    color: '#1E293B',
-    fontWeight: '500',
+    color: "#1E293B",
+    fontWeight: "500",
   },
 
   // Filter Section
@@ -410,19 +491,19 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   filterButtons: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
   },
   filterButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
+    borderColor: "#E2E8F0",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 8,
@@ -430,8 +511,8 @@ const styles = StyleSheet.create({
   },
   filterButtonText: {
     fontSize: 14,
-    fontWeight: '500',
-    color: '#64748B',
+    fontWeight: "500",
+    color: "#64748B",
     marginRight: 8,
   },
   filterCount: {
@@ -439,11 +520,11 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 10,
     minWidth: 24,
-    alignItems: 'center',
+    alignItems: "center",
   },
   filterCountText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 
   // Inventory Section
@@ -453,28 +534,28 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 20,
-    fontWeight: '700',
-    color: '#1E293B',
+    fontWeight: "700",
+    color: "#1E293B",
     marginBottom: 16,
     letterSpacing: -0.3,
   },
 
   // Item Card
   itemCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: 16,
     marginBottom: 12,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: "#F1F5F9",
   },
   cardContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 12,
@@ -484,14 +565,14 @@ const styles = StyleSheet.create({
   },
   itemName: {
     fontSize: 18,
-    fontWeight: '700',
-    color: '#1E293B',
+    fontWeight: "700",
+    color: "#1E293B",
     marginBottom: 4,
   },
   itemId: {
     fontSize: 14,
-    color: '#64748B',
-    fontWeight: '500',
+    color: "#64748B",
+    fontWeight: "500",
   },
   statusIndicator: {
     padding: 4,
@@ -499,8 +580,8 @@ const styles = StyleSheet.create({
 
   // New Quantity Row Styles
   quantityRow: {
-    flexDirection: 'column',
-    justifyContent: 'space-between',
+    flexDirection: "column",
+    justifyContent: "space-between",
     paddingHorizontal: 20,
     paddingBottom: 16,
   },
@@ -509,17 +590,17 @@ const styles = StyleSheet.create({
   },
   quantityText: {
     fontSize: 14,
-    color: '#64748B',
-    fontWeight: '500',
+    color: "#64748B",
+    fontWeight: "500",
   },
   quantityValue: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   reorderValue: {
     fontSize: 16,
-    color: '#1E293B',
-    fontWeight: '700',
+    color: "#1E293B",
+    fontWeight: "700",
   },
 
   // Reorder Button Styles
@@ -528,39 +609,39 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   reorderButton: {
-    backgroundColor: '#EF4444',
+    backgroundColor: "#EF4444",
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 8,
-    alignItems: 'center',
-    shadowColor: '#EF4444',
+    alignItems: "center",
+    shadowColor: "#EF4444",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 4,
     elevation: 3,
   },
   reorderButtonText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: "700",
   },
 
   // Empty State
   emptyState: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingVertical: 48,
   },
   emptyTitle: {
     fontSize: 18,
-    fontWeight: '600',
-    color: '#374151',
+    fontWeight: "600",
+    color: "#374151",
     marginTop: 16,
     marginBottom: 8,
   },
   emptySubtitle: {
     fontSize: 14,
-    color: '#9CA3AF',
-    textAlign: 'center',
+    color: "#9CA3AF",
+    textAlign: "center",
     lineHeight: 20,
   },
 });

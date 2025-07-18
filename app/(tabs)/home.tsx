@@ -25,7 +25,7 @@ export default function SilverManufacturingApp() {
       text2: message,
       position: "top",
       visibilityTime: 4000,
-      topOffset: 60,
+      topOffset: 100,
     });
   };
 
@@ -35,7 +35,7 @@ export default function SilverManufacturingApp() {
       text1: "Data loaded",
       position: "top",
       visibilityTime: 2000,
-      topOffset: 60,
+      topOffset: 100,  
     });
   };
 

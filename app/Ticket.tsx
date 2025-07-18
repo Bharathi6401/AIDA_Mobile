@@ -8,11 +8,12 @@ import {
   StatusBar,
   ActivityIndicator,
   SafeAreaView,
-} from 'react-native';
-import React, { useEffect, useState } from 'react';
-import { useLocalSearchParams, router } from 'expo-router';
-import apiClient from '@/lib/apiClient';
-import { ArrowLeft, Search } from 'lucide-react-native';
+} from "react-native";
+import React, { useEffect, useState } from "react";
+import { useLocalSearchParams, router } from "expo-router";
+import apiClient from "@/lib/apiClient";
+import { ArrowLeft, Search } from "lucide-react-native";
+import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 
 interface TaskSummary {
   task_id: number;
@@ -29,43 +30,59 @@ interface TaskSummary {
 const formatDateTime = (isoDate: string) => {
   const date = new Date(isoDate);
   const options: Intl.DateTimeFormatOptions = {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
     hour12: true,
   };
-  return date.toLocaleString('en-IN', options).replace('am', 'AM').replace('pm', 'PM');
+  return date
+    .toLocaleString("en-IN", options)
+    .replace("am", "AM")
+    .replace("pm", "PM");
 };
 
 const UserActivityLog = () => {
   const [tasks, setTasks] = useState<TaskSummary[]>([]);
   const [filteredTasks, setFilteredTasks] = useState<TaskSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
-  const [filterRange, setFilterRange] = useState<'today' | 'last7' | 'last30' | 'all'>('all');
+  const [filterRange, setFilterRange] = useState<
+    "today" | "last7" | "last30" | "all"
+  >("all");
 
   useEffect(() => {
     const fetchTasks = async () => {
       try {
-        const response = await apiClient.get('maintenance/fetch-item/user-task-summary');
+        const response = await apiClient.get(
+          "maintenance/fetch-item/user-task-summary"
+        );
         const rawData = response.data;
 
         const cleanedData = rawData.map((item: TaskSummary) => ({
           ...item,
-          username: item.username || 'Unknown User',
-          issue: item.issue || 'No issue reported',
-          action_taken: item.action_taken?.trim() || 'No completed action',
-          pending_action: item.pending_action?.trim() || 'No pending action',
+          username: item.username || "Unknown User",
+          issue: item.issue || "No issue reported",
+          action_taken: item.action_taken?.trim() || "No completed action",
+          pending_action: item.pending_action?.trim() || "No pending action",
           updated_at: item.updated_at || new Date().toISOString(),
         }));
 
         setTasks(cleanedData);
         setFilteredTasks(cleanedData);
+        Toast.show({
+          type: "success",
+          text1: "Loaded",
+          text2: `${cleanedData.length} activity records fetched successfully.`,
+        });
       } catch (error) {
-        console.error('Error fetching task summary:', error);
+        Toast.show({
+          type: "error",
+          text1: "Fetch Error",
+          text2: "Failed to load user activity log.",
+        });
       } finally {
         setLoading(false);
       }
@@ -80,13 +97,13 @@ const UserActivityLog = () => {
 
     filtered = filtered.filter((item) => {
       const updatedDate = new Date(item.updated_at);
-      if (filterRange === 'today') {
+      if (filterRange === "today") {
         return updatedDate.toDateString() === now.toDateString();
-      } else if (filterRange === 'last7') {
+      } else if (filterRange === "last7") {
         const lastWeek = new Date(now);
         lastWeek.setDate(lastWeek.getDate() - 7);
         return updatedDate >= lastWeek;
-      } else if (filterRange === 'last30') {
+      } else if (filterRange === "last30") {
         const lastMonth = new Date(now);
         lastMonth.setDate(lastMonth.getDate() - 30);
         return updatedDate >= lastMonth;
@@ -110,25 +127,27 @@ const UserActivityLog = () => {
   const renderItem = ({ item }: { item: TaskSummary }) => {
     const isExpanded = expandedId === item.task_id;
     return (
-      <TouchableOpacity onPress={() => toggleExpand(item.task_id)} style={styles.card}>
+      <TouchableOpacity
+        onPress={() => toggleExpand(item.task_id)}
+        style={styles.card}
+      >
         <View style={styles.rowBetween}>
           <Text style={styles.username}>{item.username}</Text>
           <Text style={styles.timeText}>{formatDateTime(item.updated_at)}</Text>
         </View>
         <Text style={styles.activity}>🔧 Issue: {item.issue}</Text>
         {isExpanded && (
-  <View style={styles.detailsWrapper}>
-    <View style={styles.detailRow}>
-      <Text style={styles.detailLabel}>Completed:</Text>
-      <Text style={styles.detailValue}>{item.action_taken}</Text>
-    </View>
-    <View style={styles.detailRow}>
-      <Text style={styles.detailLabel}>Pending:</Text>
-      <Text style={styles.detailValue}>{item.pending_action}</Text>
-    </View>
-  </View>
-)}
-
+          <View style={styles.detailsWrapper}>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Completed:</Text>
+              <Text style={styles.detailValue}>{item.action_taken}</Text>
+            </View>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Pending:</Text>
+              <Text style={styles.detailValue}>{item.pending_action}</Text>
+            </View>
+          </View>
+        )}
       </TouchableOpacity>
     );
   };
@@ -137,7 +156,10 @@ const UserActivityLog = () => {
     <SafeAreaView style={styles.container}>
       <StatusBar backgroundColor="#fff" barStyle="dark-content" />
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => router.back()}
+        >
           <ArrowLeft size={24} color="#1E293B" strokeWidth={2} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
@@ -159,7 +181,7 @@ const UserActivityLog = () => {
         </View>
 
         <View style={styles.filterTabs}>
-          {['today', 'last7', 'last30', 'all'].map((range) => (
+          {["today", "last7", "last30", "all"].map((range) => (
             <TouchableOpacity
               key={range}
               style={[
@@ -174,13 +196,13 @@ const UserActivityLog = () => {
                   filterRange === range && styles.activeFilterText,
                 ]}
               >
-                {range === 'today'
-                  ? 'Today'
-                  : range === 'last7'
-                  ? 'Last 7 Days'
-                  : range === 'last30'
-                  ? 'Last 30 Days'
-                  : 'All'}
+                {range === "today"
+                  ? "Today"
+                  : range === "last7"
+                  ? "Last 7 Days"
+                  : range === "last30"
+                  ? "Last 30 Days"
+                  : "All"}
               </Text>
             </TouchableOpacity>
           ))}
@@ -197,6 +219,27 @@ const UserActivityLog = () => {
           renderItem={renderItem}
         />
       )}
+
+      <Toast
+        config={{
+          success: (props) => (
+            <BaseToast
+              {...props}
+              style={{ borderLeftColor: "#10B981" }}
+              text1Style={{ fontWeight: "bold" }}
+              text2Style={{ fontSize: 13 }}
+            />
+          ),
+          error: (props) => (
+            <ErrorToast
+              {...props}
+              style={{ borderLeftColor: "#EF4444" }}
+              text1Style={{ fontWeight: "bold" }}
+              text2Style={{ fontSize: 13 }}
+            />
+          ),
+        }}
+      />
     </SafeAreaView>
   );
 };
@@ -206,16 +249,16 @@ export default UserActivityLog;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: "#F1F5F9",
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     padding: 12,
-    paddingTop:50,
-    backgroundColor: '#fff',
+    paddingTop: 50,
+    backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: "#E2E8F0",
   },
   backButton: {
     padding: 6,
@@ -225,22 +268,22 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: '#1E293B',
+    fontWeight: "bold",
+    color: "#1E293B",
   },
   headerSubtitle: {
     fontSize: 12,
-    color: '#64748B',
+    color: "#64748B",
   },
   searchRow: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
   },
   searchInputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#E2E8F0',
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#E2E8F0",
     paddingHorizontal: 10,
     borderRadius: 8,
     marginBottom: 8,
@@ -248,81 +291,80 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     height: 40,
-    color: '#1E293B',
+    color: "#1E293B",
   },
   filterTabs: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
   },
   filterButton: {
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 20,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: "#E2E8F0",
   },
   activeFilter: {
-    backgroundColor: '#1E40AF',
+    backgroundColor: "#1E40AF",
   },
   filterText: {
-    color: '#1E293B',
+    color: "#1E293B",
     fontSize: 12,
   },
   activeFilterText: {
-    color: '#fff',
-    fontWeight: '600',
+    color: "#fff",
+    fontWeight: "600",
   },
   list: {
     padding: 12,
   },
   card: {
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
     padding: 14,
     borderRadius: 10,
     marginBottom: 10,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOpacity: 0.05,
     shadowRadius: 3,
     elevation: 1,
   },
   rowBetween: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
   },
   username: {
-    fontWeight: 'bold',
+    fontWeight: "bold",
     fontSize: 16,
-    color: '#1E293B',
+    color: "#1E293B",
   },
   timeText: {
     fontSize: 12,
-    color: '#64748B',
+    color: "#64748B",
   },
   activity: {
     fontSize: 14,
     marginTop: 4,
-    color: '#334155',
+    color: "#334155",
   },
   summaryText: {
     fontSize: 13,
     marginTop: 6,
-    color: '#475569',
+    color: "#475569",
   },
   detailsWrapper: {
-  marginTop: 8,
-},
-detailRow: {
-  flexDirection: 'row',
-  alignItems: 'flex-start',
-  marginBottom: 4,
-},
-detailLabel: {
-  width: 90,
-  fontWeight: '600',
-  color: '#1E293B',
-},
-detailValue: {
-  flex: 1,
-  color: '#475569',
-},
-
+    marginTop: 8,
+  },
+  detailRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    marginBottom: 4,
+  },
+  detailLabel: {
+    width: 90,
+    fontWeight: "600",
+    color: "#1E293B",
+  },
+  detailValue: {
+    flex: 1,
+    color: "#475569",
+  },
 });
