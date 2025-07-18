@@ -8,7 +8,7 @@ import {
   Animated,
   Dimensions,
   Image,
-  ActivityIndicator
+  ActivityIndicator,
 } from "react-native";
 import {
   Menu,
@@ -20,7 +20,7 @@ import {
 } from "lucide-react-native";
 import { useAuthStore } from "@/store/useAuthStore";
 import apiClient from "@/lib/apiClient";
-
+import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 const { width } = Dimensions.get("window");
 
 export default function Header() {
@@ -34,19 +34,31 @@ export default function Header() {
 
   const fetchProfileImage = async () => {
     try {
-      const response = await apiClient.get("maintenance/fetch-item/profile_image", {
-        responseType: 'blob',
-      });
+      const response = await apiClient.get(
+        "maintenance/fetch-item/profile_image",
+        {
+          responseType: "blob",
+        }
+      );
 
       if (response.data) {
         const reader = new FileReader();
         reader.onload = () => {
           setProfileImage(reader.result as string);
         };
+        Toast.show({
+          type: "success",
+          text1: "Profile Image Loaded",
+          text2: "Your profile picture has been updated.",
+        });
         reader.readAsDataURL(response.data);
       }
     } catch (error) {
-      console.error("Failed to fetch profile image:", error);
+      Toast.show({
+        type: "error",
+        text1: "Failed to Load Image",
+        text2: "Please try again later.",
+      });
     }
   };
 
@@ -142,9 +154,7 @@ export default function Header() {
               source={require("../../../assets/img/AIDA_FULL.png")}
               style={styles.logoImage}
             />
-
           </View>
-
         </View>
 
         {/* Top Right: Notification + Profile */}
@@ -217,7 +227,9 @@ export default function Header() {
                   </View>
                 )}
                 <View style={styles.userInfo}>
-                  <Text style={styles.userName}>{userData?.name || "User"}</Text>
+                  <Text style={styles.userName}>
+                    {userData?.name || "User"}
+                  </Text>
                   <Text style={styles.userEmail}>
                     {userData?.email || "user@example.com"}
                   </Text>
@@ -232,7 +244,8 @@ export default function Header() {
                       key={item.id}
                       style={[
                         styles.dropdownItem,
-                        index === dropdownItems.length - 1 && styles.lastDropdownItem,
+                        index === dropdownItems.length - 1 &&
+                          styles.lastDropdownItem,
                         item.danger && styles.dangerItem,
                       ]}
                       onPress={() =>
@@ -281,6 +294,26 @@ export default function Header() {
           </Animated.View>
         </TouchableOpacity>
       </Modal>
+      <Toast
+        config={{
+          success: (props) => (
+            <BaseToast
+              {...props}
+              style={{ borderLeftColor: "#10B981" }}
+              text1Style={{ fontWeight: "bold" }}
+              text2Style={{ fontSize: 13 }}
+            />
+          ),
+          error: (props) => (
+            <ErrorToast
+              {...props}
+              style={{ borderLeftColor: "#EF4444" }}
+              text1Style={{ fontWeight: "bold" }}
+              text2Style={{ fontSize: 13 }}
+            />
+          ),
+        }}
+      />
     </View>
   );
 }
@@ -338,7 +371,7 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(135, 130, 130, 0.3)",
-    zIndex: 1
+    zIndex: 1,
   },
   dropdownContainer: {
     position: "absolute",
@@ -463,13 +496,13 @@ const styles = StyleSheet.create({
     width: 85,
     height: 32,
     marginRight: 8,
-    resizeMode: 'contain', 
+    resizeMode: "contain",
   },
   logoContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
-    paddingLeft: 12, 
+    paddingLeft: 12,
   },
   profileImage: {
     width: 32,

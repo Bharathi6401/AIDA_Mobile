@@ -15,6 +15,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
 import apiClient from "@/lib/apiClient";
+import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 
 export default function ResetPasswordScreen() {
   const { email, verifiedOtp } = useLocalSearchParams();
@@ -93,23 +94,19 @@ export default function ResetPasswordScreen() {
 
       console.log("Password reset response:", response.data);
 
-      Alert.alert(
-        "Success",
-        "Password reset successfully! You can now login with your new password.",
-        [
-          {
-            text: "OK",
-            onPress: () => {
-              router.replace("/LoginScreen");
-            },
-          },
-        ]
-      );
+      Toast.show({
+        type: "success",
+        text1: "Password reset successfully!",
+        text2: "You can now login with your new password.",
+      });
+
+      setTimeout(() => {
+        router.replace("/LoginScreen");
+      }, 2000);
     } catch (error: any) {
       console.error("Password reset failed:", error);
 
       if (error.response) {
-        console.log("Backend error response:", error.response.data);
         Alert.alert("Error", error.response.data?.message || "Reset failed");
       } else {
         Alert.alert("Error", "Unexpected error occurred.");
@@ -230,6 +227,26 @@ export default function ResetPasswordScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <Toast
+        config={{
+          success: (props) => (
+            <BaseToast
+              {...props}
+              style={{ borderLeftColor: "#10B981" }}
+              text1Style={{ fontWeight: "bold" }}
+              text2Style={{ fontSize: 13 }}
+            />
+          ),
+          error: (props) => (
+            <ErrorToast
+              {...props}
+              style={{ borderLeftColor: "#EF4444" }}
+              text1Style={{ fontWeight: "bold" }}
+              text2Style={{ fontSize: 13 }}
+            />
+          ),
+        }}
+      />
     </ImageBackground>
   );
 }
