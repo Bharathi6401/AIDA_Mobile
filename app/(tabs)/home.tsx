@@ -94,6 +94,7 @@ export default function SilverManufacturingApp() {
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContainer}
         showsVerticalScrollIndicator={false}
+        scrollEnabled={false} 
       >
         <View style={styles.statsSection}>
           <Text style={styles.sectionTitle}>Today's Overview</Text>

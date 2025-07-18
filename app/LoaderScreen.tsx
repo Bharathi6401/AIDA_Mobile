@@ -170,9 +170,9 @@ export default function LoaderScreen() {
               <Text style={styles.statusText}>
                 {progress < 25 && '🔧 Loading maintenance modules...'}
                 {progress >= 25 && progress < 50 && '⚙️ Connecting to systems...'}
-                {progress >= 50 && progress < 75 && '🚛 Preparing vehicle data...'}
+                {progress >= 50 && progress < 75 && '🚛 Preparing  data...'}
                 {progress >= 75 && progress < 95 && '✅ Finalizing setup...'}
-                {progress >= 95 && '🎉 Ready to go!'}
+                {progress >= 95 && ' Ready to go!'}
               </Text>
             </View>
           </View>

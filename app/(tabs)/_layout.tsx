@@ -125,12 +125,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: '#FFFFFF',
     minHeight: 70,
-    paddingTop: 10,
-    paddingHorizontal: 15,
+    paddingTop: 20,
+    paddingHorizontal: -60,
     borderTopWidth: 1,
     borderTopColor: '#E2E8F0',
     position: 'relative',
     alignItems: 'center',
+    
   },
   tabItem: {
     flex: 1,
@@ -149,7 +150,7 @@ const styles = StyleSheet.create({
   centerButton: {
     position: 'absolute',
     top: -25,
-    left: '55%',
+    left: '51%',
     transform: [{ translateX: -30 }],
     width: 60,
     height: 60,
