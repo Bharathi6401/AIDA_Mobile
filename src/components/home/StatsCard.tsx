@@ -4,7 +4,7 @@ import { View, Text, StyleSheet } from 'react-native';
 interface StatsCardProps {
   stat: {
     label: string;
-    value: string;
+     value: string;
     color: string;
   };
 }
