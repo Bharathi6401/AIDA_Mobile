@@ -7,7 +7,8 @@ import {
   Modal,
   Animated,
   Dimensions,
-  Image
+  Image,
+  ActivityIndicator
 } from "react-native";
 import {
   Menu,
@@ -18,6 +19,7 @@ import {
   CircleHelp as HelpCircle,
 } from "lucide-react-native";
 import { useAuthStore } from "@/store/useAuthStore";
+import apiClient from "@/lib/apiClient";
 
 const { width } = Dimensions.get("window");
 
@@ -26,6 +28,33 @@ export default function Header() {
   const { logout, userData } = useAuthStore();
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
+
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [loadingImage, setLoadingImage] = useState(false);
+
+  const fetchProfileImage = async () => {
+    try {
+      const response = await apiClient.get("maintenance/fetch-item/profile_image", {
+        responseType: 'blob',
+      });
+
+      if (response.data) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          setProfileImage(reader.result as string);
+        };
+        reader.readAsDataURL(response.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch profile image:", error);
+    }
+  };
+
+  useEffect(() => {
+    if (userData) {
+      fetchProfileImage();
+    }
+  }, [userData]);
 
   useEffect(() => {
     if (showDropdown) {
@@ -58,6 +87,12 @@ export default function Header() {
     }
   }, [showDropdown]);
 
+  useEffect(() => {
+    if (showDropdown) {
+      fetchProfileImage();
+    }
+  }, [showDropdown]);
+
   const handleMenuPress = () => {
     setShowDropdown(!showDropdown);
   };
@@ -69,17 +104,9 @@ export default function Header() {
 
   const handleDropdownItemPress = (action: string) => {
     setShowDropdown(false);
-    // Navigation or handling logic here
   };
 
   const dropdownItems = [
-    {
-      id: "profile",
-      title: "Profile",
-      subtitle: userData?.email || "View profile",
-      icon: User,
-      action: "profile",
-    },
     {
       id: "settings",
       title: "Settings",
@@ -109,14 +136,14 @@ export default function Header() {
       <View style={styles.header}>
         {/* Top Left: Logo + Menu */}
         <View style={styles.headerLeft}>
-            <Menu size={20} color="#1E293B" strokeWidth={2} />
+          <Menu size={20} color="#1E293B" strokeWidth={2} />
           <View style={styles.logoContainer}>
-  <Image
-    source={require("../../../assets/img/AIDA_FULL.png")}
-    style={styles.logoImage}
-  />
+            <Image
+              source={require("../../../assets/img/AIDA_FULL.png")}
+              style={styles.logoImage}
+            />
 
-</View>
+          </View>
 
         </View>
 
@@ -134,11 +161,18 @@ export default function Header() {
             ]}
             onPress={handleMenuPress}
           >
-            <User
-              size={22}
-              color={showDropdown ? "#4F46E5" : "#1E293B"}
-              strokeWidth={2}
-            />
+            {profileImage ? (
+              <Image
+                source={{ uri: profileImage }}
+                style={styles.profileImage}
+              />
+            ) : (
+              <User
+                size={22}
+                color={showDropdown ? "#4F46E5" : "#1E293B"}
+                strokeWidth={2}
+              />
+            )}
           </TouchableOpacity>
         </View>
       </View>
@@ -166,11 +200,22 @@ export default function Header() {
           >
             <View style={styles.dropdown}>
               <View style={styles.dropdownHeader}>
-                <View style={styles.userAvatar}>
-                  <Text style={styles.userAvatarText}>
-                    {userData?.name?.charAt(0)?.toUpperCase() || "U"}
-                  </Text>
-                </View>
+                {loadingImage ? (
+                  <View style={styles.userAvatar}>
+                    <ActivityIndicator color="#FFFFFF" />
+                  </View>
+                ) : profileImage ? (
+                  <Image
+                    source={{ uri: profileImage }}
+                    style={styles.userAvatarImage}
+                  />
+                ) : (
+                  <View style={styles.userAvatar}>
+                    <Text style={styles.userAvatarText}>
+                      {userData?.name?.charAt(0)?.toUpperCase() || "U"}
+                    </Text>
+                  </View>
+                )}
                 <View style={styles.userInfo}>
                   <Text style={styles.userName}>{userData?.name || "User"}</Text>
                   <Text style={styles.userEmail}>
@@ -290,8 +335,6 @@ const styles = StyleSheet.create({
   headerButtonActive: {
     backgroundColor: "#E0E7FF",
   },
-
-  // Dropdown styles (from original dropdown)
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(135, 130, 130, 0.3)",
@@ -310,7 +353,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 24,
-    top:20,
+    top: 20,
     elevation: 12,
     borderWidth: 1,
     borderColor: "#F1F5F9",
@@ -417,15 +460,26 @@ const styles = StyleSheet.create({
     color: "#B91C1C",
   },
   logoImage: {
-  width: 85,
-  height: 32,
-  marginRight: 8,
-  resizeMode: 'contain', // Optional if already used in JSX
-},
-logoContainer: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  gap: 8, // Optional: If your React Native version supports it
-  paddingLeft: 12, // Optional: Adds spacing from the left edge
-},
+    width: 85,
+    height: 32,
+    marginRight: 8,
+    resizeMode: 'contain', 
+  },
+  logoContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingLeft: 12, 
+  },
+  profileImage: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+  },
+  userAvatarImage: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    marginRight: 16,
+  },
 });
