@@ -31,6 +31,7 @@ export default function SilverManufacturingApp() {
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContainer}
         showsVerticalScrollIndicator={false}
+        scrollEnabled={false} 
       >
         {/* Stats Section */}
         <View style={styles.statsSection}>
