@@ -159,7 +159,7 @@ const QualityControlPage = () => {
             <Text style={styles.dateLabel}>Due Date</Text>
             <Text style={styles.dateValue}>{new Date(item.date).toLocaleDateString()}</Text>
           </View>
-          <View style={[styles.priorityIndicator, { backgroundColor: priorityColor }]} />
+          {/* <View style={[styles.priorityIndicator, { backgroundColor: priorityColor }]} /> */}
         </View>
       </TouchableOpacity>
     );
@@ -191,14 +191,14 @@ const QualityControlPage = () => {
           <Text style={styles.headerTitle}>Quality Control</Text>
           <Text style={styles.headerSubtitle}>Inspection Dashboard</Text>
         </View>
-        <View style={styles.headerActions}>
+        {/* <View style={styles.headerActions}>
           <TouchableOpacity style={styles.headerAction}>
             <Search size={20} color="#64748B" strokeWidth={2} />
           </TouchableOpacity>
           <TouchableOpacity style={styles.headerAction}>
             <Filter size={20} color="#64748B" strokeWidth={2} />
           </TouchableOpacity>
-        </View>
+        </View> */}
       </View>
 
       <ScrollView 
@@ -215,21 +215,21 @@ const QualityControlPage = () => {
             <StatCard
               title="Completed"
               value={stats.passed}
-              subtitle={`${stats.passRate.toFixed(1)}% pass rate`}
+
               color="#10B981"
               icon={CheckCircle}
             />
             <StatCard
               title="In Progress"
               value={stats.pending}
-              subtitle="Active tasks"
+
               color="#F59E0B"
               icon={Clock}
             />
             <StatCard
               title="Total Tasks"
               value={stats.total}
-              subtitle="This period"
+
               color="#4F46E5"
               icon={TrendingUp}
             />
@@ -289,21 +289,17 @@ const styles = StyleSheet.create({
   },
 
   // Header
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingTop: 60,
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 3,
-  },
+header: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  paddingTop: 40,
+  paddingHorizontal: 16,
+  paddingVertical: 14,
+  backgroundColor: '#fff',
+  borderBottomWidth: 1,
+  borderBottomColor: '#e0e0e0',
+},
+
   backButton: {
     padding: 8,
     marginRight: 12,
