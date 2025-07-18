@@ -50,7 +50,7 @@ export default function SilverManufacturingApp() {
         completed: taskRes.data?.completed ?? 0,
         pending_regular_maintenance:
           taskRes.data?.pending_regular_maintanence ?? 0,
-        total_machine_count: machineRes.data?.total_machine_count ?? 0,
+        total_machine_count: machineRes.data?.total_machine_count ?? 0, 
       });
 
       showSuccessToast();
