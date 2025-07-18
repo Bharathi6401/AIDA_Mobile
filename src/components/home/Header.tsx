@@ -146,7 +146,6 @@ export default function Header() {
   return (
     <View style={styles.headerWrapper}>
       <View style={styles.header}>
-        {/* Top Left: Logo + Menu */}
         <View style={styles.headerLeft}>
           <Menu size={20} color="#1E293B" strokeWidth={2} />
           <View style={styles.logoContainer}>
@@ -156,8 +155,6 @@ export default function Header() {
             />
           </View>
         </View>
-
-        {/* Top Right: Notification + Profile */}
         <View style={styles.headerRight}>
           <TouchableOpacity style={styles.notificationButton}>
             <Bell size={22} color="#64748B" strokeWidth={2} />
@@ -187,11 +184,11 @@ export default function Header() {
         </View>
       </View>
 
-      {/* Profile Dropdown Modal */}
+
       <Modal
         visible={showDropdown}
         transparent
-        animationType="fade"
+        animationType="none"
         onRequestClose={() => setShowDropdown(false)}
       >
         <TouchableOpacity
