@@ -23,6 +23,9 @@ import {
   ArrowLeft 
 } from 'lucide-react-native';
 import { useFocusEffect } from 'expo-router';
+import { useRouter } from 'expo-router';
+
+
 
 interface Message {
   id: string;
@@ -47,6 +50,9 @@ export default function GuidedMaintenance() {
   
   const scrollViewRef = useRef<ScrollView>(null);
   const typingAnimation = useRef(new Animated.Value(0)).current;
+  const router = useRouter();
+
+  
 
   // Reset scanned state when screen comes into focus
   useFocusEffect(
@@ -385,9 +391,15 @@ export default function GuidedMaintenance() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Guided Maintenance</Text>
-        <Text style={styles.subtitle}>Scan QR codes to access maintenance instructions</Text>
-      </View>
+  <TouchableOpacity onPress={() => router.back()}>
+    <ArrowLeft size={24} color="#333" />
+  </TouchableOpacity>
+  <View style={{ marginLeft: 12 }}>
+    <Text style={styles.headerTitle}>Guided Maintenance</Text>
+    <Text style={styles.headerSubtitle}>Start by scanning the machine QR</Text>
+  </View>
+</View>
+
 
       <View style={styles.content}>
         <View style={styles.scanSection}>
@@ -435,13 +447,17 @@ const styles = StyleSheet.create({
   camera: {
     flex: 1,
   },
-  header: {
-    backgroundColor: '#fff',
-    padding: 24,
-    paddingTop: 60,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-  },
+header: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  paddingTop: 50,
+  paddingHorizontal: 16,
+  paddingVertical: 14,
+  backgroundColor: '#fff',
+  borderBottomWidth: 1,
+  borderBottomColor: '#e0e0e0',
+},
+
   title: {
     fontSize: 28,
     fontWeight: 'bold',

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 import Header from "@/components/home/Header";
 import StatsCard from "@/components/home/StatsCard";
 import ModuleCard from "@/components/home/ModuleCard";
@@ -17,6 +18,27 @@ export default function SilverManufacturingApp() {
   });
   const [loading, setLoading] = useState(true);
 
+  const showErrorToast = (message: string) => {
+    Toast.show({
+      type: "error",
+      text1: "Error",
+      text2: message,
+      position: "top",
+      visibilityTime: 4000,
+      topOffset: 100,
+    });
+  };
+
+  const showSuccessToast = () => {
+    Toast.show({
+      type: "success",
+      text1: "Data loaded",
+      position: "top",
+      visibilityTime: 2000,
+      topOffset: 100,  
+    });
+  };
+
   const fetchStats = async () => {
     try {
       const [taskRes, machineRes] = await Promise.all([
@@ -28,10 +50,12 @@ export default function SilverManufacturingApp() {
         completed: taskRes.data?.completed ?? 0,
         pending_regular_maintenance:
           taskRes.data?.pending_regular_maintanence ?? 0,
-        total_machine_count: machineRes.data?.total_machine_count ?? 0,
+        total_machine_count: machineRes.data?.total_machine_count ?? 0, 
       });
+
+      showSuccessToast();
     } catch (err) {
-      console.error("Failed to fetch stats", err);
+      showErrorToast("Failed to load statistics. Please try again later.");
     } finally {
       setLoading(false);
     }
@@ -69,6 +93,7 @@ export default function SilverManufacturingApp() {
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContainer}
         showsVerticalScrollIndicator={false}
+        scrollEnabled={false}
       >
         <View style={styles.statsSection}>
           <Text style={styles.sectionTitle}>Today's Overview</Text>
@@ -89,6 +114,30 @@ export default function SilverManufacturingApp() {
 
         <View style={styles.bottomSpacing} />
       </ScrollView>
+      <Toast
+        config={{
+          success: (props) => (
+            <BaseToast
+              {...props}
+              style={{ borderLeftColor: "green" }}
+              contentContainerStyle={{ paddingHorizontal: 15 }}
+              text1Style={{ fontSize: 15, fontWeight: "bold" }}
+              text2Style={{ fontSize: 13 }}
+            />
+          ),
+          error: (props) => (
+            <BaseToast
+              {...props}
+              style={{ borderLeftColor: "red" }}
+              contentContainerStyle={{ paddingHorizontal: 15 }}
+              text1Style={{ fontSize: 15, fontWeight: "bold" }}
+              text2Style={{ fontSize: 13 }}
+            />
+          ),
+        }}
+        position="top"
+        topOffset={60}
+      />
     </View>
   );
 }

@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useEffect } from "react";
 import {
   View,
@@ -8,20 +7,20 @@ import {
   Modal,
   Animated,
   Dimensions,
+  Image,
+  ActivityIndicator,
 } from "react-native";
 import {
   Menu,
-  Search,
   Bell,
-  LogOut,
   User,
   Settings,
+  LogOut,
   CircleHelp as HelpCircle,
 } from "lucide-react-native";
 import { useAuthStore } from "@/store/useAuthStore";
-import { Image } from 'react-native';
-
-
+import apiClient from "@/lib/apiClient";
+import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 const { width } = Dimensions.get("window");
 
 export default function Header() {
@@ -29,6 +28,45 @@ export default function Header() {
   const { logout, userData } = useAuthStore();
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
+
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [loadingImage, setLoadingImage] = useState(false);
+
+  const fetchProfileImage = async () => {
+    try {
+      const response = await apiClient.get(
+        "maintenance/fetch-item/profile_image",
+        {
+          responseType: "blob",
+        }
+      );
+
+      if (response.data) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          setProfileImage(reader.result as string);
+        };
+        Toast.show({
+          type: "success",
+          text1: "Profile Image Loaded",
+          text2: "Your profile picture has been updated.",
+        });
+        reader.readAsDataURL(response.data);
+      }
+    } catch (error) {
+      Toast.show({
+        type: "error",
+        text1: "Failed to Load Image",
+        text2: "Please try again later.",
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (userData) {
+      fetchProfileImage();
+    }
+  }, [userData]);
 
   useEffect(() => {
     if (showDropdown) {
@@ -61,6 +99,12 @@ export default function Header() {
     }
   }, [showDropdown]);
 
+  useEffect(() => {
+    if (showDropdown) {
+      fetchProfileImage();
+    }
+  }, [showDropdown]);
+
   const handleMenuPress = () => {
     setShowDropdown(!showDropdown);
   };
@@ -72,30 +116,9 @@ export default function Header() {
 
   const handleDropdownItemPress = (action: string) => {
     setShowDropdown(false);
-    // Handle other menu actions here
-    switch (action) {
-      case "profile":
-        // Navigate to profile
-        break;
-      case "settings":
-        // Navigate to settings
-        break;
-      case "help":
-        // Navigate to help
-        break;
-      default:
-        break;
-    }
   };
 
   const dropdownItems = [
-    {
-      id: "profile",
-      title: "Profile",
-      subtitle: userData?.email || "View profile",
-      icon: User,
-      action: "profile",
-    },
     {
       id: "settings",
       title: "Settings",
@@ -121,9 +144,26 @@ export default function Header() {
   ];
 
   return (
-    <>
+    <View style={styles.headerWrapper}>
       <View style={styles.header}>
+        {/* Top Left: Logo + Menu */}
         <View style={styles.headerLeft}>
+          <Menu size={20} color="#1E293B" strokeWidth={2} />
+          <View style={styles.logoContainer}>
+            <Image
+              source={require("../../../assets/img/AIDA_FULL.png")}
+              style={styles.logoImage}
+            />
+          </View>
+        </View>
+
+        {/* Top Right: Notification + Profile */}
+        <View style={styles.headerRight}>
+          <TouchableOpacity style={styles.notificationButton}>
+            <Bell size={22} color="#64748B" strokeWidth={2} />
+            <View style={styles.notificationDot} />
+          </TouchableOpacity>
+
           <TouchableOpacity
             style={[
               styles.headerButton,
@@ -131,38 +171,27 @@ export default function Header() {
             ]}
             onPress={handleMenuPress}
           >
-            <Menu
-              size={24}
-              color={showDropdown ? "#4F46E5" : "#1E293B"}
-              strokeWidth={2}
-            />
-          </TouchableOpacity>
-
-            <View style={styles.logoContainer}>
+            {profileImage ? (
               <Image
-                source={require("../../../assets/img/AIDA_FULL.png")}
-                style={styles.logoImage}
+                source={{ uri: profileImage }}
+                style={styles.profileImage}
               />
-            </View>
-
-        </View>
-
-        <View style={styles.headerRight}>
-          <TouchableOpacity style={styles.headerButton}>
-            <Search size={22} color="#64748B" strokeWidth={2} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.notificationButton}>
-            <Bell size={22} color="#64748B" strokeWidth={2} />
-            <View style={styles.notificationDot} />
+            ) : (
+              <User
+                size={22}
+                color={showDropdown ? "#4F46E5" : "#1E293B"}
+                strokeWidth={2}
+              />
+            )}
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* Dropdown Modal */}
+      {/* Profile Dropdown Modal */}
       <Modal
         visible={showDropdown}
         transparent
-        animationType="none"
+        animationType="fade"
         onRequestClose={() => setShowDropdown(false)}
       >
         <TouchableOpacity
@@ -180,13 +209,23 @@ export default function Header() {
             ]}
           >
             <View style={styles.dropdown}>
-              {/* Dropdown Header */}
               <View style={styles.dropdownHeader}>
-                <View style={styles.userAvatar}>
-                  <Text style={styles.userAvatarText}>
-                    {userData?.name?.charAt(0)?.toUpperCase() || "U"}
-                  </Text>
-                </View>
+                {loadingImage ? (
+                  <View style={styles.userAvatar}>
+                    <ActivityIndicator color="#FFFFFF" />
+                  </View>
+                ) : profileImage ? (
+                  <Image
+                    source={{ uri: profileImage }}
+                    style={styles.userAvatarImage}
+                  />
+                ) : (
+                  <View style={styles.userAvatar}>
+                    <Text style={styles.userAvatarText}>
+                      {userData?.name?.charAt(0)?.toUpperCase() || "U"}
+                    </Text>
+                  </View>
+                )}
                 <View style={styles.userInfo}>
                   <Text style={styles.userName}>
                     {userData?.name || "User"}
@@ -197,10 +236,9 @@ export default function Header() {
                 </View>
               </View>
 
-              {/* Dropdown Items */}
               <View style={styles.dropdownItems}>
                 {dropdownItems.map((item, index) => {
-                  const IconComponent = item.icon;
+                  const Icon = item.icon;
                   return (
                     <TouchableOpacity
                       key={item.id}
@@ -223,7 +261,7 @@ export default function Header() {
                           item.danger && styles.dangerIcon,
                         ]}
                       >
-                        <IconComponent
+                        <Icon
                           size={20}
                           color={item.danger ? "#EF4444" : "#64748B"}
                           strokeWidth={2}
@@ -251,120 +289,115 @@ export default function Header() {
                   );
                 })}
               </View>
-
-              {/* Dropdown Arrow */}
               <View style={styles.dropdownArrow} />
             </View>
           </Animated.View>
         </TouchableOpacity>
       </Modal>
-    </>
+      <Toast
+        config={{
+          success: (props) => (
+            <BaseToast
+              {...props}
+              style={{ borderLeftColor: "#10B981" }}
+              text1Style={{ fontWeight: "bold" }}
+              text2Style={{ fontSize: 13 }}
+            />
+          ),
+          error: (props) => (
+            <ErrorToast
+              {...props}
+              style={{ borderLeftColor: "#EF4444" }}
+              text1Style={{ fontWeight: "bold" }}
+              text2Style={{ fontSize: 13 }}
+            />
+          ),
+        }}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  logoImage: {
-    width: 80,
-    height: 30,
-    marginRight: 6,
-    resizeMode: "contain",
+  headerWrapper: {
+    backgroundColor: "#F8FAFC",
+    paddingHorizontal: 20,
+    paddingTop: 48,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E2E8F0",
+    zIndex: 10,
   },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingTop: 60,
-    paddingBottom: 24,
-    paddingHorizontal: 24,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 0,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 20,
-    elevation: 8,
-    zIndex: 1000,
   },
   headerLeft: {
     flexDirection: "row",
     alignItems: "center",
-    flex: 1,
+    gap: 10,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: "#1E293B",
   },
   headerRight: {
     flexDirection: "row",
     alignItems: "center",
   },
-  headerButton: {
-    padding: 10,
-    marginRight: 8,
-    borderRadius: 12,
-    backgroundColor: "transparent",
-  },
-  headerButtonActive: {
-    backgroundColor: "#F1F5F9",
-  },
-  logoContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginLeft: 16,
-  },
-  logoText: {
-    fontSize: 20,
-    fontWeight: "800",
-    color: "#1E293B",
-    letterSpacing: 1,
-  },
-  logoBadge: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "#10B981",
-    marginLeft: 8,
-  },
   notificationButton: {
-    padding: 10,
+    padding: 8,
     position: "relative",
-    borderRadius: 12,
   },
   notificationDot: {
     position: "absolute",
-    top: 8,
-    right: 8,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    top: 6,
+    right: 6,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: "#EF4444",
   },
-
-  // Modal and Dropdown Styles
+  headerButton: {
+    padding: 8,
+    marginLeft: 12,
+    borderRadius: 8,
+  },
+  headerButtonActive: {
+    backgroundColor: "#E0E7FF",
+  },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.3)",
+    backgroundColor: "rgba(135, 130, 130, 0.3)",
+    zIndex: 1,
   },
   dropdownContainer: {
     position: "absolute",
-    top: 120,
-    left: 20,
-    right: width - 280,
+    right: 20,
+    top: 100,
     zIndex: 1001,
   },
   dropdown: {
     backgroundColor: "#FFFFFF",
     borderRadius: 16,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.25,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
     shadowRadius: 24,
+    top: 20,
     elevation: 12,
     borderWidth: 1,
     borderColor: "#F1F5F9",
     overflow: "hidden",
     position: "relative",
+    minWidth: 250,
   },
   dropdownArrow: {
     position: "absolute",
     top: -8,
-    left: 24,
+    right: 24,
     width: 16,
     height: 16,
     backgroundColor: "#FFFFFF",
@@ -459,96 +492,27 @@ const styles = StyleSheet.create({
   dangerSubtext: {
     color: "#B91C1C",
   },
+  logoImage: {
+    width: 85,
+    height: 32,
+    marginRight: 8,
+    resizeMode: "contain",
+  },
+  logoContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingLeft: 12,
+  },
+  profileImage: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+  },
+  userAvatarImage: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    marginRight: 16,
+  },
 });
-
-
-// import React from 'react';
-// import { View, Text, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
-// import { Menu, Search, ShoppingBag } from 'lucide-react-native';
-// import { Image } from 'react-native';
-// import { useAuthStore } from '@/store/useAuthStore';
-// import { useRouter } from 'expo-router';
-
-// const { width } = Dimensions.get('window');
-
-// export default function Header() {
-//   const logout = useAuthStore((state)=>state.logout);
-//   const router = useRouter()
-//   const handleLogout = ()=>{
-//     logout()
-//     router.replace('/LoginScreen')
-//   }
-//   return (
-//     <View style={styles.header}>
-//       <View style={styles.headerLeft}>
-//   <TouchableOpacity style={styles.headerButton}>
-//     <Menu size={24} color="#1E293B" strokeWidth={2} />
-//   </TouchableOpacity>
-//   <View style={styles.logoContainer}>
-//     <Image source={require('../../../assets/img/AIDA_FULL.png')} style={styles.logoImage} />
-//   </View>
-// </View>
-
-//       <View style={styles.headerRight}>
-//         <TouchableOpacity style={styles.headerButton}>
-//           <Search size={24} color="#64748B" strokeWidth={2} />
-//         </TouchableOpacity>
-//         <TouchableOpacity style={styles.headerButton}>
-//           <ShoppingBag size={24} color="#64748B" strokeWidth={2} />
-//         </TouchableOpacity>
-//       </View>
-//     </View>
-//   );
-// }
-
-// const styles = StyleSheet.create({
-//   header: {
-//     flexDirection: 'row',
-//     justifyContent: 'space-between',
-//     alignItems: 'center',
-//     paddingTop: 50,
-//     paddingBottom: 16,
-//     paddingHorizontal: 20,
-//     backgroundColor: '#FFFFFF',
-//     borderBottomWidth: 1,
-//     borderBottomColor: '#E2E8F0',
-//     shadowColor: '#000',
-//     shadowOffset: { width: 0, height: 2 },
-//     shadowOpacity: 0.05,
-//     shadowRadius: 8,
-//     elevation: 3,
-//   },
-//   headerLeft: {
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//     flex: 1,
-//   },
-//   headerRight: {
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//   },
-//   headerButton: {
-//     padding: 8,
-//     marginRight: 8,
-//   },
-//   logoText: {
-//     fontSize: 18,
-//     fontWeight: '700',
-//     color: '#1E293B',
-//     letterSpacing: 0.5,
-//     marginLeft: 12,
-//   },
-//   logoContainer: {
-//   flexDirection: "row",
-//   alignItems: "center",
-//   marginLeft: -10,
-// },
-
-// logoImage: {
-//   width: 80,
-//   height: 30,
-//   marginRight: 6,
-//   resizeMode: "contain",
-// },
-
-// });

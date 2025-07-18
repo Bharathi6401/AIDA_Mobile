@@ -34,24 +34,18 @@ export default function OtpVerificationScreen() {
         }
       );
 
-      Alert.alert(
-        "Success",
-        "OTP verified successfully!",
-        [
-          {
-            text: "OK",
-            onPress: () => {
-              // Navigate to reset password screen
-              router.push({
-                pathname: "/resetPassword",
-                params: { email: email, verifiedOtp: otp },
-              });
-            },
-          }
-        ]
-      );
+      Alert.alert("Success", "OTP verified successfully!", [
+        {
+          text: "OK",
+          onPress: () => {
+            router.push({
+              pathname: "/resetPassword",
+              params: { email: email, verifiedOtp: otp },
+            });
+          },
+        },
+      ]);
     } catch (error) {
-      console.error("OTP verification failed:", error);
       Alert.alert("Error", "Invalid OTP. Please try again.");
     } finally {
       setIsLoading(false);

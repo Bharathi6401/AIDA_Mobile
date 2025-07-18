@@ -11,6 +11,7 @@ import React, { useEffect, useState } from "react";
 import apiClient from "@/lib/apiClient";
 import { useAuthStore } from "@/store/useAuthStore";
 import { ArrowLeft, Search, Filter } from "lucide-react-native";
+import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 import { router } from "expo-router";
 
 interface Task {
@@ -37,27 +38,47 @@ const formatDate = (dateString: string) => {
   return `${day}-${month}-${year}`;
 };
 
-const TaskItem = ({ item, onTaskStarted }: { item: Task; onTaskStarted: (taskId: number) => void }) => {
+const TaskItem = ({
+  item,
+  onTaskStarted,
+}: {
+  item: Task;
+  onTaskStarted: (taskId: number) => void;
+}) => {
   const [expanded, setExpanded] = useState(false);
   const [starting, setStarting] = useState(false);
-  
 
   const getStatusInfo = () => {
     switch (item.status) {
-      case 0: return { text: "Pending", color: "#FFA500" };
-      case 1: return { text: "In Progress", color: "#1E90FF" };
-      case 2: return { text: "Completed", color: "#32CD32" };
-      default: return { text: "Unknown", color: "#A9A9A9" };
+      case 0:
+        return { text: "Pending", color: "#FFA500" };
+      case 1:
+        return { text: "In Progress", color: "#1E90FF" };
+      case 2:
+        return { text: "Completed", color: "#32CD32" };
+      default:
+        return { text: "Unknown", color: "#A9A9A9" };
     }
   };
 
   const handleStart = async () => {
     try {
       setStarting(true);
-      await apiClient.post("maintenance/start-task/", { task_id: item.task_id });
+      await apiClient.post("maintenance/start-task/", {
+        task_id: item.task_id,
+      });
       onTaskStarted(item.task_id);
-    } catch (err) {
-      console.error("Start failed", err);
+      Toast.show({
+        type: "success",
+        text1: "Task Started",
+        text2: `Task #${item.task_id} is now In Progress.`,
+      });
+    } catch {
+      Toast.show({
+        type: "error",
+        text1: "Failed to start task",
+        text2: "Please try again later.",
+      });
     } finally {
       setStarting(false);
     }
@@ -66,13 +87,19 @@ const TaskItem = ({ item, onTaskStarted }: { item: Task; onTaskStarted: (taskId:
   const statusInfo = getStatusInfo();
 
   return (
-    <TouchableOpacity style={styles.taskItem} onPress={() => setExpanded(!expanded)} activeOpacity={0.8}>
+    <TouchableOpacity
+      style={styles.taskItem}
+      onPress={() => setExpanded(!expanded)}
+      activeOpacity={0.8}
+    >
       <View style={styles.taskHeader}>
         <View>
           <Text style={styles.machineName}>{item.machine_name}</Text>
           {/* <Text style={styles.taskId}>Task ID: {item.task_id}</Text> */}
         </View>
-        <View style={[styles.statusBadge, { backgroundColor: statusInfo.color }]}>
+        <View
+          style={[styles.statusBadge, { backgroundColor: statusInfo.color }]}
+        >
           <Text style={styles.statusText}>{statusInfo.text}</Text>
         </View>
       </View>
@@ -83,15 +110,38 @@ const TaskItem = ({ item, onTaskStarted }: { item: Task; onTaskStarted: (taskId:
 
       {expanded && (
         <View style={styles.expandedContent}>
-          <View style={styles.detailsRow}><Text style={styles.detailLabel}>Assigned To:</Text><Text style={styles.detailValue}>{item.username}</Text></View>
-          <View style={styles.detailsRow}><Text style={styles.detailLabel}>Service:</Text><Text style={styles.detailValue}>{item.service_name}</Text></View>
-          <View style={styles.detailsRow}><Text style={styles.detailLabel}>Date:</Text><Text style={styles.detailValue}>{formatDate(item.date)}</Text></View>
-          <View style={styles.detailsRow}><Text style={styles.detailLabel}>Assigned At:</Text><Text style={styles.detailValue}>{new Date(item.assigned_at).toLocaleString()}</Text></View>
-          <View style={styles.detailsRow}><Text style={styles.detailLabel}>Model:</Text><Text style={styles.detailValue}>{item.machine_name}</Text></View>
+          <View style={styles.detailsRow}>
+            <Text style={styles.detailLabel}>Assigned To:</Text>
+            <Text style={styles.detailValue}>{item.username}</Text>
+          </View>
+          <View style={styles.detailsRow}>
+            <Text style={styles.detailLabel}>Service:</Text>
+            <Text style={styles.detailValue}>{item.service_name}</Text>
+          </View>
+          <View style={styles.detailsRow}>
+            <Text style={styles.detailLabel}>Date:</Text>
+            <Text style={styles.detailValue}>{formatDate(item.date)}</Text>
+          </View>
+          <View style={styles.detailsRow}>
+            <Text style={styles.detailLabel}>Assigned At:</Text>
+            <Text style={styles.detailValue}>
+              {new Date(item.assigned_at).toLocaleString()}
+            </Text>
+          </View>
+          <View style={styles.detailsRow}>
+            <Text style={styles.detailLabel}>Model:</Text>
+            <Text style={styles.detailValue}>{item.machine_name}</Text>
+          </View>
 
           {item.status === 0 && (
-            <TouchableOpacity style={styles.startButton} onPress={handleStart} disabled={starting}>
-              <Text style={styles.startButtonText}>{starting ? "Starting..." : "Start"}</Text>
+            <TouchableOpacity
+              style={styles.startButton}
+              onPress={handleStart}
+              disabled={starting}
+            >
+              <Text style={styles.startButtonText}>
+                {starting ? "Starting..." : "Start"}
+              </Text>
             </TouchableOpacity>
           )}
         </View>
@@ -111,9 +161,10 @@ const Tasks = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "pending" | "inprogress" | "completed">("all");
+  const [filter, setFilter] = useState<
+    "all" | "pending" | "inprogress" | "completed"
+  >("all");
   const { userData } = useAuthStore();
-  
 
   const fetchTasks = async () => {
     try {
@@ -121,12 +172,20 @@ const Tasks = () => {
         user_id: userData?.id,
       });
       setTasks(res.data);
+
+      Toast.show({
+        type: "success",
+        text1: "Tasks Loaded",
+        text2: `${res.data.length} task(s) fetched successfully.`,
+      });
     } catch (error) {
-      console.error("Error fetching tasks:", error);
-      setError("Failed to fetch tasks");
+      Toast.show({
+        type: "error",
+        text1: "Fetch Failed",
+        text2: "Unable to load your tasks. Please try again.",
+      });
     } finally {
       setLoading(false);
- 
     }
   };
 
@@ -135,8 +194,8 @@ const Tasks = () => {
   }, [userData?.id]);
 
   const handleTaskStarted = (taskId: number) => {
-    setTasks(prev =>
-      prev.map(task =>
+    setTasks((prev) =>
+      prev.map((task) =>
         task.task_id === taskId ? { ...task, status: 1 } : task
       )
     );
@@ -155,25 +214,34 @@ const Tasks = () => {
       <StatusBar backgroundColor="#fff" barStyle="dark-content" />
 
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => router.back()}
+        >
           <ArrowLeft size={24} color="#1E293B" strokeWidth={2} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>My Tasks</Text>
-          <Text style={styles.headerSubtitle}>{filteredTasks.length} tasks assigned to you</Text>
+          <Text style={styles.headerSubtitle}>
+            {filteredTasks.length} tasks assigned to you
+          </Text>
         </View>
         <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.headerAction}><Search size={20} color="#64748B" /></TouchableOpacity>
-          <TouchableOpacity style={styles.headerAction}><Filter size={20} color="#64748B" /></TouchableOpacity>
+          <TouchableOpacity style={styles.headerAction}>
+            <Search size={20} color="#64748B" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.headerAction}>
+            <Filter size={20} color="#64748B" />
+          </TouchableOpacity>
         </View>
       </View>
 
       {loading ? (
-  <View style={styles.loadingContainer}>
-    <ActivityIndicator size="large" color="#1E90FF" />
-    <Text style={styles.loadingText}>Loading your tasks...</Text>
-  </View>
-) : error ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#1E90FF" />
+          <Text style={styles.loadingText}>Loading your tasks...</Text>
+        </View>
+      ) : error ? (
         <View style={styles.errorContainer}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={fetchTasks}>
@@ -183,34 +251,57 @@ const Tasks = () => {
       ) : filteredTasks.length > 0 ? (
         <FlatList
           data={filteredTasks}
-          renderItem={({ item }) => <TaskItem item={item} onTaskStarted={handleTaskStarted} />}
+          renderItem={({ item }) => (
+            <TaskItem item={item} onTaskStarted={handleTaskStarted} />
+          )}
           keyExtractor={(item) => item.task_id.toString()}
           contentContainerStyle={styles.listContainer}
         />
       ) : (
-        <View style={styles.emptyContainer}><Text style={styles.emptyText}>No tasks assigned to you</Text></View>
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyText}>No tasks assigned to you</Text>
+        </View>
       )}
 
       <View style={styles.filters}>
         {["all", "pending", "inprogress", "completed"].map((type) => (
           <TouchableOpacity
             key={type}
-            style={[styles.filterButton, filter === type && styles.activeFilter]}
+            style={[
+              styles.filterButton,
+              filter === type && styles.activeFilter,
+            ]}
             onPress={() => setFilter(type as typeof filter)}
           >
             <Text>{type.charAt(0).toUpperCase() + type.slice(1)}</Text>
           </TouchableOpacity>
         ))}
       </View>
+      <Toast
+        config={{
+          success: (props) => (
+            <BaseToast
+              {...props}
+              style={{ borderLeftColor: "#10B981" }}
+              text1Style={{ fontWeight: "bold" }}
+              text2Style={{ fontSize: 13 }}
+            />
+          ),
+          error: (props) => (
+            <ErrorToast
+              {...props}
+              style={{ borderLeftColor: "#EF4444" }}
+              text1Style={{ fontWeight: "bold" }}
+              text2Style={{ fontSize: 13 }}
+            />
+          ),
+        }}
+      />
     </View>
   );
-
 };
 
 export default Tasks;
-
-// 📌 Keep your same styles here
-
 
 const styles = StyleSheet.create({
   container: {
@@ -329,7 +420,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-around",
     padding: 15,
-    paddingBottom:24,
+    paddingBottom: 24,
     backgroundColor: "#fff",
     borderTopWidth: 1,
     borderTopColor: "#e0e0e0",
@@ -373,28 +464,27 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   startButton: {
-  marginTop: 15,
-  backgroundColor: "#1E90FF",
-  paddingVertical: 10,
-  borderRadius: 8,
-  alignItems: "center",
-},
-startButtonText: {
-  color: "#fff",
-  fontWeight: "bold",
-  fontSize: 14,
-},
-loadingContainer: {
-  flex: 1,
-  justifyContent: 'center',
-  alignItems: 'center',
-  backgroundColor: '#F8FAFC',
-},
-loadingText: {
-  marginTop: 16,
-  fontSize: 16,
-  color: '#64748B',
-  fontWeight: '500',
-},
-
+    marginTop: 15,
+    backgroundColor: "#1E90FF",
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  startButtonText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 14,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#F8FAFC",
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: "#64748B",
+    fontWeight: "500",
+  },
 });
