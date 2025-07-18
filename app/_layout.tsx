@@ -9,6 +9,7 @@ import { ThemeProvider } from '@/context/ThemeContext';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useColorScheme } from '@/components/useColorScheme'
+// import { useFrameworkReady } from '@/hooks/useFrameworkReady'
 // import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 
 export {
@@ -25,6 +26,7 @@ export const unstable_settings = {
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  // useFrameworkReady();
   // useFrameworkReady();
   const [loaded, error] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
@@ -73,6 +75,21 @@ function RootLayoutNav() {
           options={{ headerShown: false }} />
           <Stack.Screen
           name="chat"
+          options={{ headerShown: false }} />
+          <Stack.Screen
+          name="scan-result"
+          options={{ headerShown: false }} />
+          <Stack.Screen
+          name="image-video-guidance"
+          options={{ headerShown: false }} />
+          <Stack.Screen
+          name="inventory-management"
+          options={{ headerShown: false }} />
+          <Stack.Screen
+          name="final-review"
+          options={{ headerShown: false }} />
+          <Stack.Screen
+          name="add-activity"
           options={{ headerShown: false }} />
         </Stack>
       </ThemeProvider>

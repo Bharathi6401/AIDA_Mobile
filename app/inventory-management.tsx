@@ -1,0 +1,740 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
+  TextInput,
+  Alert,
+  FlatList,
+  ActivityIndicator,
+} from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { ArrowLeft, Package, Search, Plus, Minus, CircleCheck as CheckCircle, TriangleAlert as AlertTriangle, ShoppingCart } from 'lucide-react-native';
+import apiClient from '@/lib/apiClient';
+
+interface InventoryItem {
+  id: number;
+  part_id: string;
+  part_name: string;
+  count_no: number;
+}
+
+interface SelectedItem {
+  id: number;
+  part_id: string;
+  part_name: string;
+  available: number;
+  selected: number;
+}
+
+export default function InventoryManagementScreen() {
+  const router = useRouter();
+  const { machineId, taskId } = useLocalSearchParams();
+  const [items, setItems] = useState<InventoryItem[]>([]);
+  const [selectedItems, setSelectedItems] = useState<SelectedItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<'all' | 'critical' | 'low' | 'normal'>('all');
+
+  useEffect(() => {
+    fetchInventoryItems();
+  }, []);
+
+  const fetchInventoryItems = async () => {
+    try {
+      setLoading(true);
+      const response = await apiClient.get('maintenance/fetch-item/inventory-app');
+      setItems(response.data);
+    } catch (error) {
+      console.error('Error fetching inventory items:', error);
+      Alert.alert('Error', 'Failed to fetch inventory items');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getItemStatus = (count: number): 'critical' | 'low' | 'normal' => {
+    if (count === 0) return 'critical';
+    if (count <= 10) return 'low';
+    return 'normal';
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'critical': return '#EF4444';
+      case 'low': return '#F59E0B';
+      case 'normal': return '#10B981';
+      default: return '#6B7280';
+    }
+  };
+
+  const getReorderLevel = (quantity: number) => {
+    if (quantity <= 10) return Math.ceil(quantity * 2);
+    if (quantity <= 30) return Math.ceil(quantity * 1.5);
+    return Math.ceil(quantity * 0.3);
+  };
+
+  const handleSelectItem = (item: InventoryItem, quantity: number) => {
+    if (quantity > item.count_no) {
+      Alert.alert('Error', 'Cannot select more items than available');
+      return;
+    }
+
+    setSelectedItems(prev => {
+      const existingIndex = prev.findIndex(selected => selected.id === item.id);
+      
+      if (existingIndex >= 0) {
+        if (quantity === 0) {
+          // Remove item if quantity is 0
+          return prev.filter(selected => selected.id !== item.id);
+        } else {
+          // Update existing item
+          return prev.map((selected, index) => 
+            index === existingIndex 
+              ? { ...selected, selected: quantity }
+              : selected
+          );
+        }
+      } else if (quantity > 0) {
+        // Add new item
+        return [...prev, {
+          id: item.id,
+          part_id: item.part_id,
+          part_name: item.part_name,
+          available: item.count_no,
+          selected: quantity,
+        }];
+      }
+      
+      return prev;
+    });
+  };
+
+  const getSelectedQuantity = (itemId: number): number => {
+    const selected = selectedItems.find(item => item.id === itemId);
+    return selected ? selected.selected : 0;
+  };
+
+  const handleConfirmSelection = () => {
+    if (selectedItems.length === 0) {
+      Alert.alert('No Items Selected', 'Please select at least one item for maintenance.');
+      return;
+    }
+
+    const totalItems = selectedItems.reduce((sum, item) => sum + item.selected, 0);
+    
+    Alert.alert(
+      'Confirm Selection',
+      `You have selected ${totalItems} items for maintenance work. This will be recorded for tracking purposes.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Confirm', 
+          onPress: () => {
+            Alert.alert('Success', 'Items have been allocated for maintenance work!');
+            router.back();
+          }
+        },
+      ]
+    );
+  };
+
+  const filteredItems = items.filter(item => {
+    const matchesSearch = item.part_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         item.part_id.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    if (selectedCategory === 'all') return matchesSearch;
+    
+    const status = getItemStatus(item.count_no);
+    return matchesSearch && status === selectedCategory;
+  });
+
+  const InventoryItemCard = ({ item }: { item: InventoryItem }) => {
+    const status = getItemStatus(item.count_no);
+    const statusColor = getStatusColor(status);
+    const StatusIcon = status === 'critical' ? AlertTriangle : status === 'low' ? AlertTriangle : CheckCircle;
+    const reorderLevel = getReorderLevel(item.count_no);
+    const selectedQuantity = getSelectedQuantity(item.id);
+
+    return (
+      <View style={styles.itemCard}>
+        <View style={styles.itemHeader}>
+          <View style={styles.itemInfo}>
+            <View style={styles.statusIndicator}>
+              <StatusIcon size={20} color={statusColor} strokeWidth={2} />
+            </View>
+            <View style={styles.itemDetails}>
+              <Text style={styles.itemName}>{item.part_name}</Text>
+              <Text style={styles.itemId}>ID: {item.part_id}</Text>
+              <Text style={styles.itemLocation}>Available: {item.count_no}</Text>
+              <Text style={styles.reorderText}>Reorder Level: {reorderLevel}</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.selectionSection}>
+          <View style={styles.quantityInfo}>
+            <Text style={styles.quantityLabel}>Select for Maintenance</Text>
+            <Text style={[styles.selectedQuantity, { color: selectedQuantity > 0 ? '#4F46E5' : '#94A3B8' }]}>
+              {selectedQuantity} selected
+            </Text>
+          </View>
+          
+          <View style={styles.quantityControls}>
+            <TouchableOpacity
+              style={[styles.quantityButton, selectedQuantity === 0 && styles.quantityButtonDisabled]}
+              onPress={() => handleSelectItem(item, Math.max(0, selectedQuantity - 1))}
+              disabled={selectedQuantity === 0}
+            >
+              <Minus size={16} color={selectedQuantity === 0 ? "#94A3B8" : "#64748B"} strokeWidth={2} />
+            </TouchableOpacity>
+            
+            <View style={styles.quantityDisplay}>
+              <Text style={styles.quantityDisplayText}>{selectedQuantity}</Text>
+            </View>
+            
+            <TouchableOpacity
+              style={[styles.quantityButton, selectedQuantity >= item.count_no && styles.quantityButtonDisabled]}
+              onPress={() => handleSelectItem(item, Math.min(item.count_no, selectedQuantity + 1))}
+              disabled={selectedQuantity >= item.count_no}
+            >
+              <Plus size={16} color={selectedQuantity >= item.count_no ? "#94A3B8" : "#64748B"} strokeWidth={2} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <View style={styles.itemFooter}>
+          <View style={[styles.statusBadge, { backgroundColor: statusColor + '15' }]}>
+            <Text style={[styles.statusText, { color: statusColor }]}>
+              {status.charAt(0).toUpperCase() + status.slice(1)}
+            </Text>
+          </View>
+          {selectedQuantity > 0 && (
+            <View style={styles.selectedBadge}>
+              <CheckCircle size={12} color="#10B981" strokeWidth={2} />
+              <Text style={styles.selectedBadgeText}>Selected</Text>
+            </View>
+          )}
+        </View>
+      </View>
+    );
+  };
+
+  const FilterButton = ({ 
+    filter, 
+    label, 
+    count 
+  }: { 
+    filter: 'all' | 'critical' | 'low' | 'normal'; 
+    label: string; 
+    count: number;
+  }) => {
+    const isActive = selectedCategory === filter;
+    const color = filter === 'all' ? '#4F46E5' : getStatusColor(filter);
+    
+    return (
+      <TouchableOpacity
+        style={[
+          styles.filterButton,
+          isActive && { backgroundColor: color + '15', borderColor: color }
+        ]}
+        onPress={() => setSelectedCategory(filter)}
+      >
+        <Text style={[
+          styles.filterButtonText,
+          isActive && { color: color, fontWeight: '600' }
+        ]}>
+          {label}
+        </Text>
+        <View style={[
+          styles.filterCount,
+          { backgroundColor: isActive ? color : '#E5E7EB' }
+        ]}>
+          <Text style={[
+            styles.filterCountText,
+            { color: isActive ? '#FFFFFF' : '#6B7280' }
+          ]}>
+            {count}
+          </Text>
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <StatusBar style="dark" />
+        <ActivityIndicator size="large" color="#4F46E5" />
+        <Text style={styles.loadingText}>Loading Inventory...</Text>
+      </View>
+    );
+  }
+
+  const criticalCount = items.filter(item => getItemStatus(item.count_no) === 'critical').length;
+  const lowCount = items.filter(item => getItemStatus(item.count_no) === 'low').length;
+  const normalCount = items.filter(item => getItemStatus(item.count_no) === 'normal').length;
+  const totalSelected = selectedItems.reduce((sum, item) => sum + item.selected, 0);
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <StatusBar style="dark" />
+      
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity 
+          style={styles.backButton} 
+          onPress={() => router.back()}
+        >
+          <ArrowLeft size={20} color="#1E293B" strokeWidth={2} />
+        </TouchableOpacity>
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle}>Select Parts</Text>
+          <Text style={styles.headerSubtitle}>
+            {machineId ? `Machine: ${machineId}` : 'Choose items for maintenance'}
+          </Text>
+        </View>
+        {selectedItems.length > 0 && (
+          <View style={styles.selectedIndicator}>
+            <Text style={styles.selectedCount}>{totalSelected}</Text>
+          </View>
+        )}
+      </View>
+
+      {/* Search Bar */}
+      <View style={styles.searchSection}>
+        <View style={styles.searchContainer}>
+          <Search size={16} color="#9CA3AF" strokeWidth={2} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search parts or IDs..."
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholderTextColor="#9CA3AF"
+          />
+        </View>
+      </View>
+
+      {/* Filter Buttons */}
+      <View style={styles.filterSection}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View style={styles.filterButtons}>
+            <FilterButton filter="all" label="All" count={items.length} />
+            <FilterButton filter="critical" label="Critical" count={criticalCount} />
+            <FilterButton filter="low" label="Low Stock" count={lowCount} />
+            <FilterButton filter="normal" label="Normal" count={normalCount} />
+          </View>
+        </ScrollView>
+      </View>
+
+      {/* Items List */}
+      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.itemsSection}>
+          <Text style={styles.sectionTitle}>
+            Available Parts ({filteredItems.length})
+          </Text>
+          
+          {filteredItems.length > 0 ? (
+            <FlatList
+              data={filteredItems}
+              keyExtractor={(item) => item.id.toString()}
+              renderItem={({ item }) => <InventoryItemCard item={item} />}
+              scrollEnabled={false}
+              showsVerticalScrollIndicator={false}
+            />
+          ) : (
+            <View style={styles.emptyState}>
+              <Package size={40} color="#9CA3AF" strokeWidth={1.5} />
+              <Text style={styles.emptyTitle}>No Items Found</Text>
+              <Text style={styles.emptySubtitle}>
+                {searchQuery || selectedCategory !== 'all' 
+                  ? 'Try adjusting your search or filters'
+                  : 'No inventory items available.'
+                }
+              </Text>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+
+      {/* Selected Items Summary & Confirm Button */}
+      {selectedItems.length > 0 && (
+        <View style={styles.bottomSection}>
+          <View style={styles.selectedSummary}>
+            <View style={styles.summaryInfo}>
+              <Text style={styles.summaryTitle}>Selected Items</Text>
+              <Text style={styles.summarySubtitle}>
+                {selectedItems.length} types, {totalSelected} total items
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.confirmButton}
+              onPress={handleConfirmSelection}
+            >
+              <ShoppingCart size={16} color="#FFFFFF" strokeWidth={2} />
+              <Text style={styles.confirmButtonText}>Confirm Selection</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  
+  // Loading
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+  
+  // Header
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: 10,
+    paddingBottom: 16,
+    paddingHorizontal: 16,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  backButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#F8FAFC',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  headerCenter: {
+    flex: 1,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1E293B',
+    letterSpacing: -0.3,
+  },
+  headerSubtitle: {
+    fontSize: 12,
+    color: '#64748B',
+    fontWeight: '500',
+    marginTop: 1,
+  },
+  selectedIndicator: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#4F46E5',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  selectedCount: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+
+  // Search
+  searchSection: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  searchInput: {
+    flex: 1,
+    marginLeft: 8,
+    fontSize: 14,
+    color: '#1E293B',
+    fontWeight: '500',
+  },
+
+  // Filters
+  filterSection: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  filterButtons: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  filterButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  filterButtonText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#64748B',
+    marginRight: 6,
+  },
+  filterCount: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+    minWidth: 18,
+    alignItems: 'center',
+  },
+  filterCountText: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+
+  // Content
+  content: {
+    flex: 1,
+  },
+  itemsSection: {
+    padding: 16,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1E293B',
+    marginBottom: 12,
+    letterSpacing: -0.3,
+  },
+
+  // Item Card
+  itemCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+  },
+  itemHeader: {
+    marginBottom: 12,
+  },
+  itemInfo: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  statusIndicator: {
+    marginRight: 12,
+    marginTop: 2,
+  },
+  itemDetails: {
+    flex: 1,
+  },
+  itemName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1E293B',
+    marginBottom: 4,
+  },
+  itemId: {
+    fontSize: 12,
+    color: '#64748B',
+    fontWeight: '500',
+    marginBottom: 2,
+  },
+  itemLocation: {
+    fontSize: 12,
+    color: '#94A3B8',
+    fontWeight: '500',
+    marginBottom: 2,
+  },
+  reorderText: {
+    fontSize: 11,
+    color: '#94A3B8',
+    fontWeight: '500',
+  },
+  selectionSection: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  quantityInfo: {
+    flex: 1,
+  },
+  quantityLabel: {
+    fontSize: 12,
+    color: '#64748B',
+    fontWeight: '500',
+    marginBottom: 4,
+  },
+  selectedQuantity: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  quantityControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  quantityButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#F8FAFC',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  quantityButtonDisabled: {
+    backgroundColor: '#F1F5F9',
+    borderColor: '#E2E8F0',
+  },
+  quantityDisplay: {
+    minWidth: 40,
+    alignItems: 'center',
+  },
+  quantityDisplayText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+  itemFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  statusText: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  selectedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F0FDF4',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  selectedBadgeText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#10B981',
+    marginLeft: 4,
+  },
+
+  // Bottom Section
+  bottomSection: {
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  selectedSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  summaryInfo: {
+    flex: 1,
+  },
+  summaryTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1E293B',
+    marginBottom: 2,
+  },
+  summarySubtitle: {
+    fontSize: 12,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+  confirmButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#4F46E5',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+    shadowColor: '#4F46E5',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  confirmButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+    marginLeft: 6,
+  },
+
+  // Empty State
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 32,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#374151',
+    marginTop: 12,
+    marginBottom: 6,
+  },
+  emptySubtitle: {
+    fontSize: 12,
+    color: '#9CA3AF',
+    textAlign: 'center',
+    lineHeight: 16,
+  },
+});
