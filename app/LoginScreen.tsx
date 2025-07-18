@@ -124,8 +124,8 @@ const styles = (isDark: boolean) =>
       padding: 24,
       borderRadius: 16,
       overflow: "hidden",
-      backgroundColor: "rgb(255, 255, 255)",
-      borderColor: "rgba(255, 255, 255, 0.74)",
+      backgroundColor: "rgba(255, 255, 255, 0.56)",
+      borderColor: "rgb(255, 255, 255)",
       borderWidth: 1,
     },
     passwordContainer: {
@@ -144,10 +144,10 @@ const styles = (isDark: boolean) =>
       color: "black",
     },
     forgotPasswordText: {
-      color: "#6c47ff",
+      color: "black",
       textAlign: "right",
       marginBottom: 16,
-      fontWeight: "600",
+      fontWeight: "700",
     },
     input: {
       borderWidth: 1,
