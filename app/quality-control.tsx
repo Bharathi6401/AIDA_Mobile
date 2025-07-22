@@ -199,13 +199,13 @@ const QualityControlPage = () => {
               {new Date(item.date).toLocaleDateString()}
             </Text>
           </View>
-          {/* <View style={[styles.priorityIndicator, { backgroundColor: priorityColor }]} /> */}
+          {/* <View style={[styles.priorityIndicator, { backgroundColor: priorityColor }]} />
           <View
             style={[
               styles.priorityIndicator,
               { backgroundColor: priorityColor },
             ]}
-          />
+          /> */}
         </View>
       </TouchableOpacity>
     );
