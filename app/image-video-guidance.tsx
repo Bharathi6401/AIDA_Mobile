@@ -296,16 +296,16 @@ export default function ImageVideoGuidanceScreen() {
           style={styles.backButton}
           onPress={() => router.back()}
         >
-          <ArrowLeft size={20} color="#FFFFFF" strokeWidth={2} />
+          <ArrowLeft size={20} color="#000000ff" strokeWidth={2} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Visual Guidance</Text>
           <Text style={styles.headerSubtitle}>Machine: {machineId}</Text>
         </View>
         <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.headerAction}>
-            <Share size={18} color="#FFFFFF" strokeWidth={2} />
-          </TouchableOpacity>
+          {/* <TouchableOpacity style={styles.headerAction}>
+            <Share size={18} color="#000000ff" strokeWidth={2} />
+          </TouchableOpacity> */}
           <TouchableOpacity 
             style={styles.inventoryButton}
             onPress={() => handleInventoryPress('add')}
@@ -539,7 +539,7 @@ export default function ImageVideoGuidanceScreen() {
                   activeOpacity={0.8}
                 >
                   <AlertCircle size={18} color="#F59E0B" strokeWidth={2} />
-                  <Text style={styles.completeWithPendingButtonText}>Complete with Pending</Text>
+                  <Text style={styles.completeWithPendingButtonText}>Incomplete</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -607,10 +607,10 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: 8,
+    paddingTop: 40,
     paddingBottom: 16,
     paddingHorizontal: 16,
-    backgroundColor: '#1E293B',
+    backgroundColor: '#ffffffff',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -621,7 +621,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: 'rgba(0, 0, 0, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -632,12 +632,12 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#000000ff',
     letterSpacing: -0.3,
   },
   headerSubtitle: {
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: 'rgba(0, 0, 0, 0.8)',
     fontWeight: '500',
     marginTop: 1,
   },

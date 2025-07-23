@@ -3,8 +3,6 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { View, TouchableOpacity, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-
-// Lucide icons
 import {Home, ClipboardList, Bot, Settings, ScanBarcode } from 'lucide-react-native';
 
 function TabBarIcon({

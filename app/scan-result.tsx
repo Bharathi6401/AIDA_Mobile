@@ -103,15 +103,15 @@ export default function ScanResultScreen() {
           style={styles.backButton}
           onPress={() => router.back()}
         >
-          <ArrowLeft size={24} color="#FFFFFF" strokeWidth={2} />
+          <ArrowLeft size={24} color="#000000ff" strokeWidth={2} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Maintenance Hub</Text>
           <Text style={styles.headerSubtitle}>Choose your assistance type</Text>
         </View>
-        <TouchableOpacity style={styles.headerAction}>
+        {/* <TouchableOpacity style={styles.headerAction}>
           <Settings size={24} color="#FFFFFF" strokeWidth={2} />
-        </TouchableOpacity>
+        </TouchableOpacity> */}
       </View>
 
       <ScrollView 
@@ -205,10 +205,10 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: 10,
+    paddingTop: 40,
     paddingBottom: 20,
     paddingHorizontal: 20,
-    backgroundColor: '#1E293B',
+    backgroundColor: '#ffffffff',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
@@ -230,12 +230,12 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#000000ff',
     letterSpacing: -0.5,
   },
   headerSubtitle: {
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: 'rgba(0, 0, 0, 0.8)',
     fontWeight: '500',
     marginTop: 2,
   },
