@@ -6,10 +6,12 @@ import {
   Animated,
   Dimensions,
   ImageBackground,
+  Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Truck, Wrench, Cog, Zap } from 'lucide-react-native';
 import { useAuthStore } from '@/store/useAuthStore';
+import { Asset } from 'expo-asset';
 
 const { width, height } = Dimensions.get('window');
 
@@ -29,13 +31,46 @@ const vehicles: Vehicle[] = [
   { id: 4, Icon: Zap, color: '#D97706', size: 32, speed: 2800, delay: 2400 },
 ];
 
+// Assets to preload for LoginScreen
+const assetsToPreload = [
+  require('../assets/images/factory.jpg'), // LoginScreen background
+  require('../assets/images/forgot_password.jpg'), // ForgotPassword background
+  require('../assets/images/reset.jpg'), // ResetPassword background
+];
+
 export default function LoaderScreen() {
-      const { token } = useAuthStore();
+  const { token } = useAuthStore();
   const router = useRouter();
   const [progress, setProgress] = useState(0);
+  const [assetsLoaded, setAssetsLoaded] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('Initializing Maintenance System...');
   const vehicleAnimations = useRef(vehicles.map(() => new Animated.Value(-100))).current;
   const progressAnimation = useRef(new Animated.Value(0)).current;
   const fadeAnimation = useRef(new Animated.Value(0)).current;
+
+  // Preload assets function
+  const preloadAssets = async () => {
+    try {
+      setStatusMessage('🖼️ Loading application assets...');
+      
+      // Preload images
+      const imageAssets = assetsToPreload.map(image => {
+        return Asset.fromModule(image).downloadAsync();
+      });
+
+      await Promise.all(imageAssets);
+      
+      setStatusMessage('✅ Assets loaded successfully!');
+      setAssetsLoaded(true);
+      
+      return true;
+    } catch (error) {
+      console.error('Error preloading assets:', error);
+      setStatusMessage('⚠️ Some assets failed to load, continuing...');
+      setAssetsLoaded(true); // Continue anyway
+      return false;
+    }
+  };
 
   useEffect(() => {
     // Fade in animation
@@ -62,10 +97,13 @@ export default function LoaderScreen() {
       });
     });
 
-    // Progress animation
+    // Start asset preloading
+    preloadAssets();
+
+    // Progress animation - slower to allow time for asset loading
     Animated.timing(progressAnimation, {
       toValue: 100,
-      duration: 4000,
+      duration: 5000, // Increased duration
       useNativeDriver: false,
     }).start();
 
@@ -74,22 +112,46 @@ export default function LoaderScreen() {
       setProgress(Math.round(value));
     });
 
-    // Navigate to login after loading
-    const timer = setTimeout(() => {
-      Animated.timing(fadeAnimation, {
-        toValue: 0,
-        duration: 500,
-        useNativeDriver: true,
-      }).start(() => {
-        router.replace('/LoginScreen');
-      });
-    }, 4500);
-
     return () => {
       progressAnimation.removeListener(progressListener);
-      clearTimeout(timer);
     };
   }, []);
+
+  // Handle navigation when both progress and assets are ready
+  useEffect(() => {
+    if (progress >= 95 && assetsLoaded) {
+      setStatusMessage('🚀 Ready to go!');
+      
+      const timer = setTimeout(() => {
+        Animated.timing(fadeAnimation, {
+          toValue: 0,
+          duration: 500,
+          useNativeDriver: true,
+        }).start(() => {
+          router.replace('/LoginScreen');
+        });
+      }, 1000); // Small delay to show "Ready to go!" message
+
+      return () => clearTimeout(timer);
+    }
+  }, [progress, assetsLoaded]);
+
+  // Update status messages based on progress
+  useEffect(() => {
+    if (!assetsLoaded) return; // Don't update if assets are still loading
+
+    if (progress < 25) {
+      setStatusMessage('🔧 Loading maintenance modules...');
+    } else if (progress >= 25 && progress < 50) {
+      setStatusMessage('⚙️ Connecting to systems...');
+    } else if (progress >= 50 && progress < 75) {
+      setStatusMessage('🚛 Preparing data...');
+    } else if (progress >= 75 && progress < 95) {
+      setStatusMessage('✅ Finalizing setup...');
+    } else if (progress >= 95) {
+      setStatusMessage('🚀 Ready to go!');
+    }
+  }, [progress, assetsLoaded]);
 
   const VehicleComponent = ({ vehicle, index }: { vehicle: Vehicle; index: number }) => (
     <Animated.View
@@ -136,7 +198,6 @@ export default function LoaderScreen() {
 
           {/* Road */}
           <View style={styles.roadContainer}>
-
             {/* Vehicles */}
             {vehicles.map((vehicle, index) => (
               <VehicleComponent key={vehicle.id} vehicle={vehicle} index={index} />
@@ -145,7 +206,7 @@ export default function LoaderScreen() {
 
           {/* Loading Section */}
           <View style={styles.loadingSection}>
-            <Text style={styles.loadingText}>Initializing Maintenance System...</Text>
+            <Text style={styles.loadingText}>{statusMessage}</Text>
             
             {/* Progress Bar */}
             <View style={styles.progressBarContainer}>
@@ -165,15 +226,26 @@ export default function LoaderScreen() {
               <Text style={styles.progressText}>{progress}%</Text>
             </View>
 
-            {/* Status Messages */}
+            {/* Asset Loading Status */}
             <View style={styles.statusContainer}>
-              <Text style={styles.statusText}>
-                {progress < 25 && '🔧 Loading maintenance modules...'}
-                {progress >= 25 && progress < 50 && '⚙️ Connecting to systems...'}
-                {progress >= 50 && progress < 75 && '🚛 Preparing  data...'}
-                {progress >= 75 && progress < 95 && '✅ Finalizing setup...'}
-                {progress >= 95 && ' Ready to go!'}
-              </Text>
+              <View style={styles.statusRow}>
+                <View style={[
+                  styles.statusIndicator, 
+                  { backgroundColor: assetsLoaded ? '#10B981' : '#F59E0B' }
+                ]} />
+                <Text style={styles.statusItemText}>
+                  {assetsLoaded ? 'Assets Ready' : 'Loading Assets...'}
+                </Text>
+              </View>
+              <View style={styles.statusRow}>
+                <View style={[
+                  styles.statusIndicator, 
+                  { backgroundColor: progress >= 95 ? '#10B981' : '#F59E0B' }
+                ]} />
+                <Text style={styles.statusItemText}>
+                  {progress >= 95 ? 'System Ready' : 'Initializing System...'}
+                </Text>
+              </View>
             </View>
           </View>
 
@@ -235,23 +307,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     position: 'relative',
-  },
-  road: {
-    height: 400,
-    backgroundColor: '#374151',
-    borderRadius: 20,
-    position: 'relative',
-    overflow: 'hidden',
-    borderWidth: 3,
-    borderColor: '#4B5563',
-  },
-  roadLine: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    height: 2,
-    backgroundColor: '#FCD34D',
-    opacity: 0.8,
   },
 
   // Vehicles
@@ -319,6 +374,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 30,
     textAlign: 'center',
+    minHeight: 25, // Prevent layout shift
   },
   progressBarContainer: {
     width: '100%',
@@ -346,12 +402,22 @@ const styles = StyleSheet.create({
   statusContainer: {
     marginTop: 20,
     alignItems: 'center',
+    gap: 8,
   },
-  statusText: {
-    fontSize: 14,
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  statusIndicator: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  statusItemText: {
+    fontSize: 12,
     color: '#E2E8F0',
     fontWeight: '500',
-    textAlign: 'center',
   },
 
   // Footer

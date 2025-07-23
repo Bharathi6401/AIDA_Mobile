@@ -8,6 +8,7 @@ import { modules } from "../../data/moduleData";
 import { useAuthStore } from "@/store/useAuthStore";
 import LoaderScreen from "app/LoaderScreen";
 import apiClient from "@/lib/apiClient";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function SilverManufacturingApp() {
   const [statsData, setStatsData] = useState({
@@ -62,15 +63,10 @@ export default function SilverManufacturingApp() {
   if (loading) return <LoaderScreen />;
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
       <Header />
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContainer}
-        showsVerticalScrollIndicator={false}
-        scrollEnabled={false}
-      >
+      <View style={styles.content}>
         <View style={styles.statsSection}>
           <Text style={styles.sectionTitle}>Today's Overview</Text>
           <View style={styles.statsContainer}>
@@ -88,13 +84,15 @@ export default function SilverManufacturingApp() {
           </View>
         </View>
 
-        <View style={styles.bottomSpacing} />
-      </ScrollView>
-    </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  content: {
+  flex: 1,
+},
   container: {
     flex: 1,
     backgroundColor: "#F8FAFC",
@@ -108,7 +106,6 @@ const styles = StyleSheet.create({
   statsSection: {
     paddingHorizontal: 20,
     marginTop: 19,
-    marginBottom: 18,
   },
   sectionTitle: {
     fontSize: 24,
@@ -123,6 +120,8 @@ const styles = StyleSheet.create({
   },
   modulesSection: {
     paddingHorizontal: 20,
+    flex: 1,
+    justifyContent: 'center',
   },
   sectionHeader: {
     flexDirection: "row",
@@ -140,8 +139,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
-  },
-  bottomSpacing: {
-    height: 20,
+    alignItems: 'center',
+    gap: 5
   },
 });

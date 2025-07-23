@@ -21,6 +21,7 @@ import {
 import { useAuthStore } from "@/store/useAuthStore";
 import apiClient from "@/lib/apiClient";
 import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
+import { router } from "expo-router";
 const { width } = Dimensions.get("window");
 
 export default function Header() {
@@ -112,6 +113,8 @@ export default function Header() {
   const handleLogout = () => {
     setShowDropdown(false);
     logout();
+    router.replace('/LoginScreen');
+
   };
 
   const handleDropdownItemPress = (action: string) => {
@@ -147,7 +150,6 @@ export default function Header() {
     <View style={styles.headerWrapper}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Menu size={20} color="#1E293B" strokeWidth={2} />
           <View style={styles.logoContainer}>
             <Image
               source={require("../../../assets/img/AIDA_FULL.png")}
@@ -319,7 +321,7 @@ const styles = StyleSheet.create({
   headerWrapper: {
     backgroundColor: "#F8FAFC",
     paddingHorizontal: 20,
-    paddingTop: 48,
+    // paddingTop: 48,
     paddingBottom: 10,
     borderBottomWidth: 1,
     borderBottomColor: "#E2E8F0",

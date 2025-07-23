@@ -64,7 +64,7 @@ const TaskItem = ({
   const handleStart = async () => {
     try {
       setStarting(true);
-      await apiClient.post("maintenance/start-task/", {
+      await apiClient.post("maintenance/fetch-item/starttask", {
         task_id: item.task_id,
       });
       onTaskStarted(item.task_id);

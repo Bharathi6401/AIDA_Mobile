@@ -237,14 +237,6 @@ const QualityControlPage = () => {
           <Text style={styles.headerTitle}>Quality Control</Text>
           <Text style={styles.headerSubtitle}>Inspection Dashboard</Text>
         </View>
-        {/* <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.headerAction}>
-            <Search size={20} color="#64748B" strokeWidth={2} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.headerAction}>
-            <Filter size={20} color="#64748B" strokeWidth={2} />
-          </TouchableOpacity>
-        </View> */}
       </View>
 
       <ScrollView
@@ -418,7 +410,7 @@ header: {
   statCard: {
     flex: 1,
     backgroundColor: "#FFFFFF",
-    padding: 20,
+    padding: 5,
     borderRadius: 16,
     marginHorizontal: 4,
     borderLeftWidth: 4,
@@ -442,12 +434,12 @@ header: {
     marginRight: 12,
   },
   statValue: {
-    fontSize: 24,
+    fontSize:18,
     fontWeight: "800",
     color: "#1E293B",
   },
   statTitle: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "600",
     color: "#64748B",
     marginBottom: 4,

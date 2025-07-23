@@ -4,7 +4,7 @@ import { View, Text, StyleSheet } from 'react-native';
 interface StatsCardProps {
   stat: {
     label: string;
-     value: string;
+    value: string;
     color: string;
   };
 }
@@ -22,27 +22,35 @@ const styles = StyleSheet.create({
   statCard: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    padding: 5,
-    borderRadius: 20,
-    marginHorizontal: 6,
+    padding: 12,
+    borderRadius: 16,
+    marginHorizontal: 4,
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 70,
+    maxHeight: 80,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
     borderWidth: 1,
     borderColor: '#F1F5F9',
+    position: 'relative',
+    overflow: 'hidden',
   },
   statValue: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '800',
+    marginBottom: 4,
+    letterSpacing: -0.5,
   },
   statLabel: {
-    fontSize: 12,
+    fontSize: 9,
     color: '#64748B',
     fontWeight: '600',
     textAlign: 'center',
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
+    lineHeight: 12,
   },
 });
