@@ -38,8 +38,10 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "1e7fbb40-1112-4dfe-aec1-2bd81915e19d"
-      }
+        "projectId": "155c638a-f23a-4f55-acc2-cb249f477a79"
+      },
+      "EXPO_PUBLIC_API_URL": "http://192.168.0.24:8000/api/",
+      "EXPO_REFRESH_URL": "http://192.168.0.24:8000/api/users/auth/refresh_token"
     }
   }
 }
