@@ -41,7 +41,7 @@
 //       login: async (email, password) => {
 //         set({ isLoading: true });
 //         try {
-//           const res = await apiClient.post("/users/auth/login_user", {
+//           const res = await apiClient.post("  ", {
 //             email_or_id: email,
 //             password,
 //           });
@@ -110,7 +110,9 @@ export const useAuthStore = create<AuthState>()(
       login: async (email, password) => {
         set({ isLoading: true });
         try {
-          const res = await apiClient.post("/users/auth/login_user", {
+          const loginEndpoint = "users/auth/login_user";
+          console.log("Complete API URL being called:", `${apiClient.defaults.baseURL}${loginEndpoint}`);
+          const res = await apiClient.post("users/auth/login_user", {
             email_or_id: email,
             password,
           });

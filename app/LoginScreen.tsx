@@ -29,6 +29,7 @@ export default function LoginScreen() {
   }
 
   const handleLogin = async () => {
+    console.log("Login button clicked with:", { email, password });
     try {
       await login(email, password);
     } catch (err: any) {
