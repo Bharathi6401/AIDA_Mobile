@@ -40,13 +40,10 @@ const formatDate = (dateString: string) => {
 
 const TaskItem = ({
   item,
-  onTaskStarted,
 }: {
   item: Task;
-  onTaskStarted: (taskId: number) => void;
 }) => {
   const [expanded, setExpanded] = useState(false);
-  const [starting, setStarting] = useState(false);
 
   const getStatusInfo = () => {
     switch (item.status) {
@@ -61,27 +58,16 @@ const TaskItem = ({
     }
   };
 
-  const handleStart = async () => {
-    try {
-      setStarting(true);
-      await apiClient.post("maintenance/fetch-item/starttask", {
-        task_id: item.task_id,
-      });
-      onTaskStarted(item.task_id);
-      Toast.show({
-        type: "success",
-        text1: "Task Started",
-        text2: `Task #${item.task_id} is now In Progress.`,
-      });
-    } catch {
-      Toast.show({
-        type: "error",
-        text1: "Failed to start task",
-        text2: "Please try again later.",
-      });
-    } finally {
-      setStarting(false);
-    }
+  const handleStart = () => {
+    // Navigate to scanner with task information
+    router.push({
+      pathname: '/(tabs)/scanner',
+      params: {
+        taskId: item.task_id.toString(),
+        machineId: item.machine_name,
+        taskDescription: item.description,
+      }
+    });
   };
 
   const statusInfo = getStatusInfo();
@@ -137,10 +123,10 @@ const TaskItem = ({
             <TouchableOpacity
               style={styles.startButton}
               onPress={handleStart}
-              disabled={starting}
+              activeOpacity={0.8}
             >
               <Text style={styles.startButtonText}>
-                {starting ? "Starting..." : "Start"}
+                Start Task
               </Text>
             </TouchableOpacity>
           )}
@@ -193,14 +179,6 @@ const Tasks = () => {
     if (userData?.id) fetchTasks();
   }, [userData?.id]);
 
-  const handleTaskStarted = (taskId: number) => {
-    setTasks((prev) =>
-      prev.map((task) =>
-        task.task_id === taskId ? { ...task, status: 1 } : task
-      )
-    );
-  };
-
   const filteredTasks = tasks.filter((task) => {
     if (filter === "all") return true;
     if (filter === "pending") return task.status === 0;
@@ -252,7 +230,7 @@ const Tasks = () => {
         <FlatList
           data={filteredTasks}
           renderItem={({ item }) => (
-            <TaskItem item={item} onTaskStarted={handleTaskStarted} />
+            <TaskItem item={item} />
           )}
           keyExtractor={(item) => item.task_id.toString()}
           contentContainerStyle={styles.listContainer}

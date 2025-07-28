@@ -1,3 +1,10 @@
+/*
+ * INVENTORY MANAGEMENT PAGE
+ * This page allows users to select and manage inventory items for maintenance tasks.
+ * Currently accessible through the maintenance assistant chat.
+ * Fully functional and integrated with the chat workflow.
+ */
+
 import React, { useState, useEffect } from 'react';
 import {
   View,

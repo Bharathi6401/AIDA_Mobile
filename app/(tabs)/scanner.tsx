@@ -29,18 +29,11 @@ export default function ScannerScreen() {
   const handleBarCodeScanned = ({ type, data }: { type: string; data: string }) => {
     setScanned(true);
     
-    // Parse the scanned data to extract machine ID and task ID
-    // Assuming QR code format: "MACHINE_ID:TASK_ID" or just "MACHINE_ID"
-    const parts = data.split(':');
-    const machineId = parts[0];
-    const taskId = parts[1] || null;
-    
-    // Navigate to scan result screen
+    // Navigate directly to maintenance assistant (chat) page
     router.push({
-      pathname: '/scan-result',
-      params: { 
-        machineId,
-        ...(taskId && { taskId })
+      pathname: '/chat',
+      params: {
+        scannedData: data
       }
     });
   };

@@ -1,3 +1,10 @@
+/*
+ * FINAL REVIEW PAGE
+ * This page provides a comprehensive review of completed maintenance work.
+ * Currently accessible through the maintenance assistant chat workflow.
+ * Shows completed tasks, used inventory, and allows final submission.
+ */
+
 import React, { useState, useEffect } from 'react';
 import {
   View,

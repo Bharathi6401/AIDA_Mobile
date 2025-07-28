@@ -1,3 +1,10 @@
+/*
+ * IMAGE VIDEO GUIDANCE PAGE
+ * This page provides visual step-by-step guidance for maintenance tasks.
+ * Currently accessible through the maintenance assistant chat or direct navigation.
+ * Can be uncommented and integrated back into the main flow if needed.
+ */
+
 import React, { useState } from 'react';
 import {
   View,

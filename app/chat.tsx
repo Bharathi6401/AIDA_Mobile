@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,9 +10,22 @@ import {
   Platform,
   Animated,
   Alert,
-} from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, Send, Bot, User, SquareCheck as CheckSquare, Square, FileText, Save, Package, ShoppingCart } from 'lucide-react-native';
+} from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import {
+  ArrowLeft,
+  Send,
+  Bot,
+  User,
+  SquareCheck as CheckSquare,
+  Square,
+  FileText,
+  Save,
+  Package,
+  ShoppingCart,
+} from "lucide-react-native";
+import axios from "axios";
+import ENV from "../env.js";
 
 interface FixStep {
   id: string;
@@ -20,13 +33,13 @@ interface FixStep {
   completed: boolean;
 }
 
-interface MaintenanceProblem {
-  id: number;
-  title: string;
-  messages: string[];
-  fixSteps: Omit<FixStep, 'completed'>[];
-  sampleSummary: string;
-}
+// interface MaintenanceProblem {
+//   id: number;
+//   title: string;
+//   messages: string[];
+//   fixSteps: Omit<FixStep, 'completed'>[];
+//   sampleSummary: string;
+// }
 
 interface Message {
   id: string;
@@ -45,118 +58,41 @@ interface CompletedWork {
   timestamp: Date;
 }
 
-const maintenanceProblems: MaintenanceProblem[] = [
-  {
-    id: 1,
-    title: "Motor Overheating",
-    messages: [
-      "I see you're dealing with motor overheating. This is a common issue that can cause serious damage if not addressed quickly.",
-      "Let me guide you through the systematic troubleshooting process for motor overheating.",
-      "Please follow these steps carefully and check each one as you complete it:"
-    ],
-    fixSteps: [
-      { id: "1-1", description: "Check motor ventilation - ensure all air vents are clear of debris and dust" },
-      { id: "1-2", description: "Verify proper voltage supply - measure voltage at motor terminals" },
-      { id: "1-3", description: "Inspect motor bearings for wear, noise, or excessive play" },
-      { id: "1-4", description: "Check motor load - ensure it's not exceeding rated capacity" },
-      { id: "1-5", description: "Examine electrical connections for loose or corroded terminals" },
-      { id: "1-6", description: "Test motor insulation resistance with megohmmeter" }
-    ],
-    sampleSummary: "Cleaned motor vents which were heavily clogged with dust. Found one loose connection on terminal B2 and tightened it. Motor temperature returned to normal operating range after 30 minutes of operation."
-  },
-  {
-    id: 2,
-    title: "Hydraulic Pressure Loss",
-    messages: [
-      "Hydraulic pressure loss can significantly impact machine performance. Let's diagnose this systematically.",
-      "This issue typically involves the hydraulic pump, filters, or system leaks.",
-      "Follow these diagnostic steps to identify and resolve the pressure loss:"
-    ],
-    fixSteps: [
-      { id: "2-1", description: "Check hydraulic fluid level in reservoir - top up if below minimum" },
-      { id: "2-2", description: "Inspect hydraulic filters - replace if dirty or clogged" },
-      { id: "2-3", description: "Examine all hydraulic lines and fittings for visible leaks" },
-      { id: "2-4", description: "Test pump pressure output with pressure gauge" },
-      { id: "2-5", description: "Check relief valve setting and operation" },
-      { id: "2-6", description: "Inspect pump coupling for wear or misalignment" }
-    ],
-    sampleSummary: "Discovered hydraulic fluid was 2 liters below minimum level. Added fluid and found small leak at fitting #3 on main cylinder. Tightened fitting and pressure returned to 2800 PSI normal operating range."
-  },
-  {
-    id: 3,
-    title: "Conveyor Belt Misalignment",
-    messages: [
-      "Conveyor belt misalignment can cause premature wear and operational issues.",
-      "This problem usually stems from improper tensioning or roller misalignment.",
-      "Let's work through the alignment procedure step by step:"
-    ],
-    fixSteps: [
-      { id: "3-1", description: "Stop conveyor and lock out power source for safety" },
-      { id: "3-2", description: "Check belt tension using tension gauge or deflection method" },
-      { id: "3-3", description: "Inspect all rollers for proper alignment and rotation" },
-      { id: "3-4", description: "Adjust tracking rollers to center the belt" },
-      { id: "3-5", description: "Check for material buildup on rollers and clean if necessary" },
-      { id: "3-6", description: "Run conveyor at slow speed and observe belt tracking" }
-    ],
-    sampleSummary: "Belt was tracking 3 inches to the left. Adjusted tracking roller #2 by 1/4 turn clockwise and roller #5 by 1/8 turn counterclockwise. Belt now runs centered with proper tension at 150 lbs."
-  },
-  {
-    id: 4,
-    title: "Bearing Noise and Vibration",
-    messages: [
-      "Bearing noise and vibration are early warning signs of potential bearing failure.",
-      "Early detection and proper maintenance can prevent costly downtime.",
-      "Let's perform a comprehensive bearing inspection and maintenance procedure:"
-    ],
-    fixSteps: [
-      { id: "4-1", description: "Use vibration analyzer to measure bearing frequencies" },
-      { id: "4-2", description: "Listen for grinding, squealing, or irregular noises" },
-      { id: "4-3", description: "Check bearing temperature with infrared thermometer" },
-      { id: "4-4", description: "Inspect lubrication - add grease if needed (don't over-grease)" },
-      { id: "4-5", description: "Check shaft alignment and coupling condition" },
-      { id: "4-6", description: "Verify proper bearing mounting and clearances" }
-    ],
-    sampleSummary: "Bearing temperature was 15°F above normal. Applied 2 pumps of lithium grease to bearing housing. Vibration levels decreased from 8.2 to 3.1 mm/s. Scheduled for replacement in next maintenance window."
-  },
-  {
-    id: 5,
-    title: "PLC Communication Error",
-    messages: [
-      "PLC communication errors can halt production. Let's troubleshoot the communication system.",
-      "This typically involves network connections, cable integrity, or configuration issues.",
-      "Follow these steps to restore PLC communication:"
-    ],
-    fixSteps: [
-      { id: "5-1", description: "Check all network cable connections for looseness" },
-      { id: "5-2", description: "Verify LED status indicators on PLC and network modules" },
-      { id: "5-3", description: "Test cable continuity with multimeter or cable tester" },
-      { id: "5-4", description: "Check IP address configuration and network settings" },
-      { id: "5-5", description: "Restart PLC and HMI systems in proper sequence" },
-      { id: "5-6", description: "Verify communication protocol settings match all devices" }
-    ],
-    sampleSummary: "Found loose Ethernet connection at switch port 3. Reconnected cable and verified green link light. Also discovered IP conflict - changed HMI address from 192.168.1.100 to 192.168.1.101. Communication restored successfully."
-  }
-];
+// Static maintenance problems data commented out - now using API
+// const maintenanceProblems: MaintenanceProblem[] = [
+//   ... (all static data commented out)
+// ];
 
 export default function ChatScreen() {
   const { scannedData } = useLocalSearchParams();
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
-  const [inputText, setInputText] = useState('');
+  const [inputText, setInputText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const [currentProblem, setCurrentProblem] = useState<MaintenanceProblem | null>(null);
+  // const [currentProblem, setCurrentProblem] = useState<MaintenanceProblem | null>(null);
   const [fixSteps, setFixSteps] = useState<FixStep[]>([]);
   const [showSummaryInput, setShowSummaryInput] = useState(false);
-  const [summaryText, setSummaryText] = useState('');
+  const [summaryText, setSummaryText] = useState("");
   const [completedWork, setCompletedWork] = useState<CompletedWork[]>([]);
+  const [sessionId, setSessionId] = useState<string>("");
   const scrollViewRef = useRef<ScrollView>(null);
   const typingAnimation = useRef(new Animated.Value(0)).current;
+  const [currentProblem, setCurrentProblem] = useState<any>(null);
+
+  // Generate session ID
+  const generateSessionId = () => {
+    return Date.now().toString() + Math.random().toString(36).substr(2, 9);
+  };
 
   useEffect(() => {
+    // Generate session ID when component mounts
+    const newSessionId = generateSessionId();
+    setSessionId(newSessionId);
+
     // Initial greeting
     const initialMessage: Message = {
-      id: '1',
-      text: `Hello! I've received your scanned data: "${scannedData}". I'm here to help you with machine maintenance. Please describe the problem you're experiencing, or choose from common issues:\n\n1. Motor Overheating\n2. Hydraulic Pressure Loss\n3. Conveyor Belt Misalignment\n4. Bearing Noise and Vibration\n5. PLC Communication Error\n\nJust type the number or describe your issue.\n\nYou can also access inventory to select parts for maintenance work.`,
+      id: "1",
+      text: `Hello! I've received your scanned data: "${scannedData}". I'm your AI Maintenance Assistant and I'm here to help you with machine maintenance.\n\nPlease describe your maintenance issue or ask any questions about the equipment. I'll provide step-by-step guidance to help you resolve the problem.\n\nYou can also access inventory to select parts for maintenance work.`,
       isUser: false,
       timestamp: new Date(),
     };
@@ -187,7 +123,7 @@ export default function ChatScreen() {
   useEffect(() => {
     // Check if all steps are completed
     if (fixSteps.length > 0) {
-      const allCompleted = fixSteps.every(step => step.completed);
+      const allCompleted = fixSteps.every((step) => step.completed);
       if (allCompleted && !showSummaryInput) {
         setShowSummaryInput(true);
         // Pre-fill with sample summary for demonstration
@@ -196,57 +132,40 @@ export default function ChatScreen() {
         }
       } else if (!allCompleted && showSummaryInput) {
         setShowSummaryInput(false);
-        setSummaryText('');
+        setSummaryText("");
       }
     }
   }, [fixSteps, currentProblem, showSummaryInput]);
 
   const simulateTyping = () => {
     setIsTyping(true);
-    setTimeout(() => {
-      setIsTyping(false);
-    }, 1500);
   };
 
-  const handleProblemSelection = (problemId: number) => {
-    const problem = maintenanceProblems.find(p => p.id === problemId);
-    if (!problem) return;
+  // API call to chat service
+  const sendMessageToAPI = async (message: string) => {
+    try {
+      const response = await axios.post(
+        "http://192.168.0.23:8001/api/v1/chat/ask",
+        {
+          message: message,
+          session_id: sessionId,
+        },
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
 
-    setCurrentProblem(problem);
-    
-    // Add bot messages for this problem
-    simulateTyping();
-    setTimeout(() => {
-      problem.messages.forEach((messageText, index) => {
-        setTimeout(() => {
-          const message: Message = {
-            id: `${problemId}-${index + 1}`,
-            text: messageText,
-            isUser: false,
-            timestamp: new Date(),
-            problemId: problemId,
-            fixSteps: index === problem.messages.length - 1 ? problem.fixSteps.map(step => ({
-              ...step,
-              completed: false
-            })) : undefined
-          };
-          setMessages(prev => [...prev, message]);
-        }, index * 1000);
-      });
-      
-      // Set fix steps after messages are added
-      setTimeout(() => {
-        const steps: FixStep[] = problem.fixSteps.map(step => ({
-          ...step,
-          completed: false
-        }));
-        setFixSteps(steps);
-      }, problem.messages.length * 1000 + 500);
-    }, 1500);
+      return response.data;
+    } catch (error) {
+      console.error("API Error:", error);
+      throw error;
+    }
   };
 
   const sendMessage = () => {
-    if (inputText.trim() === '') return;
+    if (inputText.trim() === "") return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -255,127 +174,120 @@ export default function ChatScreen() {
       timestamp: new Date(),
     };
 
-    setMessages(prev => [...prev, userMessage]);
+    setMessages((prev) => [...prev, userMessage]);
     const userInput = inputText.trim();
-    setInputText('');
+    setInputText("");
 
-    // Check if user selected a problem by number
-    const problemNumber = parseInt(userInput);
-    if (problemNumber >= 1 && problemNumber <= 5) {
-      handleProblemSelection(problemNumber);
-      return;
-    }
-
-    // Generate contextual response
+    // Send message to API
     simulateTyping();
-    setTimeout(() => {
-      const botResponse: Message = {
-        id: (Date.now() + 1).toString(),
-        text: generateBotResponse(userInput),
-        isUser: false,
-        timestamp: new Date(),
-      };
-      setMessages(prev => [...prev, botResponse]);
-    }, 1500);
+
+    sendMessageToAPI(userInput)
+      .then((apiResponse) => {
+        setIsTyping(false);
+        const botResponse: Message = {
+          id: (Date.now() + 1).toString(),
+          text:
+            apiResponse.answer ||
+            "I apologize, but I encountered an issue processing your request. Please try again.",
+          isUser: false,
+          timestamp: new Date(),
+        };
+        setMessages((prev) => [...prev, botResponse]);
+      })
+      .catch((error) => {
+        setIsTyping(false);
+        console.error("Chat API Error:", error);
+        const errorResponse: Message = {
+          id: (Date.now() + 1).toString(),
+          text: "I apologize, but I'm having trouble connecting to the maintenance system right now. Please check your connection and try again.",
+          isUser: false,
+          timestamp: new Date(),
+        };
+        setMessages((prev) => [...prev, errorResponse]);
+      });
   };
 
-  const generateBotResponse = (userInput: string): string => {
-    const lowerInput = userInput.toLowerCase();
-    
-    if (lowerInput.includes('motor') || lowerInput.includes('overheat')) {
-      setTimeout(() => handleProblemSelection(1), 1000);
-      return "I understand you're having motor overheating issues. Let me provide you with a systematic troubleshooting guide.";
-    } else if (lowerInput.includes('hydraulic') || lowerInput.includes('pressure')) {
-      setTimeout(() => handleProblemSelection(2), 1000);
-      return "Hydraulic pressure problems can be tricky. I'll guide you through the diagnostic process.";
-    } else if (lowerInput.includes('conveyor') || lowerInput.includes('belt')) {
-      setTimeout(() => handleProblemSelection(3), 1000);
-      return "Conveyor belt issues need immediate attention. Let's get this aligned properly.";
-    } else if (lowerInput.includes('bearing') || lowerInput.includes('noise') || lowerInput.includes('vibration')) {
-      setTimeout(() => handleProblemSelection(4), 1000);
-      return "Bearing problems can lead to catastrophic failure. Let's diagnose this quickly.";
-    } else if (lowerInput.includes('plc') || lowerInput.includes('communication') || lowerInput.includes('network')) {
-      setTimeout(() => handleProblemSelection(5), 1000);
-      return "PLC communication issues can stop production. Let's restore connectivity.";
-    }
-    
-    return "I understand your concern. Could you provide more details about the specific problem? You can also select from the numbered options I provided earlier for common maintenance issues.";
-  };
+  // Commented out static response generation
+  // const generateBotResponse = (userInput: string): string => {
+  //   ... (static response logic commented out)
+  // };
 
   const handleInventoryAccess = () => {
     router.push({
-      pathname: '/inventory-management',
-      params: { 
-        machineId: scannedData || 'Unknown',
-        taskId: 'maintenance-chat',
-        action: 'select'
-      }
+      pathname: "/inventory-management",
+      params: {
+        machineId: scannedData || "Unknown",
+        taskId: "maintenance-chat",
+        action: "select",
+      },
     });
   };
 
   const toggleStepCompletion = (stepId: string) => {
-    setFixSteps(prev => prev.map(step => 
-      step.id === stepId ? { ...step, completed: !step.completed } : step
-    ));
+    setFixSteps((prev) =>
+      prev.map((step) =>
+        step.id === stepId ? { ...step, completed: !step.completed } : step
+      )
+    );
   };
 
   const saveSummary = () => {
-    if (!currentProblem || summaryText.trim() === '') {
-      Alert.alert('Error', 'Please enter a summary of the work completed.');
+    if (summaryText.trim() === "") {
+      Alert.alert("Error", "Please enter a summary of the work completed.");
       return;
     }
 
     const completedStepDescriptions = fixSteps
-      .filter(step => step.completed)
-      .map(step => step.description);
+      .filter((step) => step.completed)
+      .map((step) => step.description);
 
     const workRecord: CompletedWork = {
-      problemId: currentProblem.id,
-      problemTitle: currentProblem.title,
+      problemId: Date.now(), // Generate a unique ID
+      problemTitle: "Maintenance Work", // Generic title since we don't have static problems
       summary: summaryText.trim(),
       completedSteps: completedStepDescriptions,
-      timestamp: new Date()
+      timestamp: new Date(),
     };
 
-    setCompletedWork(prev => [...prev, workRecord]);
-    
+    setCompletedWork((prev) => [...prev, workRecord]);
+
     Alert.alert(
-      'Work Summary Saved',
-      `Your maintenance work for "${currentProblem.title}" has been recorded successfully.`,
+      "Work Summary Saved",
+      `Your maintenance work has been recorded successfully.`,
       [
         {
-          text: 'Continue',
+          text: "Continue",
           onPress: () => {
             // Reset for next problem
-            setCurrentProblem(null);
+            // setCurrentProblem(null);
             setFixSteps([]);
             setShowSummaryInput(false);
-            setSummaryText('');
-            
+            setSummaryText("");
+
             // Add confirmation message
             const confirmationMessage: Message = {
               id: `confirm-${Date.now()}`,
-              text: `Perfect! I've saved your work summary for "${currentProblem.title}". The maintenance record has been logged. Is there anything else I can help you with?`,
+              text: `Perfect! I've saved your work summary. The maintenance record has been logged. Is there anything else I can help you with?`,
               isUser: false,
               timestamp: new Date(),
             };
-            setMessages(prev => [...prev, confirmationMessage]);
-          }
+            setMessages((prev) => [...prev, confirmationMessage]);
+          },
         },
         {
-          text: 'Complete & Review',
-          style: 'default',
+          text: "Complete & Review",
+          style: "default",
           onPress: () => {
             router.push({
-              pathname: '/final-review',
+              pathname: "/final-review",
               params: {
-                machineId: scannedData || 'Unknown',
-                taskId: 'chat-maintenance',
-                source: 'chat',
+                machineId: scannedData || "Unknown",
+                taskId: "chat-maintenance",
+                source: "chat",
               },
             });
-          }
-        }
+          },
+        },
       ]
     );
   };
@@ -407,25 +319,32 @@ export default function ChatScreen() {
               <Square size={20} color="#94A3B8" strokeWidth={2} />
             )}
           </View>
-          <Text style={[
-            styles.stepDescription,
-            step.completed && styles.stepDescriptionCompleted
-          ]}>
+          <Text
+            style={[
+              styles.stepDescription,
+              step.completed && styles.stepDescriptionCompleted,
+            ]}
+          >
             {index + 1}. {step.description}
           </Text>
         </TouchableOpacity>
       ))}
-      
+
       <View style={styles.progressIndicator}>
         <Text style={styles.progressText}>
-          Progress: {steps.filter(s => s.completed).length} of {steps.length} steps completed
+          Progress: {steps.filter((s) => s.completed).length} of {steps.length}{" "}
+          steps completed
         </Text>
         <View style={styles.progressBar}>
-          <View 
+          <View
             style={[
-              styles.progressFill, 
-              { width: `${(steps.filter(s => s.completed).length / steps.length) * 100}%` }
-            ]} 
+              styles.progressFill,
+              {
+                width: `${
+                  (steps.filter((s) => s.completed).length / steps.length) * 100
+                }%`,
+              },
+            ]}
           />
         </View>
       </View>
@@ -439,7 +358,8 @@ export default function ChatScreen() {
         <Text style={styles.summaryTitle}>Work Summary Required</Text>
       </View>
       <Text style={styles.summaryPrompt}>
-        Great job! All steps are completed. Please describe what you did to fix the problem:
+        Great job! All steps are completed. Please describe what you did to fix
+        the problem:
       </Text>
       <TextInput
         style={styles.summaryInput}
@@ -471,10 +391,12 @@ export default function ChatScreen() {
       ]}
     >
       <View style={styles.messageHeader}>
-        <View style={[
-          styles.avatarContainer,
-          message.isUser ? styles.userAvatar : styles.botAvatar
-        ]}>
+        <View
+          style={[
+            styles.avatarContainer,
+            message.isUser ? styles.userAvatar : styles.botAvatar,
+          ]}
+        >
           {message.isUser ? (
             <User size={16} color="#FFFFFF" strokeWidth={2} />
           ) : (
@@ -482,20 +404,24 @@ export default function ChatScreen() {
           )}
         </View>
         <Text style={styles.senderName}>
-          {message.isUser ? 'You' : 'Maintenance Assistant'}
+          {message.isUser ? "You" : "Maintenance Assistant"}
         </Text>
       </View>
-      <View style={[
-        styles.messageBubble,
-        message.isUser ? styles.userBubble : styles.botBubble,
-      ]}>
-        <Text style={[
-          styles.messageText,
-          message.isUser ? styles.userText : styles.botText,
-        ]}>
+      <View
+        style={[
+          styles.messageBubble,
+          message.isUser ? styles.userBubble : styles.botBubble,
+        ]}
+      >
+        <Text
+          style={[
+            styles.messageText,
+            message.isUser ? styles.userText : styles.botText,
+          ]}
+        >
           {message.text}
         </Text>
-        
+
         {message.fixSteps && renderFixSteps(fixSteps)}
       </View>
     </View>
@@ -511,18 +437,21 @@ export default function ChatScreen() {
       </View>
       <View style={[styles.messageBubble, styles.botBubble]}>
         <View style={styles.typingContainer}>
-          <Animated.View style={[
-            styles.typingDot,
-            { opacity: typingAnimation }
-          ]} />
-          <Animated.View style={[
-            styles.typingDot,
-            { opacity: typingAnimation, marginLeft: 4 }
-          ]} />
-          <Animated.View style={[
-            styles.typingDot,
-            { opacity: typingAnimation, marginLeft: 4 }
-          ]} />
+          <Animated.View
+            style={[styles.typingDot, { opacity: typingAnimation }]}
+          />
+          <Animated.View
+            style={[
+              styles.typingDot,
+              { opacity: typingAnimation, marginLeft: 4 },
+            ]}
+          />
+          <Animated.View
+            style={[
+              styles.typingDot,
+              { opacity: typingAnimation, marginLeft: 4 },
+            ]}
+          />
         </View>
       </View>
     </View>
@@ -531,7 +460,7 @@ export default function ChatScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       {/* Header */}
       <View style={styles.header}>
@@ -543,9 +472,7 @@ export default function ChatScreen() {
         </TouchableOpacity>
         <View style={styles.headerInfo}>
           <Text style={styles.headerTitle}>Maintenance Assistant</Text>
-          <Text style={styles.headerSubtitle}>
-            {currentProblem ? `Working on: ${currentProblem.title}` : 'Ready to help'}
-          </Text>
+          <Text style={styles.headerSubtitle}>Ready to help</Text>
         </View>
         <View style={styles.statusIndicator} />
       </View>
@@ -559,7 +486,7 @@ export default function ChatScreen() {
       >
         {messages.map(renderMessage)}
         {isTyping && renderTypingIndicator()}
-        
+
         {/* Summary Input Section */}
         {showSummaryInput && renderSummaryInput()}
       </ScrollView>
@@ -573,10 +500,48 @@ export default function ChatScreen() {
           activeOpacity={0.8}
         >
           <Package size={16} color="#059669" strokeWidth={2} />
-          <Text style={styles.inventoryAccessText}>Select Parts from Inventory</Text>
+          <Text style={styles.inventoryAccessText}>
+            Select Parts from Inventory
+          </Text>
           <ShoppingCart size={14} color="#059669" strokeWidth={2} />
         </TouchableOpacity>
-        
+
+        {/* Quick Access Buttons - Commented out for direct maintenance focus */}
+        {/* 
+        <View style={styles.quickAccessSection}>
+          <TouchableOpacity
+            style={styles.quickAccessButton}
+            onPress={() => router.push({
+              pathname: '/image-video-guidance',
+              params: {
+                machineId: scannedData?.split(':')[0] || 'Unknown',
+                taskId: scannedData?.split(':')[1] || null,
+              },
+            })}
+            activeOpacity={0.8}
+          >
+            <Video size={16} color="#4F46E5" strokeWidth={2} />
+            <Text style={styles.quickAccessText}>Visual Guidance</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            style={styles.quickAccessButton}
+            onPress={() => router.push({
+              pathname: '/final-review',
+              params: {
+                machineId: scannedData?.split(':')[0] || 'Unknown',
+                taskId: scannedData?.split(':')[1] || null,
+                source: 'direct',
+              },
+            })}
+            activeOpacity={0.8}
+          >
+            <CheckCircle size={16} color="#10B981" strokeWidth={2} />
+            <Text style={styles.quickAccessText}>Skip to Review</Text>
+          </TouchableOpacity>
+        </View>
+        */}
+
         <View style={styles.inputWrapper}>
           <TextInput
             style={styles.textInput}
@@ -590,14 +555,16 @@ export default function ChatScreen() {
           <TouchableOpacity
             style={[
               styles.sendButton,
-              inputText.trim() ? styles.sendButtonActive : styles.sendButtonInactive
+              inputText.trim()
+                ? styles.sendButtonActive
+                : styles.sendButtonInactive,
             ]}
             onPress={sendMessage}
             disabled={!inputText.trim()}
           >
             <Send
               size={20}
-              color={inputText.trim() ? '#FFFFFF' : '#94A3B8'}
+              color={inputText.trim() ? "#FFFFFF" : "#94A3B8"}
               strokeWidth={2}
             />
           </TouchableOpacity>
@@ -610,18 +577,18 @@ export default function ChatScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingTop: 60,
     paddingBottom: 16,
     paddingHorizontal: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-    shadowColor: '#000',
+    borderBottomColor: "#E2E8F0",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -636,19 +603,19 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: '700',
-    color: '#1E293B',
+    fontWeight: "700",
+    color: "#1E293B",
   },
   headerSubtitle: {
     fontSize: 12,
-    color: '#64748B',
+    color: "#64748B",
     marginTop: 2,
   },
   statusIndicator: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#10B981',
+    backgroundColor: "#10B981",
   },
   messagesContainer: {
     flex: 1,
@@ -661,88 +628,88 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   userMessage: {
-    alignItems: 'flex-end',
+    alignItems: "flex-end",
   },
   botMessage: {
-    alignItems: 'flex-start',
+    alignItems: "flex-start",
   },
   messageHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: 8,
   },
   avatarContainer: {
     width: 28,
     height: 28,
     borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginRight: 8,
   },
   userAvatar: {
-    backgroundColor: '#4F46E5',
+    backgroundColor: "#4F46E5",
   },
   botAvatar: {
-    backgroundColor: '#059669',
+    backgroundColor: "#059669",
   },
   senderName: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#64748B',
+    fontWeight: "600",
+    color: "#64748B",
   },
   messageBubble: {
-    maxWidth: '85%',
+    maxWidth: "85%",
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 20,
   },
   userBubble: {
-    backgroundColor: '#4F46E5',
+    backgroundColor: "#4F46E5",
     borderBottomRightRadius: 6,
   },
   botBubble: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderBottomLeftRadius: 6,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: "#E2E8F0",
   },
   messageText: {
     fontSize: 15,
     lineHeight: 20,
   },
   userText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
   },
   botText: {
-    color: '#1E293B',
+    color: "#1E293B",
   },
 
   // Fix Steps Styles
   fixStepsContainer: {
     marginTop: 16,
     padding: 16,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: "#E2E8F0",
   },
   fixStepsTitle: {
     fontSize: 16,
-    fontWeight: '700',
-    color: '#1E293B',
+    fontWeight: "700",
+    color: "#1E293B",
     marginBottom: 12,
-    textAlign: 'center',
+    textAlign: "center",
   },
   fixStepItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
     marginBottom: 12,
     paddingVertical: 8,
     paddingHorizontal: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: "#E2E8F0",
   },
   stepCheckbox: {
     marginRight: 12,
@@ -751,35 +718,35 @@ const styles = StyleSheet.create({
   stepDescription: {
     flex: 1,
     fontSize: 14,
-    color: '#374151',
+    color: "#374151",
     lineHeight: 20,
   },
   stepDescriptionCompleted: {
-    color: '#10B981',
-    textDecorationLine: 'line-through',
+    color: "#10B981",
+    textDecorationLine: "line-through",
   },
   progressIndicator: {
     marginTop: 16,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: "#E2E8F0",
   },
   progressText: {
     fontSize: 12,
-    color: '#64748B',
-    fontWeight: '600',
+    color: "#64748B",
+    fontWeight: "600",
     marginBottom: 8,
-    textAlign: 'center',
+    textAlign: "center",
   },
   progressBar: {
     height: 6,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: "#E2E8F0",
     borderRadius: 3,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   progressFill: {
-    height: '100%',
-    backgroundColor: '#10B981',
+    height: "100%",
+    backgroundColor: "#10B981",
     borderRadius: 3,
   },
 
@@ -787,108 +754,133 @@ const styles = StyleSheet.create({
   summaryContainer: {
     marginTop: 20,
     padding: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: '#4F46E5',
-    shadowColor: '#4F46E5',
+    borderColor: "#4F46E5",
+    shadowColor: "#4F46E5",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
     elevation: 4,
   },
   summaryHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: 12,
   },
   summaryTitle: {
     fontSize: 16,
-    fontWeight: '700',
-    color: '#4F46E5',
+    fontWeight: "700",
+    color: "#4F46E5",
     marginLeft: 8,
   },
   summaryPrompt: {
     fontSize: 14,
-    color: '#374151',
+    color: "#374151",
     marginBottom: 16,
     lineHeight: 20,
   },
   summaryInput: {
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: "#D1D5DB",
     borderRadius: 8,
     padding: 12,
     fontSize: 14,
-    color: '#1E293B',
-    backgroundColor: '#F9FAFB',
+    color: "#1E293B",
+    backgroundColor: "#F9FAFB",
     minHeight: 100,
     marginBottom: 16,
   },
   saveSummaryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#4F46E5',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#4F46E5",
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderRadius: 8,
-    shadowColor: '#4F46E5',
+    shadowColor: "#4F46E5",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 4,
     elevation: 3,
   },
   saveSummaryButtonText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
     marginLeft: 8,
   },
 
   typingContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 4,
   },
   typingDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#94A3B8',
+    backgroundColor: "#94A3B8",
   },
 
   // Inventory Access Button
   inventoryAccessButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F0FDF4',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F0FDF4",
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#059669',
+    borderColor: "#059669",
   },
   inventoryAccessText: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#059669',
+    fontWeight: "600",
+    color: "#059669",
     marginHorizontal: 8,
+  },
+
+  // Quick Access Section (commented out)
+  quickAccessSection: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 12,
+  },
+  quickAccessButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F8FAFC",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  quickAccessText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#64748B",
+    marginLeft: 6,
   },
 
   inputContainer: {
     paddingHorizontal: 20,
     paddingVertical: 16,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: "#E2E8F0",
   },
   inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    backgroundColor: '#F1F5F9',
+    flexDirection: "row",
+    alignItems: "flex-end",
+    backgroundColor: "#F1F5F9",
     borderRadius: 24,
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -897,7 +889,7 @@ const styles = StyleSheet.create({
   textInput: {
     flex: 1,
     fontSize: 16,
-    color: '#1E293B',
+    color: "#1E293B",
     maxHeight: 100,
     paddingVertical: 8,
   },
@@ -905,14 +897,14 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginLeft: 8,
   },
   sendButtonActive: {
-    backgroundColor: '#4F46E5',
+    backgroundColor: "#4F46E5",
   },
   sendButtonInactive: {
-    backgroundColor: 'transparent',
+    backgroundColor: "transparent",
   },
 });

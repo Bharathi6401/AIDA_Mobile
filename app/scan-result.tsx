@@ -1,3 +1,10 @@
+/*
+ * SCAN RESULT PAGE - CURRENTLY COMMENTED OUT
+ * This page was used to show scan results and navigation options.
+ * Now scanning goes directly to the maintenance assistant (chat) page.
+ * Keeping this file for potential future use or reference.
+ */
+
 import React from 'react';
 import {
   View,
@@ -24,6 +31,7 @@ export default function ScanResultScreen() {
       taskId: taskId as string,
     };
 
+    // Navigation options - currently not used as we go directly to chat
     switch (screen) {
       case 'guidance':
         router.push({
@@ -141,14 +149,17 @@ export default function ScanResultScreen() {
         <View style={styles.optionsSection}>
           <Text style={styles.sectionTitle}>Choose Service</Text>
           
+          {/* Main options - commented out as we now go directly to chat */}
           {mainOptions.map((option) => {
             const IconComponent = option.icon;
             return (
+              // Commenting out the touchable functionality
               <TouchableOpacity
                 key={option.id}
-                style={styles.optionCard}
-                onPress={() => handleNavigation(option.id)}
+                style={[styles.optionCard, styles.optionCardDisabled]}
+                // onPress={() => handleNavigation(option.id)}
                 activeOpacity={0.9}
+                disabled={true}
               >
                 <View style={[styles.optionIcon, { backgroundColor: option.color }]}>
                   <IconComponent size={20} color="#FFFFFF" strokeWidth={2} />
@@ -348,6 +359,10 @@ const styles = StyleSheet.create({
     elevation: 3,
     borderWidth: 1,
     borderColor: '#F1F5F9',
+  },
+  optionCardDisabled: {
+    opacity: 0.5,
+    backgroundColor: '#F8FAFC',
   },
   optionIcon: {
     width: 44,
