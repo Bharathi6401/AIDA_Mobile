@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "AIDAMaintenanceApp",
-    "slug": "AIDAMaintenanceApp",
+    "name": "AIDA",
+    "slug": "AIDA",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "aidamaintenanceapp",
+    "icon": "./assets/img/AIDA-logo.png",
+    "scheme": "aida",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/images/splash-icon.png",
+      "image": "./assets/img/AIDA-logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
@@ -18,16 +18,16 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "foregroundImage": "./assets/img/AIDA-logo.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.a_j_a_y_aj.AIDAMaintenanceApp"
+      "package": "com.skyrich.aida"
     },
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/img/AIDA-logo.png"
     },
     "plugins": [
       "expo-router"
@@ -39,9 +39,7 @@
       "router": {},
       "eas": {
         "projectId": "155c638a-f23a-4f55-acc2-cb249f477a79"
-      },
-      "EXPO_PUBLIC_API_URL": "http://192.168.0.11:8000/api/",
-      "EXPO_REFRESH_URL": "http://192.168.0.11:8000/api/users/auth/refresh_token"
+      }
     }
   }
 }
