@@ -145,7 +145,7 @@ export default function ChatScreen() {
   const sendMessageToAPI = async (message: string) => {
     try {
       const response = await axios.post(
-        "http://192.168.0.23:8001/api/v1/chat/ask",
+        "http://192.168.0.8:8000/api/v1/chat/ask",
         {
           message: message,
           session_id: sessionId,
@@ -181,30 +181,42 @@ export default function ChatScreen() {
     // Send message to API
     simulateTyping();
 
-    sendMessageToAPI(userInput)
-      .then((apiResponse) => {
-        setIsTyping(false);
-        const botResponse: Message = {
-          id: (Date.now() + 1).toString(),
-          text:
-            apiResponse.results ||
-            "I apologize, but I encountered an issue processing your request. Please try again.",
-          isUser: false,
-          timestamp: new Date(),
-        };
-        setMessages((prev) => [...prev, botResponse]);
-      })
-      .catch((error) => {
-        setIsTyping(false);
-        console.error("Chat API Error:", error);
-        const errorResponse: Message = {
-          id: (Date.now() + 1).toString(),
-          text: "I apologize, but I'm having trouble connecting to the maintenance system right now. Please check your connection and try again.",
-          isUser: false,
-          timestamp: new Date(),
-        };
-        setMessages((prev) => [...prev, errorResponse]);
-      });
+sendMessageToAPI(userInput)
+  .then((apiResponse) => {
+    setIsTyping(false);
+
+    let botMessageText = "No maintenance instructions found.";
+
+    if (apiResponse?.results && Array.isArray(apiResponse.results) && apiResponse.results.length > 0) {
+      const firstResult = apiResponse.results[0];
+      botMessageText = `**${firstResult.title}**\n\n${firstResult.description}\n\n**Steps:**\n${firstResult.steps
+        .map((step: string, index: number) => `${index + 1}. ${step}`)
+        .join("\n")}`;
+    }
+
+    const botResponse: Message = {
+      id: (Date.now() + 1).toString(),
+      text: botMessageText,
+      isUser: false,
+      timestamp: new Date(),
+    };
+
+    setMessages((prev) => [...prev, botResponse]);
+  })
+  .catch((error) => {
+    console.error("Error sending message to API:", error);
+    setIsTyping(false);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: (Date.now() + 1).toString(),
+        text: "I apologize, but I encountered an issue processing your request. Please try again.",
+        isUser: false,
+        timestamp: new Date(),
+      },
+    ]);
+  });
+
   };
 
   // Commented out static response generation
