@@ -22,7 +22,7 @@ export const refreshAccessToken = async (): Promise<string | null> => {
         }
 
         try {
-            const res = await axios.post('https://dba8b65eb0e6.ngrok-free.app/api/users/auth/refresh_token', {
+            const res = await axios.post('http://192.168.0.6:8000/api/users/auth/refresh_token', {
                 refreshToken,
             });
 

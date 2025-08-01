@@ -2,7 +2,7 @@ import axios from 'axios';
 import { refreshAccessToken } from './authUtils';
 
 const apiClient = axios.create({
-  baseURL: 'https://dba8b65eb0e6.ngrok-free.app/api/',
+  baseURL: 'http://192.168.0.6:8000/api/',
 });
 
 apiClient.interceptors.request.use(
