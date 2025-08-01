@@ -1,41 +1,39 @@
 import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
-import { useAuthStore } from '../store/useAuthStore';
+import { getTokens, applyTokens, clearTokens } from '../store/authStoreCore';
 
 export const isTokenExpired = (token: string): boolean => {
-  try {
-    const decoded: any = jwtDecode(token);
-    const currentTime = Date.now() / 1000;
-    return decoded.exp < currentTime;
-  } catch {
-    return true;
-  }
+    try {
+        const decoded: any = jwtDecode(token);
+        const currentTime = Date.now() / 1000;
+        return decoded.exp < currentTime;
+    } catch {
+        return true;
+    }
 };
 
 export const refreshAccessToken = async (): Promise<string | null> => {
-  const { token, refreshToken, setTokens, logout } = useAuthStore.getState();
+    const { token, refreshToken } = getTokens();
 
-  let accessToken = token;
+    if (token && isTokenExpired(token)) {
+        if (!refreshToken) {
+            clearTokens();
+            return null;
+        }
 
-  if (accessToken && isTokenExpired(accessToken)) {
-    if (!refreshToken) {
-      logout();
-      return null;
+        try {
+            const res = await axios.post('https://dba8b65eb0e6.ngrok-free.app/api/users/auth/refresh_token', {
+                refreshToken,
+            });
+
+            const { accessToken: newToken, refreshToken: newRefresh } = res.data;
+            applyTokens(newToken, newRefresh);
+            return newToken;
+        } catch (err) {
+            clearTokens();
+            return null;
+        }
     }
 
-    try {
-      const res = await axios.post('http://192.168.0.6:8000/api/users/auth/refresh_token', {
-        refreshToken,
-      });
-
-      const { accessToken: newToken, refreshToken: newRefresh } = res.data;
-      setTokens(newToken, newRefresh);
-      return newToken;
-    } catch (err) {
-      logout();
-      return null;
-    }
-  }
-
-  return accessToken;
+    return token;
 };

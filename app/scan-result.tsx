@@ -22,13 +22,13 @@ import { ArrowLeft, Monitor, Video, MessageCircle, Package, QrCode, Zap, Setting
 const { width } = Dimensions.get('window');
 
 export default function ScanResultScreen() {
-  const { machineId, taskId } = useLocalSearchParams();
+  const { machineId, id } = useLocalSearchParams();
   const router = useRouter();
 
   const handleNavigation = (screen: string) => {
     const params = {
       machineId: machineId as string,
-      taskId: taskId as string,
+      taskId: id as string,
     };
 
     // Navigation options - currently not used as we go directly to chat
@@ -44,7 +44,7 @@ export default function ScanResultScreen() {
           pathname: '/chat',
           params: {
             ...params,
-            scannedData: `Machine ID: ${machineId}${taskId ? `, Task ID: ${taskId}` : ''}`,
+            scannedData: `Machine ID: ${machineId}${id ? `, Task ID: ${id}` : ''}`,
           },
         });
         break;
@@ -104,7 +104,7 @@ export default function ScanResultScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="light" backgroundColor="#1E293B" />
-      
+
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
@@ -122,7 +122,7 @@ export default function ScanResultScreen() {
         </TouchableOpacity> */}
       </View>
 
-      <ScrollView 
+      <ScrollView
         style={styles.content}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -140,7 +140,7 @@ export default function ScanResultScreen() {
               </View>
               <Text style={styles.machineLabel}>Machine ID</Text>
               <Text style={styles.machineId}>{machineId || 'Unknown'}</Text>
-              {taskId && <Text style={styles.taskId}>Task: {taskId}</Text>}
+              {id && <Text style={styles.taskId}>Task: {id}</Text>}
             </View>
           </View>
         </View>
@@ -148,7 +148,7 @@ export default function ScanResultScreen() {
         {/* Main Options */}
         <View style={styles.optionsSection}>
           <Text style={styles.sectionTitle}>Choose Service</Text>
-          
+
           {/* Main options - commented out as we now go directly to chat */}
           {mainOptions.map((option) => {
             const IconComponent = option.icon;
@@ -157,9 +157,9 @@ export default function ScanResultScreen() {
               <TouchableOpacity
                 key={option.id}
                 style={[styles.optionCard, styles.optionCardDisabled]}
-                // onPress={() => handleNavigation(option.id)}
+                onPress={() => handleNavigation(option.id)}
                 activeOpacity={0.9}
-                disabled={true}
+                // disabled={true}
               >
                 <View style={[styles.optionIcon, { backgroundColor: option.color }]}>
                   <IconComponent size={20} color="#FFFFFF" strokeWidth={2} />
@@ -169,9 +169,9 @@ export default function ScanResultScreen() {
                   <Text style={styles.optionDescription}>{option.description}</Text>
                 </View>
                 <View style={styles.optionArrow}>
-                  <ArrowLeft 
-                    size={16} 
-                    color="#94A3B8" 
+                  <ArrowLeft
+                    size={16}
+                    color="#94A3B8"
                     strokeWidth={2}
                     style={{ transform: [{ rotate: '180deg' }] }}
                   />
@@ -184,15 +184,15 @@ export default function ScanResultScreen() {
         {/* Quick Actions */}
         <View style={styles.quickActionsSection}>
           <View style={styles.quickActionsGrid}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.quickActionCard}
               onPress={() => router.push('/scanner')}
             >
               <QrCode size={18} color="#4F46E5" strokeWidth={2} />
               <Text style={styles.quickActionText}>Scan Another</Text>
             </TouchableOpacity>
-            
-            <TouchableOpacity 
+
+            <TouchableOpacity
               style={styles.quickActionCard}
               onPress={() => router.push('/(tabs)/home')}
             >
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F8FAFC',
   },
-  
+
   // Header
   header: {
     flexDirection: 'row',

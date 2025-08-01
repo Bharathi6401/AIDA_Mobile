@@ -4,7 +4,7 @@
     "slug": "AIDA",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/img/AIDA-logo.png",
+    "icon": "./assets/AIDA-logo.png",
     "scheme": "aida",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -18,6 +18,7 @@
     },
     "android": {
       "adaptiveIcon": {
+        "icon": "./assets/AIDA-logo.png",
         "foregroundImage": "./assets/img/AIDA-logo.png",
         "backgroundColor": "#ffffff"
       },

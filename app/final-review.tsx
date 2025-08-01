@@ -20,6 +20,7 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ArrowLeft, CircleCheck as CheckCircle, Package, FileText, Send, Clock, Wrench, User, Calendar, Hash, MessageSquare, ShoppingCart, CircleAlert as AlertCircle } from 'lucide-react-native';
+import apiClient from '@/lib/apiClient';
 
 interface CompletedProblem {
   id: number;
@@ -66,7 +67,7 @@ export default function FinalReviewScreen() {
       const hasIncompleteWork = hasPendingTasks === 'true';
       const completed = completedSteps ? parseInt(completedSteps as string) : 2;
       const total = totalSteps ? parseInt(totalSteps as string) : 2;
-      
+
       const mockTaskReview: TaskReview = {
         machineId: machineId as string,
         taskId: taskId as string,
@@ -74,7 +75,7 @@ export default function FinalReviewScreen() {
           {
             id: 1,
             title: "Motor Overheating",
-            summary: hasIncompleteWork 
+            summary: hasIncompleteWork
               ? "Partially completed motor maintenance. Cleaned vents but connection repair is pending due to parts availability."
               : "Cleaned motor vents which were heavily clogged with dust. Found one loose connection on terminal B2 and tightened it. Motor temperature returned to normal operating range after 30 minutes of operation.",
             completedSteps: [
@@ -155,7 +156,9 @@ export default function FinalReviewScreen() {
       };
 
       // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      await apiClient.post("maintenance/fetch-item/usertaskcomplete", {
+        task_id: taskId,
+      });;
 
       Alert.alert(
         'Task Completed Successfully!',
@@ -185,10 +188,10 @@ export default function FinalReviewScreen() {
   };
 
   const formatTimestamp = (date: Date): string => {
-    return date.toLocaleTimeString('en-US', { 
-      hour: '2-digit', 
+    return date.toLocaleTimeString('en-US', {
+      hour: '2-digit',
       minute: '2-digit',
-      hour12: true 
+      hour12: true
     });
   };
 
@@ -216,11 +219,11 @@ export default function FinalReviewScreen() {
           </View>
         </View>
       </View>
-      
+
       <View style={styles.problemContent}>
         <Text style={styles.sectionLabel}>Summary:</Text>
         <Text style={styles.problemSummary}>{problem.summary}</Text>
-        
+
         <Text style={styles.sectionLabel}>Steps Completed ({problem.completedSteps.length}):</Text>
         {problem.completedSteps.map((step, index) => (
           <View key={index} style={styles.stepItem}>
@@ -283,11 +286,11 @@ export default function FinalReviewScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
-      
+
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton} 
+        <TouchableOpacity
+          style={styles.backButton}
           onPress={() => router.back()}
         >
           <ArrowLeft size={20} color="#1E293B" strokeWidth={2} />
@@ -304,7 +307,7 @@ export default function FinalReviewScreen() {
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         {/* Task Summary */}
-        <View style={styles.summarySection}>
+        {/* <View style={styles.summarySection}>
           <Text style={styles.sectionTitle}>Task Summary</Text>
           {hasPendingTasks === 'true' && (
             <View style={styles.pendingNotice}>
@@ -340,15 +343,15 @@ export default function FinalReviewScreen() {
               </View>
             )}
           </View>
-        </View>
+        </View> */}
 
         {/* Completed Problems */}
-        <View style={styles.problemsSection}>
+        {/* <View style={styles.problemsSection}>
           <Text style={styles.sectionTitle}>Completed Work ({taskReview.completedProblems.length})</Text>
           {taskReview.completedProblems.map((problem) => (
             <ProblemCard key={problem.id} problem={problem} />
           ))}
-        </View>
+        </View> */}
 
         {/* Used Inventory */}
         <View style={styles.inventorySection}>
@@ -435,7 +438,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F8FAFC',
   },
-  
+
   // Loading & Error States
   loadingContainer: {
     flex: 1,

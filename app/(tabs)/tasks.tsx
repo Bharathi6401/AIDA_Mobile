@@ -119,14 +119,14 @@ const TaskItem = ({
             <Text style={styles.detailValue}>{item.machine_name}</Text>
           </View>
 
-          {item.status === 0 && (
+          {item.status <= 1 && (
             <TouchableOpacity
               style={styles.startButton}
               onPress={handleStart}
               activeOpacity={0.8}
             >
               <Text style={styles.startButtonText}>
-                Start Task
+                {item.status === 0 ? 'Start Task' : 'Resume Task'}
               </Text>
             </TouchableOpacity>
           )}

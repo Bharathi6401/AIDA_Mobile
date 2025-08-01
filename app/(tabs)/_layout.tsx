@@ -100,15 +100,8 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
 }
 
 export default function TabLayout() {
-  const { token } = useAuthStore();
-
-  if (!token) {
-    return <Redirect href="/LoaderScreen" />;
-    // return <Redirect href="/LoginScreen" />;
-  }
-
   return (
-    <Tabs tabBar={(props) => <CustomTabBar {...props} />}>
+    <Tabs tabBar={(props: any) => <CustomTabBar {...props} />}>
       <Tabs.Screen name="home" options={{ headerShown: false }} />
       <Tabs.Screen name="tasks" options={{ headerShown: false }} />
       <Tabs.Screen name="machine_wise_task" options={{ headerShown: false }} />

@@ -65,7 +65,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import apiClient from "../lib/apiClient";
+import axios from "axios";
 
 const zustandAsyncStorage = {
   getItem: async (name: string) => {
@@ -110,18 +110,16 @@ export const useAuthStore = create<AuthState>()(
       login: async (email, password) => {
         set({ isLoading: true });
         try {
-          const loginEndpoint = "users/auth/login_user";
-          console.log("Complete API URL being called:", `${apiClient.defaults.baseURL}${loginEndpoint}`);
-          const res = await apiClient.post("users/auth/login_user", {
+          const res = await axios.post('https://dba8b65eb0e6.ngrok-free.app/api/users/auth/login_user', {
             email_or_id: email,
             password,
           });
           const { accessToken, refreshToken, userData } = res.data;
-          set({ 
-            token: accessToken, 
-            refreshToken, 
+          set({
+            token: accessToken,
+            refreshToken,
             userData,
-            isAuthenticated: true 
+            isAuthenticated: true
           });
         } catch (err) {
           throw err;
@@ -129,23 +127,23 @@ export const useAuthStore = create<AuthState>()(
           set({ isLoading: false });
         }
       },
-      logout: () => set({ 
-        token: null, 
-        refreshToken: null, 
+      logout: () => set({
+        token: null,
+        refreshToken: null,
         userData: null,
-        isAuthenticated: false 
+        isAuthenticated: false
       }),
-      setTokens: (token, refreshToken) => set({ 
-        token, 
+      setTokens: (token, refreshToken) => set({
+        token,
         refreshToken,
-        isAuthenticated: true 
+        isAuthenticated: true
       }),
       initialize: () => {
         // Initialize immetdiaely but allow loader to control timing
         const { token } = get();
-        set({ 
+        set({
           hasInitialized: true,
-          isAuthenticated: !!token 
+          isAuthenticated: !!token
         });
       },
     }),

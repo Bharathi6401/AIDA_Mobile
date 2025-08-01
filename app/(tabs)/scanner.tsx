@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { CameraView, Camera } from 'expo-camera';
 import { X, Zap } from 'lucide-react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import apiClient from '@/lib/apiClient';
 
 export default function ScannerScreen() {
+  const { taskId, machineId, taskDescription } = useLocalSearchParams();
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [scanned, setScanned] = useState(false);
   const [flashOn, setFlashOn] = useState(false);
@@ -26,14 +28,17 @@ export default function ScannerScreen() {
     getCameraPermissions();
   }, []);
 
-  const handleBarCodeScanned = ({ type, data }: { type: string; data: string }) => {
+  const handleBarCodeScanned = async ({ type, data }: { type: string; data: string }) => {
     setScanned(true);
-    
-    // Navigate directly to maintenance assistant (chat) page
+
+    const response = await apiClient.post("maintenance/fetch-item/starttask", {
+      task_id: taskId,
+    });
     router.push({
-      pathname: '/chat',
+      pathname: '/scan-result',
       params: {
-        scannedData: data
+        id: taskId,
+        machineId: machineId
       }
     });
   };
@@ -71,9 +76,9 @@ export default function ScannerScreen() {
           >
             <X size={24} color="#FFFFFF" strokeWidth={2} />
           </TouchableOpacity>
-          
+
           <Text style={styles.headerTitle}>Scan QR Code</Text>
-          
+
           <TouchableOpacity
             style={styles.flashButton}
             onPress={() => setFlashOn(!flashOn)}
