@@ -108,6 +108,11 @@ export default function GuidedMaintenance() {
     setScannedData(data);
     setShowScanner(false);
     setShowChat(true);
+
+    router.push({
+    pathname: "/chat",
+    params: { scannedData: data }
+  });
   };
 
   const simulateTyping = () => {

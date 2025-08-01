@@ -187,7 +187,7 @@ export default function ChatScreen() {
         const botResponse: Message = {
           id: (Date.now() + 1).toString(),
           text:
-            apiResponse.answer ||
+            apiResponse.results ||
             "I apologize, but I encountered an issue processing your request. Please try again.",
           isUser: false,
           timestamp: new Date(),
