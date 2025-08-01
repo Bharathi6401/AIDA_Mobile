@@ -55,6 +55,10 @@ export default function FinalReviewScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [taskReview, setTaskReview] = useState<TaskReview | null>(null);
   const [loading, setLoading] = useState(true);
+  const [issue, setIssue] = useState('');
+const [actionTaken, setActionTaken] = useState('');
+const [pendingAction, setPendingAction] = useState('');
+
 
   useEffect(() => {
     loadTaskData();
@@ -362,22 +366,40 @@ export default function FinalReviewScreen() {
         </View>
 
         {/* Final Remarks */}
-        <View style={styles.remarksSection}>
-          <Text style={styles.sectionTitle}>Final Remarks</Text>
-          <Text style={styles.remarksPrompt}>
-            Provide any additional notes, observations, or recommendations for future maintenance:
-          </Text>
-          <TextInput
-            style={styles.remarksInput}
-            value={finalRemarks}
-            onChangeText={setFinalRemarks}
-            placeholder="Enter final remarks about the maintenance work completed..."
-            placeholderTextColor="#94A3B8"
-            multiline
-            numberOfLines={4}
-            textAlignVertical="top"
-          />
-        </View>
+<View style={styles.remarksSection}>
+  <Text style={styles.sectionTitle}>Final Remarks</Text>
+
+  {/* Issue */}
+  <Text style={styles.smallLabel}>Issue</Text>
+  <TextInput
+    style={styles.smallInput}
+    value={issue}
+    onChangeText={setIssue}
+    placeholder="Enter issue"
+    placeholderTextColor="#94A3B8"
+  />
+
+  {/* Action Taken */}
+  <Text style={styles.smallLabel}>Action Taken</Text>
+  <TextInput
+    style={styles.smallInput}
+    value={actionTaken}
+    onChangeText={setActionTaken}
+    placeholder="Enter action taken"
+    placeholderTextColor="#94A3B8"
+  />
+
+  {/* Pending Action */}
+  <Text style={styles.smallLabel}>Pending Action</Text>
+  <TextInput
+    style={styles.smallInput}
+    value={pendingAction}
+    onChangeText={setPendingAction}
+    placeholder="Enter pending action"
+    placeholderTextColor="#94A3B8"
+  />
+</View>
+
 
         {/* Task Details */}
         <View style={styles.detailsSection}>
@@ -870,4 +892,22 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginLeft: 8,
   },
+  smallLabel: {
+  fontSize: 14,
+  fontWeight: "600",
+  color: "#334155",
+  marginTop: 10,
+  marginBottom: 4,
+},
+smallInput: {
+  backgroundColor: "#F8FAFC",
+  borderRadius: 8,
+  paddingHorizontal: 10,
+  paddingVertical: 8,
+  fontSize: 14,
+  borderWidth: 1,
+  borderColor: "#E2E8F0",
+  color: "#0F172A",
+},
+
 });

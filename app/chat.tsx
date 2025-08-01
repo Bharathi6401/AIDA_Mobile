@@ -25,7 +25,7 @@ import {
   ShoppingCart,
 } from "lucide-react-native";
 import axios from "axios";
-import ENV from "../env.js";
+// import ENV from "../env.js";
 
 interface FixStep {
   id: string;
