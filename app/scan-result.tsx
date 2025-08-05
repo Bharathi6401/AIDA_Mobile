@@ -22,13 +22,16 @@ import { ArrowLeft, Monitor, Video, MessageCircle, Package, QrCode, Zap, Setting
 const { width } = Dimensions.get('window');
 
 export default function ScanResultScreen() {
-  const { machineId, id } = useLocalSearchParams();
+  const { machineId, taskId, assetMasterId, taskDescription } = useLocalSearchParams();
   const router = useRouter();
+  
 
   const handleNavigation = (screen: string) => {
     const params = {
-      machineId: machineId as string,
-      taskId: id as string,
+      machineId,
+      taskId,
+      assetMasterId
+
     };
 
     // Navigation options - currently not used as we go directly to chat
@@ -44,7 +47,7 @@ export default function ScanResultScreen() {
           pathname: '/chat',
           params: {
             ...params,
-            scannedData: `Machine ID: ${machineId}${id ? `, Task ID: ${id}` : ''}`,
+            scannedData: `Machine ID: ${machineId}${taskId ? `, Task ID: ${taskId}` : ''}`,
           },
         });
         break;
@@ -140,7 +143,7 @@ export default function ScanResultScreen() {
               </View>
               <Text style={styles.machineLabel}>Machine ID</Text>
               <Text style={styles.machineId}>{machineId || 'Unknown'}</Text>
-              {id && <Text style={styles.taskId}>Task: {id}</Text>}
+              {taskId && <Text style={styles.taskId}>Task: {taskId}</Text>}
             </View>
           </View>
         </View>

@@ -61,10 +61,11 @@ const TaskItem = ({
   const handleStart = () => {
     // Navigate to scanner with task information
     router.push({
-      pathname: '/(tabs)/scanner',
+      pathname: '/scan-result',
       params: {
         taskId: item.task_id.toString(),
         machineId: item.machine_name,
+        assetMasterId: item.asset_master_id.toString(),
         taskDescription: item.description,
       }
     });
