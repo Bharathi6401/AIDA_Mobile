@@ -12,20 +12,20 @@ import {
   Alert,
 } from 'react-native';
 import { CameraView, Camera } from 'expo-camera';
-import { 
-  X, 
-  Zap, 
-  Send, 
-  Bot, 
-  User, 
-  QrCode, 
+import {
+  X,
+  Zap,
+  Send,
+  Bot,
+  User,
+  Wrench,
+  Cog,
   MessageCircle,
-  ArrowLeft 
+  ArrowLeft,
+  Scan
 } from 'lucide-react-native';
 import { useFocusEffect } from 'expo-router';
 import { useRouter } from 'expo-router';
-
-
 
 interface Message {
   id: string;
@@ -47,14 +47,11 @@ export default function GuidedMaintenance() {
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [showChat, setShowChat] = useState(false);
-  
+
   const scrollViewRef = useRef<ScrollView>(null);
   const typingAnimation = useRef(new Animated.Value(0)).current;
   const router = useRouter();
 
-  
-
-  // Reset scanned state when screen comes into focus
   useFocusEffect(
     React.useCallback(() => {
       setScanned(false);
@@ -110,9 +107,9 @@ export default function GuidedMaintenance() {
     setShowChat(true);
 
     router.push({
-    pathname: "/chat",
-    params: { scannedData: data }
-  });
+      pathname: "/machine_tasks",
+      params: { scannedData: data }
+    });
   };
 
   const simulateTyping = () => {
@@ -135,7 +132,6 @@ export default function GuidedMaintenance() {
     setMessages(prev => [...prev, userMessage]);
     setInputText('');
 
-    // Simulate bot response
     simulateTyping();
     setTimeout(() => {
       const botResponse: Message = {
@@ -176,7 +172,7 @@ export default function GuidedMaintenance() {
     } else {
       Alert.alert(
         'Camera Permission Required',
-        'Please enable camera permissions to scan QR codes.',
+        'Please enable camera permissions to scan maintenance codes.',
         [{ text: 'OK' }]
       );
     }
@@ -192,7 +188,7 @@ export default function GuidedMaintenance() {
     setMessages([]);
     setScannedData(null);
   };
- 
+
   const renderMessage = (message: Message) => (
     <View
       key={message.id}
@@ -256,8 +252,7 @@ export default function GuidedMaintenance() {
       </View>
     </View>
   );
-
-  // Scanner Screen
+  
   if (showScanner) {
     if (hasPermission === null) {
       return (
@@ -292,9 +287,9 @@ export default function GuidedMaintenance() {
             >
               <X size={24} color="#FFFFFF" strokeWidth={2} />
             </TouchableOpacity>
-            
-            <Text style={styles.scannerHeaderTitle}>Scan QR Code</Text>
-            
+
+            <Text style={styles.scannerHeaderTitle}>Scan Maintenance Code</Text>
+
             <TouchableOpacity
               style={styles.flashButton}
               onPress={() => setFlashOn(!flashOn)}
@@ -316,7 +311,7 @@ export default function GuidedMaintenance() {
           {/* Scanner Instructions */}
           <View style={styles.scannerInstructions}>
             <Text style={styles.scannerInstructionText}>
-              Position the QR code within the frame
+              Position the maintenance code within the frame
             </Text>
             <Text style={styles.scannerInstructionSubtext}>
               The scanner will automatically detect the code
@@ -343,8 +338,8 @@ export default function GuidedMaintenance() {
             <ArrowLeft size={24} color="#1E293B" strokeWidth={2} />
           </TouchableOpacity>
           <View style={styles.headerInfo}>
-            <Text style={styles.headerTitle}>AI Assistant</Text>
-            <Text style={styles.headerSubtitle}>Maintenance Support</Text>
+            <Text style={styles.headerTitle}>Maintenance Assistant</Text>
+            <Text style={styles.headerSubtitle}>AI Support</Text>
           </View>
           <View style={styles.statusIndicator} />
         </View>
@@ -396,27 +391,29 @@ export default function GuidedMaintenance() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-  <TouchableOpacity onPress={() => router.back()}>
-    <ArrowLeft size={24} color="#333" />
-  </TouchableOpacity>
-  <View style={{ marginLeft: 12 }}>
-    <Text style={styles.headerTitle}>Guided Maintenance</Text>
-    <Text style={styles.headerSubtitle}>Start by scanning the machine QR</Text>
-  </View>
-</View>
-
+        <TouchableOpacity onPress={() => router.back()}>
+          <ArrowLeft size={24} color="#333" />
+        </TouchableOpacity>
+        <View style={{ marginLeft: 12 }}>
+          <Text style={styles.headerTitle}>Guided Maintenance</Text>
+          <Text style={styles.headerSubtitle}>Start by scanning the machine code</Text>
+        </View>
+      </View>
 
       <View style={styles.content}>
         <View style={styles.scanSection}>
-          <QrCode size={120} color="#4F46E5" />
-          <Text style={styles.scanTitle}>QR Code Scanner</Text>
+          <View style={styles.iconContainer}>
+            <Wrench size={80} color="#4F46E5" strokeWidth={1.5} />
+            <Cog size={40} color="#4F46E5" strokeWidth={1.5} style={styles.gearIcon} />
+          </View>
+          <Text style={styles.scanTitle}>Scan Machine</Text>
           <Text style={styles.scanDescription}>
-            Scan maintenance QR codes to get step-by-step instructions and AI assistance
+            Scan Machine codes to get details of machine task and  its process status
           </Text>
-          
+
           <TouchableOpacity style={styles.scanButton} onPress={openScanner}>
-            <QrCode size={24} color="#fff" />
-            <Text style={styles.scanButtonText}>Start Scanning</Text>
+            <Scan size={24} color="#fff" />
+            <Text style={styles.scanButtonText}>Scan QR Code</Text>
           </TouchableOpacity>
         </View>
 
@@ -426,8 +423,8 @@ export default function GuidedMaintenance() {
             <View style={styles.resultBox}>
               <Text style={styles.resultText}>{scannedData}</Text>
             </View>
-            <TouchableOpacity 
-              style={styles.chatButton} 
+            <TouchableOpacity
+              style={styles.chatButton}
               onPress={() => setShowChat(true)}
             >
               <MessageCircle size={20} color="#fff" />
@@ -452,25 +449,23 @@ const styles = StyleSheet.create({
   camera: {
     flex: 1,
   },
-header: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  paddingTop: 50,
-  paddingHorizontal: 16,
-  paddingVertical: 14,
-  backgroundColor: '#fff',
-  borderBottomWidth: 1,
-  borderBottomColor: '#e0e0e0',
-},
-
-  title: {
-    fontSize: 28,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: 50,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  headerTitle: {
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#1e293b',
-    marginBottom: 8,
   },
-  subtitle: {
-    fontSize: 16,
+  headerSubtitle: {
+    fontSize: 14,
     color: '#64748b',
   },
   content: {
@@ -489,11 +484,19 @@ header: {
     shadowRadius: 8,
     elevation: 4,
   },
+  iconContainer: {
+    position: 'relative',
+    marginBottom: 16,
+  },
+  gearIcon: {
+    position: 'absolute',
+    right: -10,
+    bottom: -10,
+  },
   scanTitle: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: 'bold',
     color: '#1e293b',
-    marginTop: 16,
     marginBottom: 8,
   },
   scanDescription: {
@@ -690,16 +693,6 @@ header: {
   },
   headerInfo: {
     flex: 1,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#1E293B',
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 2,
   },
   statusIndicator: {
     width: 8,
