@@ -9,8 +9,10 @@ import { useAuthStore } from "@/store/useAuthStore";
 import LoaderScreen from "app/LoaderScreen";
 import apiClient from "@/lib/apiClient";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Redirect } from "expo-router";
 
 export default function SilverManufacturingApp() {
+  const { token } = useAuthStore();
   const [statsData, setStatsData] = useState({
     completed: 0,
     pending_regular_maintenance: 0,
@@ -29,7 +31,7 @@ export default function SilverManufacturingApp() {
         completed: taskRes.data?.completed ?? 0,
         pending_regular_maintenance:
           taskRes.data?.pending_regular_maintanence ?? 0,
-        total_machine_count: machineRes.data?.total_machine_count ?? 0, 
+        total_machine_count: machineRes.data?.total_machine_count ?? 0,
       });
     } catch (err) {
       console.error("Failed to fetch stats", err);
@@ -39,8 +41,14 @@ export default function SilverManufacturingApp() {
   };
 
   useEffect(() => {
-    fetchStats();
-  }, []);
+    if (token) {
+      fetchStats();
+    }
+  }, [token]);
+
+  if (token === null) {
+    return <Redirect href="/LoginScreen" />;
+  }
 
   const dynamicStats = [
     {
@@ -91,8 +99,8 @@ export default function SilverManufacturingApp() {
 
 const styles = StyleSheet.create({
   content: {
-  flex: 1,
-},
+    flex: 1,
+  },
   container: {
     flex: 1,
     backgroundColor: "#F8FAFC",
