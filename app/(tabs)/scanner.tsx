@@ -6,13 +6,12 @@ import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import apiClient from '@/lib/apiClient';
 
 export default function ScannerScreen() {
-  const { taskId, machineId, taskDescription } = useLocalSearchParams();
+  const { taskId, taskDescription } = useLocalSearchParams();
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [scanned, setScanned] = useState(false);
   const [flashOn, setFlashOn] = useState(false);
   const router = useRouter();
 
-  // Reset scanned state when screen comes into focus
   useFocusEffect(
     React.useCallback(() => {
       setScanned(false);
@@ -29,18 +28,66 @@ export default function ScannerScreen() {
   }, []);
 
   const handleBarCodeScanned = async ({ type, data }: { type: string; data: string }) => {
-    setScanned(true);
+ 
+    alert(data)
+    try {
+      let machineId: string;
+      let machineData: any = null;
 
-    const response = await apiClient.post("maintenance/fetch-item/starttask", {
-      task_id: taskId,
-    });
-    router.push({
-      pathname: '/scan-result',
-      params: {
-        id: taskId,
-        machineId: machineId
+      try {
+        machineData = JSON.parse(data);
+        machineId = machineData.id.toString();
+      } catch (e) {
+        machineId = data;
       }
-    });
+
+      const verifyResponse = await apiClient.post("maintenance/upsert-item/machine_by_task", {
+        machine_id: machineId,
+        task_id: taskId,
+      });
+
+      if (verifyResponse.data.valid) {
+        const startResponse = await apiClient.post("maintenance/fetch-item/starttask", {
+          task_id: taskId,
+          machine_id: machineId,
+        });
+
+        router.push({
+          pathname: '/machine_tasks',
+          params: {
+            taskId: taskId.toString(),
+            machineId: machineId,
+            taskDescription: taskDescription?.toString() || '',
+            status: startResponse.data.status,
+    
+            machineData: machineData ? JSON.stringify(machineData) : '',
+          }
+        });
+      } else {
+        Alert.alert(
+          "Invalid Machine",
+          "This machine is not valid for the current task.",
+          [
+            {
+              text: "OK",
+              onPress: () => setScanned(false),
+            }
+          ]
+        );
+      }
+    } catch (error) {
+      console.error("Error scanning QR code:", error);
+      Alert.alert(
+        "Error",
+        "Failed to process the QR code. Please try again.",
+        [
+          {
+            text: "OK",
+            onPress: () => setScanned(false),
+          }
+        ]
+      );
+    }
   };
 
   if (hasPermission === null) {
@@ -67,6 +114,9 @@ export default function ScannerScreen() {
         facing="back"
         onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
         flash={flashOn ? 'on' : 'off'}
+        barcodeScannerSettings={{
+          barcodeTypes: ['qr'],
+        }}
       >
         {/* Header */}
         <View style={styles.header}>

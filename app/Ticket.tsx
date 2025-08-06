@@ -14,10 +14,15 @@ import { useLocalSearchParams, router } from "expo-router";
 import apiClient from "@/lib/apiClient";
 import { ArrowLeft, Search } from "lucide-react-native";
 import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
+import type { AxiosError } from "axios";
+interface InventoryItem {
+  inventory_id: number;
+  part_name: string;
+}
 
 interface TaskSummary {
   task_id: number;
-  asset_master_id: number;
+  machine_number: string;
   machine_name: string;
   assigned_to: number;
   username: string;
@@ -25,16 +30,17 @@ interface TaskSummary {
   action_taken: string | null;
   pending_action: string | null;
   updated_at: string;
+  inventory: InventoryItem[];
 }
 
 const formatDateTime = (isoDate: string) => {
   const date = new Date(isoDate);
   const options: Intl.DateTimeFormatOptions = {
-    day: '2-digit',
-    month: '2-digit',  
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
     hour12: true,
   };
   return date
@@ -48,7 +54,7 @@ const UserActivityLog = () => {
   const [filteredTasks, setFilteredTasks] = useState<TaskSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [expandedId, setExpandedId] = useState<number | null>(null);
+  // const [expandedId, setExpandedId] = useState<number | null>(null);
   const [filterRange, setFilterRange] = useState<
     "today" | "last7" | "last30" | "all"
   >("all");
@@ -56,18 +62,27 @@ const UserActivityLog = () => {
   useEffect(() => {
     const fetchTasks = async () => {
       try {
-        const response = await apiClient.get(
-          "maintenance/fetch-item/user-task-summary"
+        const response = await apiClient.post(
+          "maintenance/fetch-item/tasksummary",
+          {
+            params: {
+              range: filterRange, 
+            },
+          }
         );
+
         const rawData = response.data;
 
         const cleanedData = rawData.map((item: TaskSummary) => ({
           ...item,
           username: item.username || "Unknown User",
+          machine_number: item.machine_number || "Unknown",
+          machine_name: item.machine_name || "Unnamed Machine",
           issue: item.issue || "No issue reported",
           action_taken: item.action_taken?.trim() || "No completed action",
           pending_action: item.pending_action?.trim() || "No pending action",
           updated_at: item.updated_at || new Date().toISOString(),
+          inventory: item.inventory || [],
         }));
 
         setTasks(cleanedData);
@@ -77,7 +92,14 @@ const UserActivityLog = () => {
           text1: "Loaded",
           text2: `${cleanedData.length} activity records fetched successfully.`,
         });
-      } catch (error) {
+      } catch (error: unknown) {
+        const err = error as AxiosError;
+        console.log(" API ERROR:");
+        console.log("Message:", err.message);
+        console.log("Status:", err.response?.status);
+        console.log("Data:", err.response?.data);
+        console.log("Config:", err.config);
+
         Toast.show({
           type: "error",
           text1: "Fetch Error",
@@ -89,7 +111,7 @@ const UserActivityLog = () => {
     };
 
     fetchTasks();
-  }, []);
+  }, [filterRange]);
 
   useEffect(() => {
     let filtered = tasks;
@@ -120,35 +142,57 @@ const UserActivityLog = () => {
     setFilteredTasks(filtered);
   }, [search, filterRange, tasks]);
 
-  const toggleExpand = (id: number) => {
-    setExpandedId(expandedId === id ? null : id);
-  };
+  // const toggleExpand = (id: number) => {
+  //   setExpandedId((prev) => (prev === id ? null : id));
+  // };
 
   const renderItem = ({ item }: { item: TaskSummary }) => {
-    const isExpanded = expandedId === item.task_id;
+    // const isExpanded = expandedId === item.task_id;
     return (
-      <TouchableOpacity
-        onPress={() => toggleExpand(item.task_id)}
-        style={styles.card}
-      >
+      // <TouchableOpacity
+      //   onPress={() => toggleExpand(item.task_id)}
+      //   style={styles.card}
+      // >/
+      <View style={styles.card}>
         <View style={styles.rowBetween}>
           <Text style={styles.username}>{item.username}</Text>
           <Text style={styles.timeText}>{formatDateTime(item.updated_at)}</Text>
         </View>
         <Text style={styles.activity}>🔧 Issue: {item.issue}</Text>
-        {isExpanded && (
-          <View style={styles.detailsWrapper}>
-            <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>Completed:</Text>
-              <Text style={styles.detailValue}>{item.action_taken}</Text>
-            </View>
-            <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>Pending:</Text>
-              <Text style={styles.detailValue}>{item.pending_action}</Text>
-            </View>
+        {/* {isExpanded && ( */}
+        <View style={styles.detailsWrapper}>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Machine No.:</Text>
+            <Text style={styles.detailValue}>{item.machine_number}</Text>
           </View>
-        )}
-      </TouchableOpacity>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Machine:</Text>
+            <Text style={styles.detailValue}>{item.machine_name}</Text>
+          </View>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Completed:</Text>
+            <Text style={styles.detailValue}>{item.action_taken}</Text>
+          </View>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Pending:</Text>
+            <Text style={styles.detailValue}>{item.pending_action}</Text>
+          </View>
+          <View style={{ marginTop: 6 }}>
+            <Text style={styles.detailLabel}>Inventory :</Text>
+            {item.inventory.length ? (
+              item.inventory.map((inv, idx) => (
+                <Text key={idx} style={styles.detailValue}>
+                  • {inv.part_name}
+                </Text>
+              ))
+            ) : (
+              <Text style={styles.detailValue}>No inventory recorded.</Text>
+            )}
+          </View>
+        </View>
+        {/* )} */}
+        {/* // </TouchableOpacity> */}
+      </View>
     );
   };
 
@@ -211,13 +255,17 @@ const UserActivityLog = () => {
 
       {loading ? (
         <ActivityIndicator size="large" style={{ marginTop: 20 }} />
-      ) : (
+      ) : filteredTasks.length > 0 ? (
         <FlatList
           data={filteredTasks}
           keyExtractor={(item) => item.task_id.toString()}
           contentContainerStyle={styles.list}
           renderItem={renderItem}
         />
+      ) : (
+        <View style={styles.noDataContainer}>
+          <Text style={styles.noDataText}>No activity available</Text>
+        </View>
       )}
 
       <Toast
@@ -366,5 +414,16 @@ const styles = StyleSheet.create({
   detailValue: {
     flex: 1,
     color: "#475569",
+  },
+  noDataContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 50,
+  },
+  noDataText: {
+    color: "#94A3B8",
+    fontSize: 16,
+    fontStyle: "italic",
   },
 });
