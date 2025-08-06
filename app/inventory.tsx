@@ -27,7 +27,9 @@ interface InventoryItem {
   id: number;
   part_id: string;
   part_name: string;
-  count_no: number;
+  quantity: number;
+  maximum_qty: number;
+  minimum_qty: number;
 }
 
 const InventoryPage = () => {
@@ -63,19 +65,46 @@ const InventoryPage = () => {
       setRefreshing(false);
     }
   };
+  const fetchInventoryfilter = async () => {
+    try {
+      const response = await apiClient.post(
+        "maintenance/fetch-item/inventory_filter",
+        { filter: selectedFilter === "others" ? "all" : selectedFilter }
+      );
+
+      setItems(response.data);
+      setFilteredItems(response.data);
+
+      Toast.show({
+        type: "success",
+        text1: "Inventory loaded successfully",
+      });
+    } catch (error) {
+      Toast.show({
+        type: "error",
+        text1: "Failed to load inventory",
+        text2: "Please check your connection or try again later.",
+      });
+      console.error("Error fetching inventory data:", error);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
 
   useEffect(() => {
     fetchInventoryData();
   }, []);
+  useEffect(() => {
+    fetchInventoryfilter();
+  }, [selectedFilter]);
 
   useEffect(() => {
     filterItems();
-  }, [searchQuery, selectedFilter, items]);
-
+  }, [searchQuery, items]);
   const filterItems = () => {
     let filtered = items;
 
-    // Search filter
     if (searchQuery) {
       filtered = filtered.filter(
         (item) =>
@@ -84,23 +113,14 @@ const InventoryPage = () => {
       );
     }
 
-    // Status filter
-    if (selectedFilter !== "all") {
-      filtered = filtered.filter((item) => {
-        const status = getItemStatus(item.count_no);
-        return status === selectedFilter;
-      });
-    }
-
     setFilteredItems(filtered);
   };
 
   const onRefresh = () => {
     setRefreshing(true);
-    fetchInventoryData();
+    fetchInventoryfilter();
   };
 
-  // Determine item status based on quantity
   const getItemStatus = (quantity: number): "critical" | "low" | "others" => {
     if (quantity <= 10) return "critical";
     if (quantity <= 30) return "low";
@@ -134,47 +154,41 @@ const InventoryPage = () => {
   };
 
   const getReorderLevel = (quantity: number) => {
-    // Simple logic for reorder level based on current quantity
     if (quantity <= 10) return Math.ceil(quantity * 2);
     if (quantity <= 30) return Math.ceil(quantity * 1.5);
     return Math.ceil(quantity * 0.3);
   };
 
   const InventoryItemCard = ({ item }: { item: InventoryItem }) => {
-    const status = getItemStatus(item.count_no);
+    const status = getItemStatus(item.quantity);
     const statusColor = getStatusColor(status);
     const StatusIcon = getStatusIcon(status);
-    const reorderLevel = getReorderLevel(item.count_no);
-    const needsReorder = item.count_no <= reorderLevel;
+    const reorderLevel = getReorderLevel(item.quantity);
+    const needsReorder = item.quantity <= reorderLevel;
 
     const handleReorder = () => {
-      // Handle reorder functionality
       console.log(`Reordering ${item.part_name} (ID: ${item.part_id})`);
-      // You can implement actual reorder logic here
     };
 
     return (
       <TouchableOpacity style={styles.itemCard} activeOpacity={0.7}>
         <View style={styles.cardContent}>
-          {/* Left side - Item info */}
           <View style={styles.itemInfo}>
             <Text style={styles.itemName}>{item.part_name}</Text>
             <Text style={styles.itemId}>ID: {item.part_id}</Text>
           </View>
 
-          {/* Status indicator */}
           <View style={styles.statusIndicator}>
             <StatusIcon size={20} color={statusColor} strokeWidth={2} />
           </View>
         </View>
 
-        {/* Quantity Information Row */}
         <View style={styles.quantityRow}>
           <View style={styles.quantityItem}>
             <Text style={styles.quantityText}>
               Available:{" "}
               <Text style={[styles.quantityValue, { color: statusColor }]}>
-                {item.count_no}
+                {item.quantity}
               </Text>
             </Text>
           </View>
@@ -186,7 +200,6 @@ const InventoryPage = () => {
           </View>
         </View>
 
-        {/* Reorder Button */}
         {needsReorder && (
           <View style={styles.reorderButtonContainer}>
             <TouchableOpacity
@@ -259,21 +272,14 @@ const InventoryPage = () => {
     );
   }
 
-  const criticalCount = items.filter(
-    (item) => getItemStatus(item.count_no) === "critical"
-  ).length;
-  const lowCount = items.filter(
-    (item) => getItemStatus(item.count_no) === "low"
-  ).length;
-  const othersCount = items.filter(
-    (item) => getItemStatus(item.count_no) === "others"
-  ).length;
+  const criticalCount =
+    selectedFilter === "critical" ? filteredItems.length : 0;
+  const lowCount = selectedFilter === "low" ? filteredItems.length : 0;
+  const othersCount = selectedFilter === "others" ? filteredItems.length : 0;
 
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
-
-      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
@@ -297,7 +303,6 @@ const InventoryPage = () => {
         }
         showsVerticalScrollIndicator={false}
       >
-        {/* Search Bar */}
         <View style={styles.searchSection}>
           <View style={styles.searchContainer}>
             <Search size={20} color="#9CA3AF" strokeWidth={2} />
@@ -310,8 +315,6 @@ const InventoryPage = () => {
             />
           </View>
         </View>
-
-        {/* Filter Buttons */}
         <View style={styles.filterSection}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={styles.filterButtons}>
@@ -330,8 +333,6 @@ const InventoryPage = () => {
             </View>
           </ScrollView>
         </View>
-
-        {/* Inventory List */}
         <View style={styles.inventorySection}>
           <Text style={styles.sectionTitle}>
             Stock Items ({filteredItems.length})
@@ -398,7 +399,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8FAFC",
   },
 
-  // Loading
   loadingContainer: {
     flex: 1,
     justifyContent: "center",
@@ -412,7 +412,6 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
 
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -450,13 +449,10 @@ const styles = StyleSheet.create({
   headerAction: {
     padding: 8,
   },
-
-  // Content
   content: {
     flex: 1,
   },
 
-  // Search Section
   searchSection: {
     paddingHorizontal: 20,
     paddingTop: 20,
@@ -527,7 +523,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-  // Inventory Section
   inventorySection: {
     paddingHorizontal: 20,
     paddingBottom: 32,
@@ -540,7 +535,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
 
-  // Item Card
   itemCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 16,
@@ -578,7 +572,6 @@ const styles = StyleSheet.create({
     padding: 4,
   },
 
-  // New Quantity Row Styles
   quantityRow: {
     flexDirection: "column",
     justifyContent: "space-between",
@@ -626,7 +619,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
 
-  // Empty State
   emptyState: {
     alignItems: "center",
     paddingVertical: 48,
