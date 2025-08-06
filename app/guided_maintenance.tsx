@@ -26,6 +26,7 @@ import {
 } from 'lucide-react-native';
 import { useFocusEffect } from 'expo-router';
 import { useRouter } from 'expo-router';
+import apiClient from '@/lib/apiClient';
 
 interface Message {
   id: string;
@@ -35,14 +36,11 @@ interface Message {
 }
 
 export default function GuidedMaintenance() {
-  // Scanner states
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [scanned, setScanned] = useState(false);
   const [flashOn, setFlashOn] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
-  const [scannedData, setScannedData] = useState<string | null>(null);
 
-  // Chat states
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -51,6 +49,8 @@ export default function GuidedMaintenance() {
   const scrollViewRef = useRef<ScrollView>(null);
   const typingAnimation = useRef(new Animated.Value(0)).current;
   const router = useRouter();
+
+  const [machineData, setMachineData] = useState<any>(null);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -89,27 +89,50 @@ export default function GuidedMaintenance() {
   }, [isTyping]);
 
   useEffect(() => {
-    if (scannedData && showChat) {
+    if (machineData && showChat) {
       const initialMessage: Message = {
         id: '1',
-        text: `Hello! I've received your scanned data: "${scannedData}". How can I help you with this maintenance information?`,
+        text: `Hello! I've received your scanned data for machine ${machineData?.name || machineData?.id}. How can I help you with this maintenance information?`,
         isUser: false,
         timestamp: new Date(),
       };
       setMessages([initialMessage]);
     }
-  }, [scannedData, showChat]);
+  }, [machineData, showChat]);
 
-  const handleBarCodeScanned = ({ type, data }: { type: string; data: string }) => {
+  const handleBarCodeScanned = async ({ type, data }: { type: string; data: string }) => {
     setScanned(true);
-    setScannedData(data);
     setShowScanner(false);
-    setShowChat(true);
 
-    router.push({
-      pathname: "/machine_tasks",
-      params: { scannedData: data }
-    });
+    try {
+      let machineId: string;
+      let parsedMachineData: any = null;
+
+      try {
+        parsedMachineData = JSON.parse(data);
+        machineId = parsedMachineData.id.toString();
+        setMachineData(parsedMachineData);
+      } catch (e) {
+        machineId = data;
+        setMachineData({ id: data });
+      }
+
+      router.push({
+        pathname: "/machine_tasks",
+        params: {
+          scannedData: data,
+          machineId: machineId,
+          machineData: parsedMachineData ? JSON.stringify(parsedMachineData) : ''
+        }
+      });
+    } catch (error) {
+      console.error("Error processing scanned data:", error);
+      Alert.alert(
+        "Error",
+        "Failed to process the scanned data. Please try again.",
+        [{ text: 'OK', onPress: () => setScanned(false) }]
+      );
+    }
   };
 
   const simulateTyping = () => {
@@ -169,6 +192,7 @@ export default function GuidedMaintenance() {
     if (hasPermission) {
       setShowScanner(true);
       setScanned(false);
+      setMachineData(null);
     } else {
       Alert.alert(
         'Camera Permission Required',
@@ -186,7 +210,6 @@ export default function GuidedMaintenance() {
   const backToMain = () => {
     setShowChat(false);
     setMessages([]);
-    setScannedData(null);
   };
 
   const renderMessage = (message: Message) => (
@@ -230,7 +253,7 @@ export default function GuidedMaintenance() {
     <View style={[styles.messageContainer, styles.botMessage]}>
       <View style={styles.messageHeader}>
         <View style={[styles.avatarContainer, styles.botAvatar]}>
-          <Bot size={16} color="#FFFFFF" strokeWidth={2} />
+          <Bot size={16} color="#bf1616ff" strokeWidth={2} />
         </View>
         <Text style={styles.senderName}>Assistant</Text>
       </View>
@@ -252,7 +275,7 @@ export default function GuidedMaintenance() {
       </View>
     </View>
   );
-  
+
   if (showScanner) {
     if (hasPermission === null) {
       return (
@@ -278,6 +301,9 @@ export default function GuidedMaintenance() {
           facing="back"
           onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
           flash={flashOn ? 'on' : 'off'}
+          barcodeScannerSettings={{
+            barcodeTypes: ['qr'],
+          }}
         >
           {/* Scanner Header */}
           <View style={styles.scannerHeader}>
@@ -322,7 +348,6 @@ export default function GuidedMaintenance() {
     );
   }
 
-  // Chat Screen
   if (showChat) {
     return (
       <KeyboardAvoidingView
@@ -387,7 +412,6 @@ export default function GuidedMaintenance() {
     );
   }
 
-  // Main Screen
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -416,22 +440,6 @@ export default function GuidedMaintenance() {
             <Text style={styles.scanButtonText}>Scan QR Code</Text>
           </TouchableOpacity>
         </View>
-
-        {scannedData && (
-          <View style={styles.resultContainer}>
-            <Text style={styles.resultTitle}>Last Scanned Code:</Text>
-            <View style={styles.resultBox}>
-              <Text style={styles.resultText}>{scannedData}</Text>
-            </View>
-            <TouchableOpacity
-              style={styles.chatButton}
-              onPress={() => setShowChat(true)}
-            >
-              <MessageCircle size={20} color="#fff" />
-              <Text style={styles.chatButtonText}>Continue Chat</Text>
-            </TouchableOpacity>
-          </View>
-        )}
       </View>
     </View>
   );
@@ -520,51 +528,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  resultContainer: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  resultTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#1e293b',
-    marginBottom: 12,
-  },
-  resultBox: {
-    backgroundColor: '#f1f5f9',
-    borderRadius: 8,
-    padding: 16,
-    borderLeftWidth: 4,
-    borderLeftColor: '#10b981',
-    marginBottom: 16,
-  },
-  resultText: {
-    fontSize: 14,
-    color: '#374151',
-    fontFamily: 'monospace',
-  },
-  chatButton: {
-    backgroundColor: '#059669',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 12,
-    gap: 8,
-  },
-  chatButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  // Scanner styles
   permissionContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -671,7 +634,6 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.7)',
     textAlign: 'center',
   },
-  // Chat styles
   chatHeader: {
     flexDirection: 'row',
     alignItems: 'center',

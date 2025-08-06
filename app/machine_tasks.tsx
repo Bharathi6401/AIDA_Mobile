@@ -201,17 +201,10 @@ const MachineTasks = () => {
           <ArrowLeft size={24} color="#1E293B" strokeWidth={2} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>
-            {`Tasks for ${machineId}`}
-          </Text>
+          <Text style={styles.headerTitle}>Machine Tasks</Text>
           <Text style={styles.headerSubtitle}>
-            {filteredTasks.length} tasks for this machine
+            {filteredTasks.length} tasks for scanned machine
           </Text>
-        </View>
-        <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.headerAction}>
-            <Search size={20} color="#64748B" />
-          </TouchableOpacity>
         </View>
       </View>
 
@@ -458,7 +451,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#F8FAFC",
   },
-  loadingText: {
+  loadingText: { 
     marginTop: 16,
     fontSize: 16,
     color: "#64748B",

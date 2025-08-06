@@ -78,6 +78,7 @@ function RootLayoutNav() {
           <Stack.Screen name="inventory-management" options={{ headerShown: false }} />
           <Stack.Screen name="final-review" options={{ headerShown: false }} />
           <Stack.Screen name="add-activity" options={{ headerShown: false }} />
+          <Stack.Screen name="machine_tasks" options={{ headerShown: false }} />
         </Stack>
       </ThemeProvider>
     </SafeAreaProvider>

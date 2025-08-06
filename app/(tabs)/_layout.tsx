@@ -88,7 +88,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
       {/* Floating Center Scanner Button */}
       <TouchableOpacity
         style={styles.centerButton}
-        onPress={() => router.push('/scanner')}
+        onPress={() => router.push('/guided_maintenance')}
         activeOpacity={0.9}
       >
         <View style={styles.centerButtonInner}>
