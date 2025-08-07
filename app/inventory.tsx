@@ -121,12 +121,21 @@ const InventoryPage = () => {
     fetchInventoryfilter();
   };
 
-  const getItemStatus = (quantity: number): "critical" | "low" | "others" => {
-    if (quantity <= 10) return "critical";
-    if (quantity <= 30) return "low";
+  // const getItemStatus = (quantity: number): "critical" | "low" | "others" => {
+  //   if (quantity <= 10) return "critical";
+  //   if (quantity <= 30) return "low";
+  //   return "others";
+  // };
+  const getItemStatus = (
+    quantity: number,
+    minimum_qty: number,
+    maximum_qty: number
+  ): "critical" | "low" | "others" => {
+    if (quantity <= minimum_qty) return "critical";
+    const lowThreshold = minimum_qty + 0.2 * (maximum_qty - minimum_qty);
+    if (quantity <= lowThreshold) return "low";
     return "others";
   };
-
   const getStatusColor = (status: string) => {
     switch (status) {
       case "critical":
@@ -160,12 +169,16 @@ const InventoryPage = () => {
   };
 
   const InventoryItemCard = ({ item }: { item: InventoryItem }) => {
-    const status = getItemStatus(item.quantity);
+    const status = getItemStatus(
+      item.quantity,
+      item.minimum_qty,
+      item.maximum_qty
+    );
+    // const status = getItemStatus(item.quantity);
     const statusColor = getStatusColor(status);
     const StatusIcon = getStatusIcon(status);
     const reorderLevel = getReorderLevel(item.quantity);
-    const needsReorder = item.quantity <= reorderLevel;
-
+    const needsReorder = item.quantity <= reorderLevel || status === "critical";
     const handleReorder = () => {
       console.log(`Reordering ${item.part_name} (ID: ${item.part_id})`);
     };
@@ -218,11 +231,11 @@ const InventoryPage = () => {
   const FilterButton = ({
     filter,
     label,
-    count,
+    // count,
   }: {
     filter: "all" | "critical" | "low" | "others";
     label: string;
-    count: number;
+    // count: number;
   }) => {
     const isActive = selectedFilter === filter;
     const color = filter === "all" ? "#4F46E5" : getStatusColor(filter);
@@ -243,7 +256,7 @@ const InventoryPage = () => {
         >
           {label}
         </Text>
-        <View
+        {/* <View
           style={[
             styles.filterCount,
             { backgroundColor: isActive ? color : "#E5E7EB" },
@@ -257,7 +270,7 @@ const InventoryPage = () => {
           >
             {count}
           </Text>
-        </View>
+        </View> */}
       </TouchableOpacity>
     );
   };
@@ -272,8 +285,11 @@ const InventoryPage = () => {
     );
   }
 
-  const criticalCount =
-    selectedFilter === "critical" ? filteredItems.length : 0;
+  const criticalCount = items.filter(
+    (item) =>
+      getItemStatus(item.quantity, item.minimum_qty, item.maximum_qty) ===
+      "critical"
+  ).length;
   const lowCount = selectedFilter === "low" ? filteredItems.length : 0;
   const othersCount = selectedFilter === "others" ? filteredItems.length : 0;
 
@@ -318,18 +334,10 @@ const InventoryPage = () => {
         <View style={styles.filterSection}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={styles.filterButtons}>
-              <FilterButton filter="all" label="All" count={items.length} />
-              <FilterButton
-                filter="critical"
-                label="Critical"
-                count={criticalCount}
-              />
-              <FilterButton filter="low" label="Low Qty" count={lowCount} />
-              <FilterButton
-                filter="others"
-                label="Others"
-                count={othersCount}
-              />
+              <FilterButton filter="all" label="All" />
+              <FilterButton filter="critical" label="Critical" />
+              <FilterButton filter="low" label="Low Qty" />
+              <FilterButton filter="others" label="Others" />
             </View>
           </ScrollView>
         </View>
@@ -637,3 +645,4 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 });
+
