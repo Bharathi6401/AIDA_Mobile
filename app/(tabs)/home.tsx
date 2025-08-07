@@ -6,7 +6,7 @@ import StatsCard from "@/components/home/StatsCard";
 import ModuleCard from "@/components/home/ModuleCard";
 import { modules } from "../../data/moduleData";
 import { useAuthStore } from "@/store/useAuthStore";
-import LoaderScreen from "app/LoaderScreen";
+// import LoaderScreen from "app/LoaderScreen";
 import apiClient from "@/lib/apiClient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect } from "expo-router";
@@ -68,7 +68,7 @@ export default function SilverManufacturingApp() {
     },
   ];
 
-  if (loading) return <LoaderScreen />;
+  // if (loading) return <LoaderScreen />;
 
   return (
     <SafeAreaView style={styles.container}>

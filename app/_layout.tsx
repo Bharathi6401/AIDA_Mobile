@@ -66,7 +66,7 @@ function RootLayoutNav() {
       <ThemeProvider>
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="LoaderScreen" options={{ headerShown: false }} />
+          {/* <Stack.Screen name="LoaderScreen" options={{ headerShown: false }} /> */}
           <Stack.Screen name="LoginScreen" options={{ headerShown: false }} />
           <Stack.Screen name="quality-control" options={{ headerShown: false }} />
           <Stack.Screen name="guided_maintenance" options={{ headerShown: false }} />
@@ -79,6 +79,8 @@ function RootLayoutNav() {
           <Stack.Screen name="final-review" options={{ headerShown: false }} />
           <Stack.Screen name="add-activity" options={{ headerShown: false }} />
           <Stack.Screen name="machine_tasks" options={{ headerShown: false }} />
+          <Stack.Screen name="image_view" options={{ headerShown: false }} />
+
         </Stack>
       </ThemeProvider>
     </SafeAreaProvider>

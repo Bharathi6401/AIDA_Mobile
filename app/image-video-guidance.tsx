@@ -126,13 +126,13 @@
 //   const [steps, setSteps] = useState(allGuidanceSteps);
 
 //   // Filter steps based on selected type
-//   const filteredSteps = selectedType === 'both' 
-//     ? steps 
+//   const filteredSteps = selectedType === 'both'
+//     ? steps
 //     : steps.filter(step => step.type === selectedType);
 
 //   const handleStepComplete = (stepIndex: number) => {
 //     const actualIndex = steps.findIndex(step => step.id === filteredSteps[stepIndex].id);
-//     setSteps(prev => prev.map((step, index) => 
+//     setSteps(prev => prev.map((step, index) =>
 //       index === actualIndex ? { ...step, completed: !step.completed } : step
 //     ));
 //   };
@@ -169,10 +169,10 @@
 //   const handleInventoryPress = (action: 'add' | 'view') => {
 //     router.push({
 //       pathname: '/inventory-management',
-//       params: { 
+//       params: {
 //         machineId: machineId as string,
 //         taskId: taskId as string,
-//         action 
+//         action
 //       }
 //     });
 //   };
@@ -198,24 +198,24 @@
 //     },
 //   ];
 
-//   const StepListItem = ({ 
-//     step, 
-//     index, 
-//     isActive, 
-//     onToggleComplete 
-//   }: { 
-//     step: GuidanceStep; 
-//     index: number; 
+//   const StepListItem = ({
+//     step,
+//     index,
+//     isActive,
+//     onToggleComplete
+//   }: {
+//     step: GuidanceStep;
+//     index: number;
 //     isActive: boolean;
 //     onToggleComplete: () => void;
 //   }) => {
 //     const StatusIcon = step.type === 'video' ? Video : ImageIcon;
-    
+
 //     return (
 //       <View
 //         style={[styles.stepListItem, isActive && styles.stepListItemActive]}
 //       >
-//         <TouchableOpacity 
+//         <TouchableOpacity
 //           style={styles.stepListLeft}
 //           onPress={() => handleStepSelect(index)}
 //           activeOpacity={0.7}
@@ -236,7 +236,7 @@
 //               </Text>
 //             )}
 //           </View>
-          
+
 //           <View style={styles.stepListContent}>
 //             <Text style={[
 //               styles.stepListTitle,
@@ -251,7 +251,7 @@
 //             ]} numberOfLines={2}>
 //               {step.description}
 //             </Text>
-            
+
 //             <View style={styles.stepListMeta}>
 //               <View style={[styles.stepTypeBadge, { backgroundColor: step.type === 'video' ? '#DC2626' : '#059669' }]}>
 //                 <StatusIcon size={10} color="#FFFFFF" strokeWidth={2} />
@@ -265,7 +265,7 @@
 //             </View>
 //           </View>
 //         </TouchableOpacity>
-        
+
 //         <View style={styles.stepListRight}>
 //           <TouchableOpacity
 //             style={[
@@ -275,10 +275,10 @@
 //             onPress={onToggleComplete}
 //             activeOpacity={0.7}
 //           >
-//             <CheckCircle 
-//               size={14} 
-//               color={step.completed ? "#10B981" : "#94A3B8"} 
-//               strokeWidth={2} 
+//             <CheckCircle
+//               size={14}
+//               color={step.completed ? "#10B981" : "#94A3B8"}
+//               strokeWidth={2}
 //             />
 //           </TouchableOpacity>
 //         </View>
@@ -289,7 +289,7 @@
 //   return (
 //     <SafeAreaView style={styles.container}>
 //       <StatusBar style="light" backgroundColor="#1E293B" />
-      
+
 //       {/* Header */}
 //       <View style={styles.header}>
 //         <TouchableOpacity
@@ -306,7 +306,7 @@
 //           {/* <TouchableOpacity style={styles.headerAction}>
 //             <Share size={18} color="#000000ff" strokeWidth={2} />
 //           </TouchableOpacity> */}
-//           <TouchableOpacity 
+//           <TouchableOpacity
 //             style={styles.inventoryButton}
 //             onPress={() => handleInventoryPress('add')}
 //           >
@@ -319,7 +319,7 @@
 //             )}
 //           </TouchableOpacity>
 //           {inventoryCount > 0 && (
-//             <TouchableOpacity 
+//             <TouchableOpacity
 //               style={styles.viewInventoryButton}
 //               onPress={() => handleInventoryPress('view')}
 //             >
@@ -341,10 +341,10 @@
 //                 style={[styles.typeOption, isSelected && styles.typeOptionSelected]}
 //                 onPress={() => handleTypeChange(option.id as 'image' | 'video' | 'both')}
 //               >
-//                 <IconComponent 
-//                   size={14} 
-//                   color={isSelected ? '#FFFFFF' : '#64748B'} 
-//                   strokeWidth={2} 
+//                 <IconComponent
+//                   size={14}
+//                   color={isSelected ? '#FFFFFF' : '#64748B'}
+//                   strokeWidth={2}
 //                 />
 //                 <Text style={[styles.typeOptionText, isSelected && styles.typeOptionTextSelected]}>
 //                   {option.title}
@@ -387,7 +387,7 @@
 //                   style={styles.mediaImage}
 //                   resizeMode="cover"
 //                 />
-                
+
 //                 {currentStepData.type === 'video' && (
 //                   <View style={styles.videoOverlay}>
 //                     <TouchableOpacity
@@ -400,7 +400,7 @@
 //                         <Play size={20} color="#FFFFFF" strokeWidth={2} />
 //                       )}
 //                     </TouchableOpacity>
-                    
+
 //                     {currentStepData.duration && (
 //                       <View style={styles.durationBadge}>
 //                         <Clock size={10} color="#FFFFFF" strokeWidth={2} />
@@ -433,7 +433,7 @@
 //                     </View>
 //                   )}
 //                 </View>
-                
+
 //                 <Text style={styles.stepTitle}>{currentStepData.title}</Text>
 //                 <Text style={styles.stepDescription}>{currentStepData.description}</Text>
 //               </View>
@@ -454,15 +454,15 @@
 
 //               <TouchableOpacity
 //                 style={[
-//                   styles.markCompleteButton, 
+//                   styles.markCompleteButton,
 //                   currentStepData.completed && styles.markCompleteButtonCompleted
 //                 ]}
 //                 onPress={() => handleStepComplete(currentStep)}
 //               >
-//                 <CheckCircle 
-//                   size={16} 
-//                   color={currentStepData.completed ? "#10B981" : "#FFFFFF"} 
-//                   strokeWidth={2} 
+//                 <CheckCircle
+//                   size={16}
+//                   color={currentStepData.completed ? "#10B981" : "#FFFFFF"}
+//                   strokeWidth={2}
 //                 />
 //                 <Text style={[styles.markCompleteButtonText, currentStepData.completed && styles.markCompleteButtonTextCompleted]}>
 //                   {currentStepData.completed ? 'Mark Incomplete' : 'Mark Complete'}
@@ -545,16 +545,16 @@
 //             </View>
 //             {/* Inventory Quick Actions */}
 //             <View style={styles.inventoryActions}>
-//               <TouchableOpacity 
+//               <TouchableOpacity
 //                 style={styles.inventoryActionButton}
 //                 onPress={() => handleInventoryPress('add')}
 //               >
 //                 <Plus size={14} color="#4F46E5" strokeWidth={2} />
 //                 <Text style={styles.inventoryActionText}>Add Parts</Text>
 //               </TouchableOpacity>
-              
+
 //               {inventoryCount > 0 && (
-//                 <TouchableOpacity 
+//                 <TouchableOpacity
 //                   style={styles.inventoryActionButton}
 //                   onPress={() => handleInventoryPress('view')}
 //                 >
@@ -602,7 +602,7 @@
 //     flex: 1,
 //     backgroundColor: '#F8FAFC',
 //   },
-  
+
 //   // Header
 //   header: {
 //     flexDirection: 'row',
@@ -1233,489 +1233,292 @@
 // });
 
 
-
-
-// ImageVideoGuidanceScreen.tsx
 // import React, { useEffect, useState } from "react";
-// import { View, Text, StyleSheet, SafeAreaView, ScrollView, ActivityIndicator, Image, TouchableOpacity } from "react-native";
+// import {
+//   View,
+//   Text,
+//   Image,
+//   TouchableOpacity,
+//   ScrollView,
+//   StyleSheet,
+//   Dimensions,
+//   ActivityIndicator,
+// } from "react-native";
 // import { useLocalSearchParams } from "expo-router";
-// import { StatusBar } from "expo-status-bar";
+// import { Video } from "expo-av";
+// import { Play, Pause } from "lucide-react-native";
 // import apiClient from "@/lib/apiClient";
 
-// interface MachineFile {
+// const { width } = Dimensions.get("window");
+
+// type MediaFile = {
+//   image_file_path: string;
+//   image_file_name: string;
+//   image_file_type: string;
+// };
+
+// type Machine = {
 //   id: number;
-//   image_name: string;
 //   description: string;
 //   key: string;
-// }
+//   files: MediaFile[];
+// }[];
 
-// interface MachineData {
-//   machine_id: number;
-//   machine_name: string;
-//   files: MachineFile[];
-// }
-
-// export default function ImageVideoGuidanceScreen() {
-//   const { assetMasterId } = useLocalSearchParams(); // real machine_id
-//   const [machineFiles, setMachineFiles] = useState<MachineFile[]>([]);
+// const MachineFilesScreen = () => {
+//   const params = useLocalSearchParams();
+//   const id = Array.isArray(params.id) ? params.id[0] : params.id;
+//   // alert(JSON.stringify(params.assetMasterId))
+//   const [machine, setMachine] = useState<Machine>([]);
+//   const [playingVideoIndex, setPlayingVideoIndex] = useState<number | null>(
+//     null
+//   );
 //   const [loading, setLoading] = useState(true);
 
 //   useEffect(() => {
-//     if (!assetMasterId) return;
-
 //     const fetchData = async () => {
 //       try {
-//         const res = await apiClient.get("/maintenance/fetch-item/getfiles");
-        
-//         // Filter for the specific machine
-//         const machineData: MachineData | undefined = res.data.find(
-//           (m: MachineData) => m.machine_id === Number(assetMasterId)
+//         const resFiles = await apiClient.post(
+//           "/maintenance/fetch-item/getfiles",
+//           {
+//             id: params.assetMasterId,
+//           }
 //         );
 
-//         if (machineData) {
-//           setMachineFiles(machineData.files);
-//         } else {
-//           setMachineFiles([]);
+//         if (resFiles.data && resFiles.data.length > 0) {
+//           setMachine(resFiles.data);
 //         }
 //       } catch (error) {
-//         console.error("Error fetching machine files:", error);
+//         console.error("Error fetching files:", error);
 //       } finally {
 //         setLoading(false);
 //       }
 //     };
 
 //     fetchData();
-//   }, [assetMasterId]);
+//   }, [id]);
 
-//   if (loading) {
+//   const renderMedia = (file: MediaFile, index: number) => {
+//     const isVideo = file.image_file_type?.toLowerCase()?.includes("video");
+
 //     return (
-//       <SafeAreaView style={styles.center}>
-//         <ActivityIndicator size="large" color="#4F46E5" />
-//         <Text>Loading machine files...</Text>
-//       </SafeAreaView>
+//       <View key={index} style={styles.card}>
+//         <Text style={styles.fileName}>{file.image_file_name}</Text>
+
+//         {isVideo ? (
+//           <View>
+//             <Video
+//               source={{ uri: file.image_file_path }}
+//               style={styles.media}
+//               useNativeControls
+//               shouldPlay={playingVideoIndex === index}
+//               isLooping
+//             />
+//             <TouchableOpacity
+//               style={styles.playPauseBtn}
+//               onPress={() =>
+//                 setPlayingVideoIndex((prev) => (prev === index ? null : index))
+//               }
+//             >
+//               {playingVideoIndex === index ? (
+//                 <Pause size={24} />
+//               ) : (
+//                 <Play size={24} />
+//               )}
+//             </TouchableOpacity>
+//           </View>
+//         ) : (
+//           <Image
+//             source={{ uri: file.image_file_path }}
+//             style={styles.media}
+//             resizeMode="contain"
+//           />
+//         )}
+//       </View>
 //     );
-//   }
+//   };
 
 //   return (
-//     <SafeAreaView style={styles.container}>
-//       <StatusBar style="light" backgroundColor="#1E293B" />
-//       <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
-//         <Text style={styles.sectionTitle}>Machine Files & Keys</Text>
-//         {machineFiles.length > 0 ? (
-//           machineFiles.map((file) => (
-//             <View key={file.id} style={styles.fileCard}>
-//               <Text style={styles.keyText}>🔑 {file.key}</Text>
-//               <Text style={styles.descText}>{file.description}</Text>
-
-//               {/* Example: show PDF/Image */}
-//               {file.image_name.endsWith(".pdf") ? (
-//                 <TouchableOpacity>
-//                   <Text style={{ color: "blue" }}>📄 View PDF</Text>
-//                 </TouchableOpacity>
-//               ) : (
-//                 <Image
-//                   source={{ uri: `http://127.0.0.1:8000/media/${file.image_name}` }}
-//                   style={styles.image}
-//                   resizeMode="contain"
-//                 />
-//               )}
-//             </View>
-//           ))
-//         ) : (
-//           <Text style={{ color: "#9CA3AF", fontSize: 14 }}>
-//             No files found for this machine.
-//           </Text>
-//         )}
-//       </ScrollView>
-//     </SafeAreaView>
+//     <ScrollView contentContainerStyle={styles.container}>
+//       {loading ? (
+//         <ActivityIndicator size="large" color="#007bff" />
+//       ) : (
+//         machine?.map((item: any, index: number) => (
+//           <TouchableOpacity
+//             key={index}
+//             style={styles.machineInfo}
+//             onPress={() => {
+//               console.log("Pressed:", item.files);
+//             }}
+//           >
+//             <Text style={styles.machineKey}>Key: {item.key}</Text>
+//             <Text style={styles.machineDescription}>
+//               Description: {item.description}
+//             </Text>
+//           </TouchableOpacity>
+//         ))
+//       )}
+//     </ScrollView>
 //   );
-// }
+// };
+
+// export default MachineFilesScreen;
 
 // const styles = StyleSheet.create({
-//   container: { flex: 1, backgroundColor: "#F9FAFB" },
-//   center: { flex: 1, justifyContent: "center", alignItems: "center" },
-//   sectionTitle: { fontSize: 18, fontWeight: "700", margin: 10 },
-//   fileCard: { backgroundColor: "#fff", margin: 10, padding: 14, borderRadius: 8, elevation: 2 },
-//   keyText: { fontSize: 15, fontWeight: "600", color: "#111827" },
-//   descText: { fontSize: 13, color: "#6B7280", marginBottom: 10 },
-//   image: { width: "100%", height: 200, borderRadius: 8, marginTop: 5 },
+//   container: {
+//     padding: 12,
+//     alignItems: "center",
+//     backgroundColor: "#f1f1f1",
+//   },
+//   machineInfo: {
+//     width: width - 24,
+//     marginBottom: 20,
+//     backgroundColor: "#ffffff",
+//     borderRadius: 12,
+//     padding: 15,
+//     shadowColor: "#000",
+//     shadowOpacity: 0.15,
+//     shadowRadius: 10,
+//     elevation: 5,
+//   },
+//   machineKey: {
+//     fontSize: 18,
+//     fontWeight: "600",
+//     color: "#333",
+//   },
+//   machineDescription: {
+//     fontSize: 16,
+//     color: "#666",
+//     marginTop: 8,
+//   },
+//   card: {
+//     width: width - 24,
+//     marginBottom: 20,
+//     backgroundColor: "#ffffff",
+//     borderRadius: 12,
+//     padding: 15,
+//     shadowColor: "#000",
+//     shadowOpacity: 0.15,
+//     shadowRadius: 10,
+//     elevation: 5,
+//   },
+//   media: {
+//     width: "100%",
+//     height: 220,
+//     borderRadius: 10,
+//     backgroundColor: "#e1e1e1",
+//   },
+//   fileName: {
+//     fontSize: 16,
+//     fontWeight: "600",
+//     color: "#333",
+//     marginBottom: 10,
+//   },
+//   playPauseBtn: {
+//     position: "absolute",
+//     bottom: 10,
+//     left: "50%",
+//     transform: [{ translateX: -15 }],
+//     backgroundColor: "#000",
+//     padding: 8,
+//     borderRadius: 25,
+//     opacity: 0.7,
+//   },
+//   noDataText: {
+//     fontSize: 18,
+//     color: "#888",
+//     textAlign: "center",
+//     marginTop: 30,
+//   },
 // });
 
+// app/machine-list.tsx or wherever your list screen is
+
+// app/machine-files.tsx
 
 import React, { useEffect, useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
   ScrollView,
   ActivityIndicator,
-  Image,
+  Text,
   TouchableOpacity,
+  View,
+  StyleSheet,
 } from "react-native";
-import { useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { Video } from "expo-av";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import apiClient from "@/lib/apiClient";
-import { ArrowLeft, SkipBack, SkipForward, CheckCircle } from "lucide-react-native";
 
-interface FileItem {
-  id: number;
-  image_name: string;
-}
-
-interface KeyItem {
-  key: string;
-  description: string;
-  files: FileItem[];
-}
-
-interface MachineResponse {
-  machine_id: number;
-  machine_name: string;
-  keys: KeyItem[];
-}
-
-export default function VisualGuidanceScreen() {
-  const { assetMasterId } = useLocalSearchParams();
-  const [keys, setKeys] = useState<KeyItem[]>([]);
+export default function MachineFilesScreen() {
+  const [machineData, setMachineData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentStep, setCurrentStep] = useState(0);
-  const [completedSteps, setCompletedSteps] = useState<number[]>([]);
+  const router = useRouter();
+  const params = useLocalSearchParams(); // contains assetMasterId
 
   useEffect(() => {
-    if (!assetMasterId) return;
-
-    const fetchData = async () => {
+    const fetchMachineFiles = async () => {
       try {
-        const res = await apiClient.get("/maintenance/fetch-item/getfiles");
+        const res = await apiClient.post("/maintenance/fetch-item/getfiles", {
+          id: params.assetMasterId,
+        });
 
-        // Find machine by ID
-        const machine: MachineResponse | undefined = res.data.find(
-          (m: MachineResponse) => m.machine_id === Number(assetMasterId)
-        );
-
-        if (machine) {
-          setKeys(machine.keys);
-        } else {
-          setKeys([]);
+        if (Array.isArray(res.data)) {
+          setMachineData(res.data);
         }
       } catch (error) {
-        console.error("Error fetching machine files:", error);
+        console.error("Failed to fetch machines:", error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchData();
-  }, [assetMasterId]);
-
-  const handleStepComplete = () => {
-    if (completedSteps.includes(currentStep)) {
-
-      setCompletedSteps((prev) => prev.filter((s) => s !== currentStep));
-    } else {
- 
-      setCompletedSteps((prev) => [...prev, currentStep]);
-    }
-  };
-
-  const handlePreviousStep = () => {
-    if (currentStep > 0) setCurrentStep((prev) => prev - 1);
-  };
-
-  const handleNextStep = () => {
-    if (currentStep < keys.length - 1) setCurrentStep((prev) => prev + 1);
-  };
-
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.center}>
-        <ActivityIndicator size="large" color="#4F46E5" />
-        <Text>Loading guidance steps...</Text>
-      </SafeAreaView>
-    );
-  }
-
-  if (keys.length === 0) {
-    return (
-      <SafeAreaView style={styles.center}>
-        <Text>No guidance steps found for this machine.</Text>
-      </SafeAreaView>
-    );
-  }
-
-  const step = keys[currentStep];
-  const progressPercentage = (completedSteps.length / keys.length) * 100;
+    fetchMachineFiles();
+  }, [params.assetMasterId]);
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="light" backgroundColor="#1E293B" />
-
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton}>
-          <ArrowLeft size={20} color="#000" />
-        </TouchableOpacity>
-        <View>
-          <Text style={styles.headerTitle}>Visual Guidance</Text>
-          <Text style={styles.headerSubtitle}>
-            Step {currentStep + 1} of {keys.length}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.progressContainer}>
-        <View style={styles.progressBar}>
-          <View style={[styles.progressFill, { width: `${progressPercentage}%` }]} />
-        </View>
-        <Text style={styles.progressText}>
-          {Math.round(progressPercentage)}% Complete
-        </Text>
-      </View>
-
-      <ScrollView>
-
-        <View style={styles.stepCard}>
-          <Text style={styles.stepTitle}>🔑 {step.key}</Text>
-          <Text style={styles.stepDescription}>{step.description}</Text>
-
-    
-          {step.files.map((file, idx) => {
-            const fileUrl = `http://127.0.0.24:8000/media/${file.image_name}`;
-
-            if (file.image_name.endsWith(".mp4")) {
-              return (
-                <Video
-                  key={idx}
-                  source={{ uri: fileUrl }}
-                  rate={1.0}
-                  volume={1.0}
-                  isMuted={false}
-                  // resizeMode="contain"
-                  useNativeControls
-                  style={styles.video}
-                />
-              );
-            } else if (file.image_name.endsWith(".pdf")) {
-              return (
-                <TouchableOpacity key={idx} style={styles.pdfButton}>
-                  <Text style={styles.pdfText}>📄 View PDF</Text>
-                </TouchableOpacity>
-              );
-            } else {
-              return (
-                <Image
-                  key={idx}
-                  source={{ uri: fileUrl }}
-                  style={styles.image}
-                  resizeMode="contain"
-                />
-              );
-            }
-          })}
-        </View>
-      </ScrollView>
-
-      <View style={styles.controls}>
-        <TouchableOpacity
-          style={[styles.controlButton, currentStep === 0 && styles.disabled]}
-          onPress={handlePreviousStep}
-          disabled={currentStep === 0}
-        >
-          <SkipBack size={16} color={currentStep === 0 ? "#ccc" : "#4F46E5"} />
-          <Text>Previous</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.markCompleteButton,
-            completedSteps.includes(currentStep) && styles.markCompleteButtonDone,
-          ]}
-          onPress={handleStepComplete}
-        >
-          <CheckCircle
-            size={16}
-            color={completedSteps.includes(currentStep) ? "#fff" : "#4F46E5"}
-          />
-          <Text
-            style={{
-              color: completedSteps.includes(currentStep) ? "#fff" : "#4F46E5",
-              marginLeft: 5,
+    <ScrollView contentContainerStyle={styles.container}>
+      {loading ? (
+        <ActivityIndicator size="large" color="#007bff" />
+      ) : (
+        machineData?.map((item: any, index: number) => (
+          <TouchableOpacity
+            key={index}
+            style={styles.machineInfo}
+            onPress={async () => {
+              router.push({
+                pathname: "/image_view",
+                params: {
+                  files: JSON.stringify(item.files),
+                },
+              });
+              
             }}
           >
-            {completedSteps.includes(currentStep) ? "Completed" : "Mark Complete"}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.controlButton, currentStep === keys.length - 1 && styles.disabled]}
-          onPress={handleNextStep}
-          disabled={currentStep === keys.length - 1}
-        >
-          <Text>Next</Text>
-          <SkipForward
-            size={16}
-            color={currentStep === keys.length - 1 ? "#ccc" : "#4F46E5"}
-          />
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+            <Text style={styles.machineKey}>Key: {item.key}</Text>
+            <Text style={styles.machineDescription}>
+              Description: {item.description}
+            </Text>
+          </TouchableOpacity>
+        ))
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    backgroundColor: "#F3F4F6" // Soft gray background
+  container: {
+    padding: 16,
   },
-  center: { 
-    flex: 1, 
-    justifyContent: "center", 
-    alignItems: "center",
-    padding: 20 
+  machineInfo: {
+    backgroundColor: "#f1f1f1",
+    padding: 16,
+    borderRadius: 10,
+    marginBottom: 12,
   },
-  
-  // Header
-  header: { 
-    flexDirection: "row", 
-    alignItems: "center", 
-    padding: 15, 
-    backgroundColor: "#FFFFFF", 
-    elevation: 3, // Android shadow
-    shadowColor: "#000", // iOS shadow
-    shadowOpacity: 0.05, 
-    shadowRadius: 3, 
-    borderBottomWidth: 1, 
-    borderBottomColor: "#E5E7EB"
+  machineKey: {
+    fontWeight: "bold",
+    fontSize: 16,
   },
-  backButton: { 
-    marginRight: 15, 
-    padding: 6, 
-    borderRadius: 50, 
-    backgroundColor: "#F3F4F6" 
+  machineDescription: {
+    color: "#333",
+    marginTop: 6,
   },
-  headerTitle: { 
-    fontSize: 18, 
-    fontWeight: "bold", 
-    color: "#111827" 
-  },
-  headerSubtitle: { 
-    fontSize: 13, 
-    color: "#6B7280", 
-    marginTop: 2 
-  },
-
-  // Progress
-  progressContainer: { 
-    paddingHorizontal: 15, 
-    paddingTop: 12, 
-    paddingBottom: 4 
-  },
-  progressBar: { 
-    height: 8, 
-    backgroundColor: "#E5E7EB", 
-    borderRadius: 5, 
-    overflow: "hidden" 
-  },
-  progressFill: { 
-    height: "100%", 
-    backgroundColor: "#4F46E5", 
-    borderRadius: 5 
-  },
-  progressText: { 
-    marginTop: 6, 
-    fontSize: 12, 
-    color: "#6B7280", 
-    fontWeight: "500" 
-  },
-
-  // Step Card
-  stepCard: { 
-    padding: 15, 
-    backgroundColor: "#FFFFFF", 
-    borderRadius: 10, 
-    margin: 12, 
-    elevation: 2, // Android shadow
-    shadowColor: "#000", 
-    shadowOpacity: 0.04, 
-    shadowRadius: 4 
-  },
-  stepTitle: { 
-    fontSize: 17, 
-    fontWeight: "600", 
-    color: "#111827", 
-    marginBottom: 5 
-  },
-  stepDescription: { 
-    fontSize: 14, 
-    color: "#4B5563", 
-    lineHeight: 20, 
-    marginBottom: 10 
-  },
-  
-  // Media
-  image: { 
-    width: "100%", 
-    height: 220, 
-    borderRadius: 8, 
-    marginTop: 8, 
-    backgroundColor: "#F3F4F6" 
-  },
-  video: { 
-    width: "100%", 
-    height: 220, 
-    borderRadius: 8, 
-    marginTop: 8, 
-    backgroundColor: "#000" 
-  },
-  pdfButton: { 
-    padding: 12, 
-    backgroundColor: "#E0E7FF", 
-    borderRadius: 6, 
-    marginTop: 8, 
-    flexDirection: "row", 
-    alignItems: "center" 
-  },
-  pdfText: { 
-    color: "#1E40AF", 
-    fontWeight: "500" 
-  },
-
-  // Controls
-  controls: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    padding: 15,
-    borderTopWidth: 1,
-    borderColor: "#E5E7EB",
-    backgroundColor: "#FFFFFF"
-  },
-  controlButton: { 
-    flexDirection: "row", 
-    alignItems: "center", 
-    paddingVertical: 8, 
-    paddingHorizontal: 12, 
-    backgroundColor: "#F3F4F6", 
-    borderRadius: 6 
-  },
-  disabled: { 
-    opacity: 0.4 
-  },
-
-  // Mark Complete Button
-  markCompleteButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 8, 
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: "#4F46E5",
-    borderRadius: 6,
-    backgroundColor: "#FFFFFF"
-  },
-  markCompleteButtonDone: { 
-    backgroundColor: "#4F46E5", 
-    borderColor: "#4F46E5" 
-  }
 });
