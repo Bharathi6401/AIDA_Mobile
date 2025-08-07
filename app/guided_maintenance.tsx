@@ -102,35 +102,59 @@ export default function GuidedMaintenance() {
 
   const handleBarCodeScanned = async ({ type, data }: { type: string; data: string }) => {
     setScanned(true);
-    setShowScanner(false);
 
     try {
-      let machineId: string;
-      let parsedMachineData: any = null;
-
-      try {
-        parsedMachineData = JSON.parse(data);
-        machineId = parsedMachineData.id.toString();
-        setMachineData(parsedMachineData);
-      } catch (e) {
-        machineId = data;
-        setMachineData({ id: data });
+      if (!data || typeof data !== 'string' || !data.trim()) {
+        throw new Error("Empty or invalid QR code data");
       }
+
+      let parsedData;
+      let machineId;
+      try {
+        parsedData = JSON.parse(data);
+        if (typeof parsedData !== 'object' || parsedData === null) {
+          throw new Error("Invalid JSON structure");
+        }
+        if (!parsedData.id && !parsedData.machineId) {
+          throw new Error("No machine ID found in scanned data");
+        }
+
+        machineId = parsedData.id || parsedData.machineId;
+      } catch (parseError) {
+        if (data.trim().length < 3) {
+          throw new Error("Machine ID too short");
+        }
+        machineId = data.trim();
+        parsedData = { id: machineId };
+      }
+
+      if (!/^[a-zA-Z0-9\-_]+$/.test(machineId)) {
+        throw new Error("Invalid machine ID format");
+      }
+      setMachineData(parsedData);
+      setShowScanner(false);
 
       router.push({
         pathname: "/machine_tasks",
         params: {
           scannedData: data,
           machineId: machineId,
-          machineData: parsedMachineData ? JSON.stringify(parsedMachineData) : ''
+          machineData: JSON.stringify(parsedData)
         }
       });
+
     } catch (error) {
-      console.error("Error processing scanned data:", error);
       Alert.alert(
-        "Error",
-        "Failed to process the scanned data. Please try again.",
-        [{ text: 'OK', onPress: () => setScanned(false) }]
+        "Invalid QR Code",
+        "The scanned QR code is not valid, Please scan valid QR",
+        [
+          {
+            text: 'OK',
+            onPress: () => {
+              setScanned(false);
+            }
+          }
+        ]
       );
     }
   };
@@ -205,6 +229,7 @@ export default function GuidedMaintenance() {
   const closeScanner = () => {
     setShowScanner(false);
     setScanned(false);
+    setMachineData(null);
   };
 
   const backToMain = () => {
@@ -343,6 +368,13 @@ export default function GuidedMaintenance() {
               The scanner will automatically detect the code
             </Text>
           </View>
+
+          {/* Add this error overlay */}
+          {scanned && (
+            <View style={styles.errorOverlay}>
+              <Text style={styles.errorText}>Invalid QR code. Please try again.</Text>
+            </View>
+          )}
         </CameraView>
       </View>
     );
@@ -775,5 +807,22 @@ const styles = StyleSheet.create({
   },
   sendButtonInactive: {
     backgroundColor: 'transparent',
+  },
+  errorOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+  },
+  errorText: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: '600',
+    textAlign: 'center',
+    paddingHorizontal: 20,
   },
 });
