@@ -31,7 +31,9 @@
       "favicon": "./assets/img/AIDA-logo.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      "expo-video",
+      "react-native-video"
     ],
     "experiments": {
       "typedRoutes": true

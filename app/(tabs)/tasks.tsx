@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   StatusBar,
   ActivityIndicator,
+  RefreshControl, 
 } from "react-native";
 import React, { useEffect, useState } from "react";
 import apiClient from "@/lib/apiClient";
@@ -148,6 +149,7 @@ const Tasks = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<
     "all" | "pending" | "inprogress" | "completed"
   >("all");
@@ -173,6 +175,7 @@ const Tasks = () => {
       });
     } finally {
       setLoading(false);
+      setRefreshing(false); 
     }
   };
 
@@ -189,95 +192,98 @@ const Tasks = () => {
   });
 
   return (
-    <View style={styles.container}>
-      <StatusBar backgroundColor="#fff" barStyle="dark-content" />
+  <View style={styles.container}>
+    <StatusBar backgroundColor="#fff" barStyle="dark-content" />
 
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <ArrowLeft size={24} color="#1E293B" strokeWidth={2} />
+    {/* Header */}
+    <View style={styles.header}>
+      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <ArrowLeft size={24} color="#1E293B" strokeWidth={2} />
+      </TouchableOpacity>
+      <View style={styles.headerCenter}>
+        <Text style={styles.headerTitle}>My Tasks</Text>
+        <Text style={styles.headerSubtitle}>
+          {filteredTasks.length} tasks assigned to you
+        </Text>
+      </View>
+      <View style={styles.headerActions}>
+        <TouchableOpacity style={styles.headerAction}>
+          <Search size={20} color="#64748B" />
         </TouchableOpacity>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>My Tasks</Text>
-          <Text style={styles.headerSubtitle}>
-            {filteredTasks.length} tasks assigned to you
-          </Text>
-        </View>
-        <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.headerAction}>
-            <Search size={20} color="#64748B" />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.headerAction}>
-            <Filter size={20} color="#64748B" />
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity style={styles.headerAction}>
+          <Filter size={20} color="#64748B" />
+        </TouchableOpacity>
       </View>
-
-      {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#1E90FF" />
-          <Text style={styles.loadingText}>Loading your tasks...</Text>
-        </View>
-      ) : error ? (
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={fetchTasks}>
-            <Text style={styles.retryButtonText}>Retry</Text>
-          </TouchableOpacity>
-        </View>
-      ) : filteredTasks.length > 0 ? (
-        <FlatList
-          data={filteredTasks}
-          renderItem={({ item }) => (
-            <TaskItem item={item} />
-          )}
-          keyExtractor={(item) => item.task_id.toString()}
-          contentContainerStyle={styles.listContainer}
-        />
-      ) : (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>No tasks assigned to you</Text>
-        </View>
-      )}
-
-      <View style={styles.filters}>
-        {["all", "pending", "inprogress", "completed"].map((type) => (
-          <TouchableOpacity
-            key={type}
-            style={[
-              styles.filterButton,
-              filter === type && styles.activeFilter,
-            ]}
-            onPress={() => setFilter(type as typeof filter)}
-          >
-            <Text>{type.charAt(0).toUpperCase() + type.slice(1)}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-      <Toast
-        config={{
-          success: (props) => (
-            <BaseToast
-              {...props}
-              style={{ borderLeftColor: "#10B981" }}
-              text1Style={{ fontWeight: "bold" }}
-              text2Style={{ fontSize: 13 }}
-            />
-          ),
-          error: (props) => (
-            <ErrorToast
-              {...props}
-              style={{ borderLeftColor: "#EF4444" }}
-              text1Style={{ fontWeight: "bold" }}
-              text2Style={{ fontSize: 13 }}
-            />
-          ),
-        }}
-      />
     </View>
-  );
+
+    {/* Task List */}
+    <FlatList
+      data={filteredTasks}
+      renderItem={({ item }) => <TaskItem item={item} />}
+      keyExtractor={(item) => item.task_id.toString()}
+      contentContainerStyle={[
+        styles.listContainer,
+        filteredTasks.length === 0 && { flex: 1 },
+      ]}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={() => {
+          setRefreshing(true);
+          fetchTasks();
+        }} />
+      }
+      ListEmptyComponent={
+        loading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#1E90FF" />
+            <Text style={styles.loadingText}>Loading your tasks...</Text>
+          </View>
+        ) : (
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyText}>No tasks assigned to you</Text>
+          </View>
+        )
+      }
+    />
+
+    {/* Filters */}
+    <View style={styles.filters}>
+      {["all", "pending", "inprogress", "completed"].map((type) => (
+        <TouchableOpacity
+          key={type}
+          style={[
+            styles.filterButton,
+            filter === type && styles.activeFilter,
+          ]}
+          onPress={() => setFilter(type as typeof filter)}
+        >
+          <Text>{type.charAt(0).toUpperCase() + type.slice(1)}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+
+    {/* Toasts */}
+    <Toast
+      config={{
+        success: (props) => (
+          <BaseToast
+            {...props}
+            style={{ borderLeftColor: "#10B981" }}
+            text1Style={{ fontWeight: "bold" }}
+            text2Style={{ fontSize: 13 }}
+          />
+        ),
+        error: (props) => (
+          <ErrorToast
+            {...props}
+            style={{ borderLeftColor: "#EF4444" }}
+            text1Style={{ fontWeight: "bold" }}
+            text2Style={{ fontSize: 13 }}
+          />
+        ),
+      }}
+    />
+  </View>
+);
 };
 
 export default Tasks;

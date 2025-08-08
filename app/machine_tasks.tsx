@@ -139,6 +139,7 @@ const TaskItem = ({ item }: { item: Task }) => {
 const MachineTasks = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false); // NEW
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<
     "all" | "pending" | "inprogress" | "completed"
@@ -146,8 +147,11 @@ const MachineTasks = () => {
   const params = useLocalSearchParams();
   const machineId = params.machineId as string;
 
-  const fetchMachineTasks = async () => {
+  const fetchMachineTasks = async (isRefresh = false) => {
     try {
+      if (!isRefresh) setLoading(true);
+      else setRefreshing(true);
+
       if (!machineId) {
         setError("No machine ID provided");
         setLoading(false);
@@ -157,14 +161,17 @@ const MachineTasks = () => {
       const res = await apiClient.post("maintenance/upsert-item/machine_by_task", {
         machine_id: machineId,
       });
-      
-      setTasks(res.data);
 
-      Toast.show({
-        type: "success",
-        text1: "Machine Tasks Loaded",
-        text2: `${res.data.length} task(s) found for this machine`,
-      });
+      setTasks(res.data);
+      setError(null);
+
+      if (!isRefresh) {
+        Toast.show({
+          type: "success",
+          text1: "Machine Tasks Loaded",
+          text2: `${res.data.length} task(s) found for this machine`,
+        });
+      }
     } catch (error) {
       setError("Unable to load tasks for this machine");
       Toast.show({
@@ -174,6 +181,7 @@ const MachineTasks = () => {
       });
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -193,6 +201,7 @@ const MachineTasks = () => {
     <View style={styles.container}>
       <StatusBar backgroundColor="#fff" barStyle="dark-content" />
 
+      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
@@ -216,7 +225,7 @@ const MachineTasks = () => {
       ) : error ? (
         <View style={styles.errorContainer}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={fetchMachineTasks}>
+          <TouchableOpacity style={styles.retryButton} onPress={() => fetchMachineTasks()}>
             <Text style={styles.retryButtonText}>Retry</Text>
           </TouchableOpacity>
         </View>
@@ -226,6 +235,8 @@ const MachineTasks = () => {
           renderItem={({ item }) => <TaskItem item={item} />}
           keyExtractor={(item) => item.task_id.toString()}
           contentContainerStyle={styles.listContainer}
+          refreshing={refreshing} // NEW
+          onRefresh={() => fetchMachineTasks(true)} // NEW
         />
       ) : (
         <View style={styles.emptyContainer}>
@@ -235,6 +246,7 @@ const MachineTasks = () => {
         </View>
       )}
 
+      {/* Filters */}
       <View style={styles.filters}>
         {["all", "pending", "inprogress", "completed"].map((type) => (
           <TouchableOpacity
@@ -273,6 +285,7 @@ const MachineTasks = () => {
     </View>
   );
 };
+
 
 export default MachineTasks;
 

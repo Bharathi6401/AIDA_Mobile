@@ -1,6 +1,4 @@
-// app/image-viewer.tsx
-
-// import React from "react";
+// import React, { useEffect, useState } from "react";
 // import {
 //   View,
 //   Image,
@@ -8,8 +6,11 @@
 //   StyleSheet,
 //   Dimensions,
 //   Text,
+//   TouchableOpacity,
 // } from "react-native";
 // import { useLocalSearchParams } from "expo-router";
+// import { Video } from "expo-av";
+// import apiClient from "@/lib/apiClient";
 
 // const { width } = Dimensions.get("window");
 
@@ -17,28 +18,177 @@
 //   const { files } = useLocalSearchParams();
 //   const fileList = JSON.parse(files);
 
-//   return (
-//     <ScrollView contentContainerStyle={styles.container}>
+//   const [currentIndex, setCurrentIndex] = useState(0);
+//   const [mediaUri, setMediaUri] = useState<string | null>(null);
+//   const [mediaType, setMediaType] = useState<"image" | "video" | null>(null);
 
-//     </ScrollView>
+//   const handleNext = () => {
+//     if (currentIndex < fileList.length - 1) {
+//       setCurrentIndex((prev) => prev + 1);
+//     }
+//   };
+
+//   const handlePrevious = () => {
+//     if (currentIndex > 0) {
+//       setCurrentIndex((prev) => prev - 1);
+//     }
+//   };
+
+//   const progress = ((currentIndex + 1) / fileList.length) * 100;
+
+//   const getImageFile = async () => {
+//     try {
+//       const res = await apiClient.post(
+//         "/maintenance/fetch-item/imageview",
+//         { id: fileList[currentIndex].id },
+//         { responseType: "blob" }
+//       );
+
+//       const blob = res.data;
+//       const contentType = res.headers["content-type"] || "";
+
+//       const reader = new FileReader();
+//       reader.onloadend = () => {
+//         const base64Uri = reader.result as string;
+//         setMediaUri(base64Uri);
+
+//         if (contentType.includes("video")) {
+//           setMediaType("video");
+//         } else if (contentType.includes("image")) {
+//           setMediaType("image");
+//         } else {
+//           setMediaType(null);
+//         }
+//       };
+
+//       reader.readAsDataURL(blob);
+//     } catch (error) {
+//       console.error("Failed to fetch media:", error);
+//       setMediaUri(null);
+//       setMediaType(null);
+//     }
+//   };
+
+//   useEffect(() => {
+//     getImageFile();
+//   }, [currentIndex]);
+
+//   return (
+//     <View style={styles.screen}>
+//       <ScrollView contentContainerStyle={styles.container}>
+//         {mediaType === "image" && mediaUri && (
+//           <Image
+//             source={{ uri: mediaUri }}
+//             style={styles.media}
+//             resizeMode="contain"
+//           />
+//         )}
+
+//         {mediaType === "video" && mediaUri && (
+//           <Video
+//             source={{ uri: mediaUri }}
+//             useNativeControls
+//             shouldPlay
+//             style={styles.media}
+//           />
+//         )}
+
+//         {!mediaUri && (
+//           <Text style={{ marginVertical: 20, color: "red" }}>
+//             Unable to load file
+//           </Text>
+//         )}
+
+//         <View style={styles.buttonRow}>
+//           <TouchableOpacity
+//             style={[styles.button, currentIndex === 0 && styles.disabled]}
+//             onPress={handlePrevious}
+//             disabled={currentIndex === 0}
+//           >
+//             <Text style={styles.buttonText}>← Previous</Text>
+//           </TouchableOpacity>
+
+//           <TouchableOpacity
+//             style={[
+//               styles.button,
+//               currentIndex === fileList.length - 1 && styles.disabled,
+//             ]}
+//             onPress={handleNext}
+//             disabled={currentIndex === fileList.length - 1}
+//           >
+//             <Text style={styles.buttonText}>Next →</Text>
+//           </TouchableOpacity>
+//         </View>
+
+//         <View style={styles.progressBarContainer}>
+//           <View style={[styles.progressBar, { width: `${progress}%` }]} />
+//         </View>
+
+//         <Text style={styles.pageCount}>
+//           {currentIndex + 1} / {fileList.length}
+//         </Text>
+//       </ScrollView>
+//     </View>
 //   );
 // }
 
 // const styles = StyleSheet.create({
+//   screen: {
+//     flex: 1,
+//     backgroundColor: "#f5f6fa",
+//   },
 //   container: {
 //     paddingVertical: 20,
 //     alignItems: "center",
 //   },
-//   image: {
+//   media: {
 //     width: width - 40,
-//     height: 250,
+//     height: 300,
 //     marginBottom: 20,
 //     borderRadius: 10,
 //     backgroundColor: "#eee",
 //   },
+//   buttonRow: {
+//     flexDirection: "row",
+//     gap: 16,
+//     marginVertical: 10,
+//   },
+//   button: {
+//     backgroundColor: "#4c8bf5",
+//     paddingVertical: 10,
+//     paddingHorizontal: 20,
+//     borderRadius: 10,
+//     elevation: 2,
+//   },
+//   disabled: {
+//     backgroundColor: "#aaa",
+//   },
+//   buttonText: {
+//     color: "white",
+//     fontWeight: "600",
+//     fontSize: 16,
+//   },
+//   progressBarContainer: {
+//     width: width - 60,
+//     height: 10,
+//     borderRadius: 5,
+//     backgroundColor: "#ddd",
+//     marginTop: 16,
+//     overflow: "hidden",
+//   },
+//   progressBar: {
+//     height: 10,
+//     backgroundColor: "#4caf50",
+//     borderRadius: 5,
+//   },
+//   pageCount: {
+//     marginTop: 8,
+//     fontSize: 14,
+//     fontWeight: "500",
+//     color: "#333",
+//   },
 // });
 
-// app/image-viewer.tsx
 
 import React, { useEffect, useState } from "react";
 import {
@@ -49,9 +199,11 @@ import {
   Dimensions,
   Text,
   TouchableOpacity,
+  ActivityIndicator,
 } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { Video } from "expo-av";
+import { VideoView, useVideoPlayer } from "expo-video";
+import * as FileSystem from "expo-file-system";
 import apiClient from "@/lib/apiClient";
 
 const { width } = Dimensions.get("window");
@@ -63,6 +215,13 @@ export default function ImageViewerScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [mediaUri, setMediaUri] = useState<string | null>(null);
   const [mediaType, setMediaType] = useState<"image" | "video" | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  // Create video player instance
+  const player = useVideoPlayer(mediaUri || "", (player) => {
+    player.loop = false;
+    player.play();
+  });
 
   const handleNext = () => {
     if (currentIndex < fileList.length - 1) {
@@ -78,8 +237,13 @@ export default function ImageViewerScreen() {
 
   const progress = ((currentIndex + 1) / fileList.length) * 100;
 
-  const getImageFile = async () => {
+  const getMediaFile = async () => {
+    setLoading(true);
+    setMediaUri(null);
+    setMediaType(null);
+
     try {
+      // First, try to get the file as blob to determine the actual content type
       const res = await apiClient.post(
         "/maintenance/fetch-item/imageview",
         { id: fileList[currentIndex].id },
@@ -89,36 +253,210 @@ export default function ImageViewerScreen() {
       const blob = res.data;
       const contentType = res.headers["content-type"] || "";
 
+      console.log("Content-Type:", contentType);
+      console.log("Blob size:", blob.size);
+
+      if (contentType.includes("video")) {
+        // Handle video files
+        await handleVideoFile(blob, contentType);
+      } else if (contentType.includes("image")) {
+        // Handle image files
+        await handleImageFile(blob);
+      } else if (contentType.includes("json")) {
+        // If we get JSON, try the alternative approach
+        await handleJsonResponse();
+      } else {
+        // Try to detect based on file signature
+        const arrayBuffer = await blob.arrayBuffer();
+        const uint8Array = new Uint8Array(arrayBuffer);
+        
+        // Check for video file signatures
+        if (isVideoFile(uint8Array)) {
+          await handleVideoFile(blob, "video/mp4");
+        } else {
+          await handleImageFile(blob);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to fetch media:", error);
+      // Fallback to JSON approach
+      await handleJsonResponse();
+    }
+  };
+
+  const handleJsonResponse = async () => {
+    try {
+      const res = await apiClient.post(
+        "/maintenance/fetch-item/imageview",
+        { id: fileList[currentIndex].id }
+      );
+
+      console.log("JSON Response headers:", res.headers);
+      const { content } = res.data;
+      
+      if (!content) {
+        console.error("No content field in response");
+        setMediaUri(null);
+        setMediaType(null);
+        setLoading(false);
+        return;
+      }
+
+      // Convert the binary string to a proper base64 string
+      const binaryString = content;
+      const bytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+
+      // Check if it's a video file based on file signature
+      if (isVideoFile(bytes)) {
+        await saveVideoFromBytes(bytes);
+      } else {
+        // Try as image
+        const base64String = btoa(binaryString);
+        const base64Uri = `data:image/jpeg;base64,${base64String}`;
+        setMediaUri(base64Uri);
+        setMediaType("image");
+      }
+    } catch (error) {
+      console.error("JSON fallback failed:", error);
+      setMediaUri(null);
+      setMediaType(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVideoFile = async (blob: Blob, contentType: string) => {
+    try {
+      const arrayBuffer = await blob.arrayBuffer();
+      const uint8Array = new Uint8Array(arrayBuffer);
+      await saveVideoFromBytes(uint8Array);
+    } catch (error) {
+      console.error("Error handling video file:", error);
+      setMediaUri(null);
+      setMediaType(null);
+      setLoading(false);
+    }
+  };
+
+  const handleImageFile = async (blob: Blob) => {
+    try {
       const reader = new FileReader();
       reader.onloadend = () => {
         const base64Uri = reader.result as string;
         setMediaUri(base64Uri);
-
-        if (contentType.includes("video")) {
-          setMediaType("video");
-        } else if (contentType.includes("image")) {
-          setMediaType("image");
-        } else {
-          setMediaType(null);
-        }
+        setMediaType("image");
+        setLoading(false);
       };
-
       reader.readAsDataURL(blob);
     } catch (error) {
-      console.error("Failed to fetch media:", error);
+      console.error("Error handling image file:", error);
       setMediaUri(null);
       setMediaType(null);
+      setLoading(false);
+    }
+  };
+
+  const saveVideoFromBytes = async (bytes: Uint8Array) => {
+    try {
+      const fileName = `video_${Date.now()}.mp4`;
+      const fileUri = `${FileSystem.documentDirectory}${fileName}`;
+
+      // Convert bytes to base64
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      const base64String = btoa(binary);
+
+      // Write file to filesystem
+      await FileSystem.writeAsStringAsync(fileUri, base64String, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+
+      console.log("Video saved to:", fileUri);
+      setMediaUri(fileUri);
+      setMediaType("video");
+    } catch (error) {
+      console.error("Error saving video file:", error);
+      setMediaUri(null);
+      setMediaType(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const isVideoFile = (bytes: Uint8Array): boolean => {
+    // Check for common video file signatures
+    const signatures = [
+      [0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70], // MP4
+      [0x00, 0x00, 0x00, 0x1C, 0x66, 0x74, 0x79, 0x70], // MP4
+      [0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70], // MP4
+    ];
+
+    for (const signature of signatures) {
+      if (bytes.length >= signature.length) {
+        let match = true;
+        for (let i = 0; i < signature.length; i++) {
+          if (bytes[i] !== signature[i]) {
+            match = false;
+            break;
+          }
+        }
+        if (match) return true;
+      }
+    }
+
+    // Also check for 'ftyp' string which is common in MP4 files
+    const ftypString = String.fromCharCode(...bytes.slice(4, 8));
+    return ftypString === 'ftyp';
+  };
+
+  // Cleanup function to remove temporary video files
+  const cleanupVideoFile = async (uri: string) => {
+    if (uri && uri.startsWith(FileSystem.documentDirectory)) {
+      try {
+        const fileInfo = await FileSystem.getInfoAsync(uri);
+        if (fileInfo.exists) {
+          await FileSystem.deleteAsync(uri);
+        }
+      } catch (error) {
+        console.error("Error cleaning up video file:", error);
+      }
     }
   };
 
   useEffect(() => {
-    getImageFile();
+    // Cleanup previous video file if it exists
+    if (mediaType === "video" && mediaUri) {
+      cleanupVideoFile(mediaUri);
+    }
+    
+    getMediaFile();
   }, [currentIndex]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (mediaType === "video" && mediaUri) {
+        cleanupVideoFile(mediaUri);
+      }
+    };
+  }, []);
 
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.container}>
-        {mediaType === "image" && mediaUri && (
+        {loading && (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#4c8bf5" />
+            <Text style={styles.loadingText}>Loading media...</Text>
+          </View>
+        )}
+
+        {!loading && mediaType === "image" && mediaUri && (
           <Image
             source={{ uri: mediaUri }}
             style={styles.media}
@@ -126,27 +464,29 @@ export default function ImageViewerScreen() {
           />
         )}
 
-        {mediaType === "video" && mediaUri && (
-          <Video
-            source={{ uri: mediaUri }}
-            useNativeControls
-            // resizeMode="contain"
-            shouldPlay
+        {!loading && mediaType === "video" && mediaUri && (
+          <VideoView
             style={styles.media}
+            player={player}
+            allowsFullscreen
+            allowsPictureInPicture
           />
         )}
 
-        {!mediaUri && (
-          <Text style={{ marginVertical: 20, color: "red" }}>
-            Unable to load file
-          </Text>
+        {!loading && !mediaUri && (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>Unable to load file</Text>
+            <Text style={styles.errorSubText}>
+              File type may not be supported
+            </Text>
+          </View>
         )}
 
         <View style={styles.buttonRow}>
           <TouchableOpacity
             style={[styles.button, currentIndex === 0 && styles.disabled]}
             onPress={handlePrevious}
-            disabled={currentIndex === 0}
+            disabled={currentIndex === 0 || loading}
           >
             <Text style={styles.buttonText}>← Previous</Text>
           </TouchableOpacity>
@@ -157,7 +497,7 @@ export default function ImageViewerScreen() {
               currentIndex === fileList.length - 1 && styles.disabled,
             ]}
             onPress={handleNext}
-            disabled={currentIndex === fileList.length - 1}
+            disabled={currentIndex === fileList.length - 1 || loading}
           >
             <Text style={styles.buttonText}>Next →</Text>
           </TouchableOpacity>
@@ -190,6 +530,41 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     borderRadius: 10,
     backgroundColor: "#eee",
+  },
+  loadingContainer: {
+    width: width - 40,
+    height: 300,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#f0f0f0",
+    borderRadius: 10,
+    marginBottom: 20,
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: "#666",
+  },
+  errorContainer: {
+    width: width - 40,
+    height: 300,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#f8f8f8",
+    borderRadius: 10,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: "#ddd",
+  },
+  errorText: {
+    fontSize: 16,
+    color: "#e74c3c",
+    fontWeight: "600",
+  },
+  errorSubText: {
+    fontSize: 14,
+    color: "#666",
+    marginTop: 5,
   },
   buttonRow: {
     flexDirection: "row",
@@ -230,4 +605,5 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     color: "#333",
   },
-});
+})
+
