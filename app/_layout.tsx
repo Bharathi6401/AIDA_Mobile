@@ -11,6 +11,7 @@ import { ThemeProvider } from '@/context/ThemeContext';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useRouter } from 'expo-router';
+// import { InventoryProvider } from '../src/context/InventoryContext';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -64,7 +65,8 @@ function RootLayoutNav() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <Stack>
+       
+          <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           {/* <Stack.Screen name="LoaderScreen" options={{ headerShown: false }} /> */}
           <Stack.Screen name="LoginScreen" options={{ headerShown: false }} />
@@ -82,7 +84,21 @@ function RootLayoutNav() {
           <Stack.Screen name="image_view" options={{ headerShown: false }} />
 
         </Stack>
+
+        
+        
       </ThemeProvider>
     </SafeAreaProvider>
   );
 }
+
+
+// export default function Layout() {
+//   return (
+//     <InventoryProvider>
+//       <Stack />
+//     </InventoryProvider>
+//   );
+// }
+
+

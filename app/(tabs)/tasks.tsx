@@ -49,10 +49,12 @@ const TaskItem = ({
   const getStatusInfo = () => {
     switch (item.status) {
       case 0:
-        return { text: "Pending", color: "#FFA500" };
+        return { text: "Pending", color: "#d45f3eff" };
       case 1:
         return { text: "In Progress", color: "#1E90FF" };
       case 2:
+        return { text: "NotApproved", color: "#FFA500" };
+      case 3:  
         return { text: "Completed", color: "#32CD32" };
       default:
         return { text: "Unknown", color: "#A9A9A9" };
@@ -151,15 +153,20 @@ const Tasks = () => {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<
-    "all" | "pending" | "inprogress" | "completed"
+    "all" | "pending" | "inprogress" |"NotApproved" | "completed"
   >("all");
   const { userData } = useAuthStore();
 
+  console.log('111tasks------');
+  console.log(tasks,'tasks------');
+  
   const fetchTasks = async () => {
     try {
       const res = await apiClient.post("maintenance/fetch-item/task_by_user", {
         user_id: userData?.id,
       });
+      console.log(res.data,'res.data------');
+      
       setTasks(res.data);
 
       Toast.show({
@@ -187,7 +194,8 @@ const Tasks = () => {
     if (filter === "all") return true;
     if (filter === "pending") return task.status === 0;
     if (filter === "inprogress") return task.status === 1;
-    if (filter === "completed") return task.status === 2;
+    if (filter === "NotApproved") return task.status === 2;
+    if (filter === "completed") return task.status === 3;
     return true;
   });
 
@@ -247,7 +255,7 @@ const Tasks = () => {
 
     {/* Filters */}
     <View style={styles.filters}>
-      {["all", "pending", "inprogress", "completed"].map((type) => (
+      {["all", "pending", "inprogress","NotApproved","completed"].map((type) => (
         <TouchableOpacity
           key={type}
           style={[

@@ -16,11 +16,14 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
+  RefreshControl
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ArrowLeft, CircleCheck as CheckCircle, Package, FileText, Send, Clock, Wrench, User, Calendar, Hash, MessageSquare, ShoppingCart, CircleAlert as AlertCircle } from 'lucide-react-native';
 import apiClient from '@/lib/apiClient';
+import {useInventoryStore } from '../src/store/inventoryStore';
+
 
 interface CompletedProblem {
   id: number;
@@ -55,14 +58,41 @@ export default function FinalReviewScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [taskReview, setTaskReview] = useState<TaskReview | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [issue, setIssue] = useState('');
-const [actionTaken, setActionTaken] = useState('');
-const [pendingAction, setPendingAction] = useState('');
+  const [actionTaken, setActionTaken] = useState('');
+  const [pendingAction, setPendingAction] = useState('');
+  // const { selectedInventory } = useLocalSearchParams();
+  // const { setSelectedInventory } = useInventoryContext();
+  // const { selectedInventory } = useInventoryContext();
+  // const { selectedInventory } = useInventory();
+  
+  
+  // let parsedInventory = [];
 
+  // try {
+  //   parsedInventory = JSON.parse(selectedInventory as string);
+  // } catch (error) {
+  //   console.error('Error parsing inventory:', error);
+  // }
+
+
+  //for redux 
+  const selectedInventory = useInventoryStore((state) => state.selectedInventory);
+
+  console.log('Inventory store: using Redux', selectedInventory);
+  // console.log('parsedInventory', parsedInventory);
 
   useEffect(() => {
     loadTaskData();
   }, []);
+
+  if (selectedInventory) {
+    console.log(selectedInventory.taskId);
+    console.log(selectedInventory.items);
+  }
+
+
 
   const loadTaskData = async () => {
     try {
@@ -71,6 +101,8 @@ const [pendingAction, setPendingAction] = useState('');
       const hasIncompleteWork = hasPendingTasks === 'true';
       const completed = completedSteps ? parseInt(completedSteps as string) : 2;
       const total = totalSteps ? parseInt(totalSteps as string) : 2;
+
+      const usedInventory = selectedInventory ?? [];
 
       const mockTaskReview: TaskReview = {
         machineId: machineId as string,
@@ -89,40 +121,13 @@ const [pendingAction, setPendingAction] = useState('');
             timestamp: new Date(Date.now() - 3600000), // 1 hour ago
             source: source === 'chat' ? 'chat' : 'guidance'
           },
-          ...(hasIncompleteWork ? [] : [{
-            id: 2,
-            title: "Bearing Inspection",
-            summary: "Applied proper lubrication to bearing housing. Vibration levels decreased significantly. Scheduled for replacement in next maintenance window.",
-            completedSteps: [
-              "Check bearing temperature with infrared thermometer",
-              "Inspect lubrication - add grease if needed"
-            ],
-            timestamp: new Date(Date.now() - 1800000), // 30 minutes ago
-            source: source === 'chat' ? 'chat' : 'guidance'
-          }])
+          
         ],
-        usedInventory: [
-          {
-            id: 1,
-            part_id: "BRG-001",
-            part_name: "Motor Bearing",
-            quantity_used: 2,
-            source: source === 'chat' ? 'chat' : 'guidance'
-          },
-          ...(hasIncompleteWork ? [] : [{
-            id: 2,
-            part_id: "LUB-205",
-            part_name: "Lithium Grease",
-            quantity_used: 1,
-            source: source === 'chat' ? 'chat' : 'guidance'
-          }, {
-            id: 3,
-            part_id: "CONN-12",
-            part_name: "Terminal Connector",
-            quantity_used: 3,
-            source: source === 'chat' ? 'chat' : 'guidance'
-          }])
-        ],
+        // usedInventory : usedInventory,
+        // usedInventory: parsedInventory ?? [],
+        usedInventory: selectedInventory.items,
+        // taskId: selectedInventory.taskId,
+
         totalTimeSpent: hasIncompleteWork ? 45 : 90, // minutes
         startTime: new Date(Date.now() - 5400000) // 1.5 hours ago
       };
@@ -133,16 +138,23 @@ const [pendingAction, setPendingAction] = useState('');
       Alert.alert('Error', 'Failed to load task data');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
+
+  // useEffect(() => {
+  //   if (selectedInventory && Array.isArray(selectedInventory)) {
+  //     loadTaskData();
+  //   }
+  // }, [selectedInventory]);
+
   const handleCompleteTask = async () => {
     if (!taskReview) return;
+    console.log('log---');
+    
 
-    if (finalRemarks.trim() === '') {
-      Alert.alert('Final Remarks Required', 'Please provide final remarks about the maintenance work completed.');
-      return;
-    }
+ 
 
     setIsSubmitting(true);
 
@@ -153,15 +165,20 @@ const [pendingAction, setPendingAction] = useState('');
         taskId: taskReview.taskId,
         completedProblems: taskReview.completedProblems,
         usedInventory: taskReview.usedInventory,
-        finalRemarks: finalRemarks.trim(),
+        // finalRemarks: finalRemarks.trim(),
         totalTimeSpent: taskReview.totalTimeSpent,
         completedAt: new Date(),
-        source: source
+        source: source,
+        issue:issue,
+        action_taken:actionTaken,
+        pending_action:pendingAction,
       };
 
-      // Simulate API call
+      // Simulate API 
+      console.log(taskData,'-------');
+      
       await apiClient.post("maintenance/fetch-item/usertaskcomplete", {
-        task_id: taskId,
+        taskData,
       });;
 
       Alert.alert(
@@ -239,6 +256,8 @@ const [pendingAction, setPendingAction] = useState('');
     </View>
   );
 
+  
+
   const InventoryCard = ({ item }: { item: UsedInventoryItem }) => (
     <View style={styles.inventoryCard}>
       <View style={styles.inventoryHeader}>
@@ -263,6 +282,18 @@ const [pendingAction, setPendingAction] = useState('');
       </View>
     </View>
   );
+
+  {Array.isArray(taskReview?.usedInventory) && taskReview.usedInventory.length > 0 ? (
+    taskReview.usedInventory.map((item) => (
+      <InventoryCard key={item.id?.toString()} item={item} />
+    ))
+  ) : (
+    <Text style={{ textAlign: 'center', marginTop: 12 }}>No inventory used.</Text>
+  )}
+
+
+
+  
 
   if (loading) {
     return (
@@ -309,7 +340,19 @@ const [pendingAction, setPendingAction] = useState('');
         </View>
       </View>
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+       style={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              loadTaskData();
+            }}
+          />
+        }
+        >
         {/* Task Summary */}
         {/* <View style={styles.summarySection}>
           <Text style={styles.sectionTitle}>Task Summary</Text>
@@ -365,40 +408,40 @@ const [pendingAction, setPendingAction] = useState('');
           ))}
         </View>
 
-        {/* Final Remarks */}
-<View style={styles.remarksSection}>
-  <Text style={styles.sectionTitle}>Final Remarks</Text>
+      {/* Final Remarks */}
+        <View style={styles.remarksSection}>
+        <Text style={styles.sectionTitle}>Final Remarks</Text>
 
-  {/* Issue */}
-  <Text style={styles.smallLabel}>Issue</Text>
-  <TextInput
-    style={styles.smallInput}
-    value={issue}
-    onChangeText={setIssue}
-    placeholder="Enter issue"
-    placeholderTextColor="#94A3B8"
-  />
+        {/* Issue */}
+        <Text style={styles.smallLabel}>Issue</Text>
+        <TextInput
+          style={styles.smallInput}
+          value={issue}
+          onChangeText={setIssue}
+          placeholder="Enter issue"
+          placeholderTextColor="#94A3B8"
+        />
 
-  {/* Action Taken */}
-  <Text style={styles.smallLabel}>Action Taken</Text>
-  <TextInput
-    style={styles.smallInput}
-    value={actionTaken}
-    onChangeText={setActionTaken}
-    placeholder="Enter action taken"
-    placeholderTextColor="#94A3B8"
-  />
+        {/* Action Taken */}
+        <Text style={styles.smallLabel}>Action Taken</Text>
+        <TextInput
+          style={styles.smallInput}
+          value={actionTaken}
+          onChangeText={setActionTaken}
+          placeholder="Enter action taken"
+          placeholderTextColor="#94A3B8"
+        />
 
-  {/* Pending Action */}
-  <Text style={styles.smallLabel}>Pending Action</Text>
-  <TextInput
-    style={styles.smallInput}
-    value={pendingAction}
-    onChangeText={setPendingAction}
-    placeholder="Enter pending action"
-    placeholderTextColor="#94A3B8"
-  />
-</View>
+        {/* Pending Action */}
+        <Text style={styles.smallLabel}>Pending Action</Text>
+        <TextInput
+          style={styles.smallInput}
+          value={pendingAction}
+          onChangeText={setPendingAction}
+          placeholder="Enter pending action"
+          placeholderTextColor="#94A3B8"
+        />
+      </View>
 
 
         {/* Task Details */}

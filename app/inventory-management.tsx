@@ -5,7 +5,7 @@
  * Fully functional and integrated with the chat workflow.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -17,17 +17,25 @@ import {
   Alert,
   FlatList,
   ActivityIndicator,
+  RefreshControl
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ArrowLeft, Package, Search, Plus, Minus, CircleCheck as CheckCircle, TriangleAlert as AlertTriangle, ShoppingCart } from 'lucide-react-native';
 import apiClient from '@/lib/apiClient';
+import {useInventoryStore} from '../src/store/inventoryStore'
+import FinalReviewScreen from './final-review';
+import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
+
+
+
+// import { useInventoryContext } from '../../src/context/InventoryContext';
 
 interface InventoryItem {
   id: number;
   part_id: string;
   part_name: string;
-  count_no: number;
+  quantity: number;
 }
 
 interface SelectedItem {
@@ -46,24 +54,55 @@ export default function InventoryManagementScreen() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'critical' | 'low' | 'normal'>('all');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [showFinalReview, setShowFinalReview] = useState(false);
+  const [finalInventory, setFinalInventory] = useState([]);
+
 
   useEffect(() => {
     fetchInventoryItems();
   }, []);
 
+  console.log(taskId,'taskId----------');
+  
+
   const fetchInventoryItems = async () => {
     try {
       setLoading(true);
+       console.log('Fetching inventory items...');
       const response = await apiClient.get('maintenance/fetch-item/inventory-app');
+      console.log('Inventory API Response:', response.data);
+
+      if (Array.isArray(response.data)) {
+        response.data.forEach((item, index) => {
+          console.log(`🔢 Item ${index + 1}:`, item);
+          console.log(`📦 Available Quantity: ${item.count_no || 'N/A'}`);
+        });
+      } else {
+        console.warn('⚠️ response.data is not an array:', response.data);
+      }
       setItems(response.data);
+      Toast.show({
+        type: "success",
+        text1: "Items Loaded",
+        text2: `${response.data.length} Items(s) fetched successfully.`,
+      });
     } catch (error) {
+      Toast.show({
+        type: "error",
+        text1: "Fetch Failed",
+        text2: "Unable to load your tasks. Please try again.",
+
+      }); 
       console.error('Error fetching inventory items:', error);
       Alert.alert('Error', 'Failed to fetch inventory items');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
-
+  
   const getItemStatus = (count: number): 'critical' | 'low' | 'normal' => {
     if (count === 0) return 'critical';
     if (count <= 10) return 'low';
@@ -85,41 +124,93 @@ export default function InventoryManagementScreen() {
     return Math.ceil(quantity * 0.3);
   };
 
+  // const handleSelectItem = (item: InventoryItem, quantity: number) => {
+  //   if (quantity > item.quantity) {
+  //     Alert.alert('Error', `Only ${item.quantity} items available`);
+  //     // Alert.alert('Error', 'Cannot select more items than available');
+  //     return;
+  //   }
+
+  //   if (quantity < 0) {
+  //     Alert.alert('Error', 'Cannot select negative quantity');
+  //     return;
+  //   }
+
+  //   setSelectedItems(prev => {
+  //     const existingIndex = prev.findIndex(selected => selected.id === item.id);
+      
+  //     if (existingIndex >= 0) {
+  //       if (quantity === 0) {
+  //         // Remove item if quantity is 0
+  //         return prev.filter(selected => selected.id !== item.id);
+  //       } else {
+  //         // Update existing item
+  //         return prev.map((selected, index) => 
+  //           index === existingIndex 
+  //             ? { ...selected, selected: quantity }
+  //             : selected
+  //         );
+  //       }
+  //     } else if (quantity > 0) {
+  //       // Add new item
+  //       return [...prev, {
+  //         id: item.id,
+  //         part_id: item.part_id,
+  //         part_name: item.part_name,
+  //         available: item.quantity,
+  //         selected: quantity,
+  //       }];
+  //     }
+      
+  //     return prev;
+  //   });
+  // };
+
   const handleSelectItem = (item: InventoryItem, quantity: number) => {
-    if (quantity > item.count_no) {
-      Alert.alert('Error', 'Cannot select more items than available');
+    // Prevent selecting more than available
+    if (quantity > item.quantity) {
+      Alert.alert('Error', `Only ${item.quantity} items available`);
       return;
     }
 
-    setSelectedItems(prev => {
-      const existingIndex = prev.findIndex(selected => selected.id === item.id);
-      
-      if (existingIndex >= 0) {
-        if (quantity === 0) {
-          // Remove item if quantity is 0
-          return prev.filter(selected => selected.id !== item.id);
-        } else {
-          // Update existing item
-          return prev.map((selected, index) => 
-            index === existingIndex 
-              ? { ...selected, selected: quantity }
-              : selected
-          );
-        }
-      } else if (quantity > 0) {
-        // Add new item
-        return [...prev, {
+    // Prevent selecting negative values
+    if (quantity < 0) {
+      Alert.alert('Error', 'Cannot select negative quantity');
+      return;
+    }
+
+    setSelectedItems(prevSelected => {
+      const existingItem = prevSelected.find(selected => selected.id === item.id);
+
+      // If quantity is 0, remove the item if it exists
+      if (quantity === 0) {
+        return prevSelected.filter(selected => selected.id !== item.id);
+      }
+
+      // If item already selected, update its quantity
+      if (existingItem) {
+        return prevSelected.map(selected =>
+          selected.id === item.id
+            ? { ...selected, selected: quantity }
+            : selected
+        );
+      }
+
+      // Otherwise, add new item with selected quantity
+      return [
+        ...prevSelected,
+        {
           id: item.id,
           part_id: item.part_id,
           part_name: item.part_name,
-          available: item.count_no,
+          available: item.quantity,
           selected: quantity,
-        }];
-      }
-      
-      return prev;
+        },
+      ];
     });
   };
+
+
 
   const getSelectedQuantity = (itemId: number): number => {
     const selected = selectedItems.find(item => item.id === itemId);
@@ -133,7 +224,14 @@ export default function InventoryManagementScreen() {
     }
 
     const totalItems = selectedItems.reduce((sum, item) => sum + item.selected, 0);
-    
+    const selectedInventory = selectedItems.map(item => ({
+      id: item.id,
+      part_id: item.part_id,
+      part_name: item.part_name,
+      quantity_used: item.selected,
+      source: 'chat',
+    }));
+
     Alert.alert(
       'Confirm Selection',
       `You have selected ${totalItems} items for maintenance work. This will be recorded for tracking purposes.`,
@@ -142,13 +240,70 @@ export default function InventoryManagementScreen() {
         { 
           text: 'Confirm', 
           onPress: () => {
+            // setSelectedInventory(selectedInv);
+            // router.push('/scan-result');
+            // router.push({
+            //   pathname: "/final-review", // make sure this route exists
+            //   params: {
+            //     selectedInventory: JSON.stringify(selectedInventory), // pass as string
+            //   },
+            // });
+
+            useInventoryStore.getState().setSelectedInventory({
+              taskId, 
+              items: selectedInventory
+              });
             Alert.alert('Success', 'Items have been allocated for maintenance work!');
             router.back();
           }
         },
       ]
     );
+
+   
+
+
+    
   };
+
+  //for redux concept 
+
+  // const handleConfirmSelection = () => {
+  //   if (selectedItems.length === 0) {
+  //     Alert.alert('No Items Selected', 'Please select at least one item for maintenance.');
+  //     return;
+  //   }
+
+  //   const totalItems = selectedItems.reduce((sum, item) => sum + item.selected, 0);
+  //   const selectedInventory = selectedItems.map(item => ({
+  //     id: item.id,
+  //     part_id: item.part_id,
+  //     part_name: item.part_name,
+  //     quantity_used: item.selected,
+  //     source: 'chat',
+  //   }));
+
+  //   Alert.alert(
+  //     'Confirm Selection',
+  //     `You have selected ${totalItems} items for maintenance work. This will be recorded for tracking purposes.`,
+  //     [
+  //       { text: 'Cancel', style: 'cancel' },
+  //       { 
+  //         text: 'Confirm', 
+  //         onPress: () => {
+  //           useInventoryStore.getState().setSelectedInventory(selectedInventory);
+  //           Alert.alert('Success', 'Items have been allocated for maintenance work!');
+  //           router.back();
+  //         }
+  //       },
+  //     ]
+  //   );
+
+   
+
+
+    
+  // };
 
   const filteredItems = items.filter(item => {
     const matchesSearch = item.part_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -156,15 +311,15 @@ export default function InventoryManagementScreen() {
     
     if (selectedCategory === 'all') return matchesSearch;
     
-    const status = getItemStatus(item.count_no);
+    const status = getItemStatus(item.quantity);
     return matchesSearch && status === selectedCategory;
   });
 
   const InventoryItemCard = ({ item }: { item: InventoryItem }) => {
-    const status = getItemStatus(item.count_no);
+    const status = getItemStatus(item.quantity);
     const statusColor = getStatusColor(status);
     const StatusIcon = status === 'critical' ? AlertTriangle : status === 'low' ? AlertTriangle : CheckCircle;
-    const reorderLevel = getReorderLevel(item.count_no);
+    const reorderLevel = getReorderLevel(item.quantity);
     const selectedQuantity = getSelectedQuantity(item.id);
 
     return (
@@ -177,7 +332,7 @@ export default function InventoryManagementScreen() {
             <View style={styles.itemDetails}>
               <Text style={styles.itemName}>{item.part_name}</Text>
               <Text style={styles.itemId}>ID: {item.part_id}</Text>
-              <Text style={styles.itemLocation}>Available: {item.count_no}</Text>
+              <Text style={styles.itemLocation}>Available: {item.quantity}</Text>
               <Text style={styles.reorderText}>Reorder Level: {reorderLevel}</Text>
             </View>
           </View>
@@ -197,7 +352,8 @@ export default function InventoryManagementScreen() {
               onPress={() => handleSelectItem(item, Math.max(0, selectedQuantity - 1))}
               disabled={selectedQuantity === 0}
             >
-              <Minus size={16} color={selectedQuantity === 0 ? "#94A3B8" : "#64748B"} strokeWidth={2} />
+              <Minus size={16} color={selectedQuantity === 0 ? "#94A3B8" : "#64748B"} strokeWidth={2} 
+              />
             </TouchableOpacity>
             
             <View style={styles.quantityDisplay}>
@@ -205,11 +361,12 @@ export default function InventoryManagementScreen() {
             </View>
             
             <TouchableOpacity
-              style={[styles.quantityButton, selectedQuantity >= item.count_no && styles.quantityButtonDisabled]}
-              onPress={() => handleSelectItem(item, Math.min(item.count_no, selectedQuantity + 1))}
-              disabled={selectedQuantity >= item.count_no}
+              style={[styles.quantityButton, selectedQuantity >= item.quantity && styles.quantityButtonDisabled]}
+              onPress={() => handleSelectItem(item, Math.min(item.quantity, selectedQuantity + 1))}
+              disabled={selectedQuantity >= item.quantity}
             >
-              <Plus size={16} color={selectedQuantity >= item.count_no ? "#94A3B8" : "#64748B"} strokeWidth={2} />
+              <Plus size={16} color={selectedQuantity >= item.quantity ? "#94A3B8" : "#64748B" } strokeWidth={2} 
+              />
             </TouchableOpacity>
           </View>
         </View>
@@ -282,113 +439,145 @@ export default function InventoryManagementScreen() {
     );
   }
 
-  const criticalCount = items.filter(item => getItemStatus(item.count_no) === 'critical').length;
-  const lowCount = items.filter(item => getItemStatus(item.count_no) === 'low').length;
-  const normalCount = items.filter(item => getItemStatus(item.count_no) === 'normal').length;
+  const criticalCount = items.filter(item => getItemStatus(item.quantity) === 'critical').length;
+  const lowCount = items.filter(item => getItemStatus(item.quantity) === 'low').length;
+  const normalCount = items.filter(item => getItemStatus(item.quantity) === 'normal').length;
   const totalSelected = selectedItems.reduce((sum, item) => sum + item.selected, 0);
 
+  // {showFinalReview ? (
+  //  <FinalReviewScreen selectedInventory={finalInventory} />
+
+  // ) : (
+  //   <InventoryManagementScreen/>
+  // )}
+
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="dark" />
+    <>
       
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton} 
-          onPress={() => router.back()}
-        >
-          <ArrowLeft size={20} color="#1E293B" strokeWidth={2} />
-        </TouchableOpacity>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>Select Parts</Text>
-          <Text style={styles.headerSubtitle}>
-            {machineId ? `Machine: ${machineId}` : 'Choose items for maintenance'}
-          </Text>
-        </View>
-        {selectedItems.length > 0 && (
-          <View style={styles.selectedIndicator}>
-            <Text style={styles.selectedCount}>{totalSelected}</Text>
+      <SafeAreaView style={styles.container}>
+        <StatusBar style="dark" />
+        
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity 
+            style={styles.backButton} 
+            onPress={() => router.back()}
+          >
+            <ArrowLeft size={20} color="#1E293B" strokeWidth={2} />
+          </TouchableOpacity>
+          <View style={styles.headerCenter}>
+            <Text style={styles.headerTitle}>Select Parts</Text>
+            <Text style={styles.headerSubtitle}>
+              {machineId ? `Machine: ${machineId}` : 'Choose items for maintenance'}
+            </Text>
           </View>
-        )}
-      </View>
-
-      {/* Search Bar */}
-      <View style={styles.searchSection}>
-        <View style={styles.searchContainer}>
-          <Search size={16} color="#9CA3AF" strokeWidth={2} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search parts or IDs..."
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholderTextColor="#9CA3AF"
-          />
-        </View>
-      </View>
-
-      {/* Filter Buttons */}
-      <View style={styles.filterSection}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.filterButtons}>
-            <FilterButton filter="all" label="All" count={items.length} />
-            <FilterButton filter="critical" label="Critical" count={criticalCount} />
-            <FilterButton filter="low" label="Low Stock" count={lowCount} />
-            <FilterButton filter="normal" label="Normal" count={normalCount} />
-          </View>
-        </ScrollView>
-      </View>
-
-      {/* Items List */}
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.itemsSection}>
-          <Text style={styles.sectionTitle}>
-            Available Parts ({filteredItems.length})
-          </Text>
-          
-          {filteredItems.length > 0 ? (
-            <FlatList
-              data={filteredItems}
-              keyExtractor={(item) => item.id.toString()}
-              renderItem={({ item }) => <InventoryItemCard item={item} />}
-              scrollEnabled={false}
-              showsVerticalScrollIndicator={false}
-            />
-          ) : (
-            <View style={styles.emptyState}>
-              <Package size={40} color="#9CA3AF" strokeWidth={1.5} />
-              <Text style={styles.emptyTitle}>No Items Found</Text>
-              <Text style={styles.emptySubtitle}>
-                {searchQuery || selectedCategory !== 'all' 
-                  ? 'Try adjusting your search or filters'
-                  : 'No inventory items available.'
-                }
-              </Text>
+          {selectedItems.length > 0 && (
+            <View style={styles.selectedIndicator}>
+              <Text style={styles.selectedCount}>{totalSelected}</Text>
             </View>
           )}
         </View>
-      </ScrollView>
 
-      {/* Selected Items Summary & Confirm Button */}
-      {selectedItems.length > 0 && (
-        <View style={styles.bottomSection}>
-          <View style={styles.selectedSummary}>
-            <View style={styles.summaryInfo}>
-              <Text style={styles.summaryTitle}>Selected Items</Text>
-              <Text style={styles.summarySubtitle}>
-                {selectedItems.length} types, {totalSelected} total items
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={styles.confirmButton}
-              onPress={handleConfirmSelection}
-            >
-              <ShoppingCart size={16} color="#FFFFFF" strokeWidth={2} />
-              <Text style={styles.confirmButtonText}>Confirm Selection</Text>
-            </TouchableOpacity>
+        {/* Search Bar */}
+        <View style={styles.searchSection}>
+          <View style={styles.searchContainer}>
+            <Search size={16} color="#9CA3AF" strokeWidth={2} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search parts or IDs..."
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholderTextColor="#9CA3AF"
+            />
           </View>
         </View>
-      )}
-    </SafeAreaView>
+
+        {/* Filter Buttons */}
+        <View style={styles.filterSection}>
+          <ScrollView horizontal
+           showsHorizontalScrollIndicator={false}
+           >
+            <View style={styles.filterButtons}>
+              <FilterButton filter="all" label="All" count={items.length} />
+              <FilterButton filter="critical" label="Critical" count={criticalCount} />
+              <FilterButton filter="low" label="Low Stock" count={lowCount} />
+              <FilterButton filter="normal" label="Normal" count={normalCount} />
+            </View>
+          </ScrollView>
+        </View>
+
+        {/* Items List */}
+        <ScrollView style={styles.content}
+         showsVerticalScrollIndicator={false}
+        
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                fetchInventoryItems();
+              }}
+            />
+          }
+         >
+          <View style={styles.itemsSection}>
+            <Text style={styles.sectionTitle}>
+              Available Parts ({filteredItems.length})
+            </Text>
+            
+            {filteredItems.length > 0 ? (
+              <FlatList
+                data={filteredItems}
+                keyExtractor={(item) => item.id.toString()}
+                renderItem={({ item }) => <InventoryItemCard item={item} />}
+                scrollEnabled={false}
+                showsVerticalScrollIndicator={false}
+                
+              />
+            ) : (
+              <View style={styles.emptyState}>
+                <Package size={40} color="#9CA3AF" strokeWidth={1.5} />
+                <Text style={styles.emptyTitle}>No Items Found</Text>
+                <Text style={styles.emptySubtitle}>
+                  {searchQuery || selectedCategory !== 'all' 
+                    ? 'Try adjusting your search or filters'
+                    : 'No inventory items available.'
+                  }
+                </Text>
+              </View>
+            )}
+          </View>
+        </ScrollView>
+
+        {/* Selected Items Summary & Confirm Button */}
+        {selectedItems.length > 0 && (
+          <View style={styles.bottomSection}>
+            <View style={styles.selectedSummary}>
+              <View style={styles.summaryInfo}>
+                <Text style={styles.summaryTitle}>Selected Items</Text>
+                <Text style={styles.summarySubtitle}>
+                  {selectedItems.length} types, {totalSelected} total items
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={styles.confirmButton}
+                onPress={handleConfirmSelection}
+              >
+                <ShoppingCart size={16} color="#FFFFFF" strokeWidth={2} />
+                <Text style={styles.confirmButtonText}>Confirm Selection</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+    
+
+      </SafeAreaView>
+
+      
+    </>
+      
+
+
   );
 }
 
@@ -451,6 +640,10 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontWeight: '500',
     marginTop: 1,
+  },
+
+  listContainer: {
+    padding: 15,
   },
   selectedIndicator: {
     width: 32,

@@ -184,10 +184,12 @@ export default function SilverManufacturingApp() {
         apiClient.get("maintenance/fetch-item/total_machine_count"),
       ]);
 
+      console.log(taskRes.data,'taskRes.data--------');
+      
       setStatsData({
         completed: taskRes.data?.completed ?? 0,
         pending_regular_maintenance:
-          taskRes.data?.pending_regular_maintenance ?? 0,
+          taskRes.data?.pending_regular_maintanence ?? 0,
         total_machine_count: machineRes.data?.total_machine_count ?? 0,
       });
     } catch (err) {
