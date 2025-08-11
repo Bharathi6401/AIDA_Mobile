@@ -72,16 +72,16 @@ export default function InventoryManagementScreen() {
       setLoading(true);
        console.log('Fetching inventory items...');
       const response = await apiClient.get('maintenance/fetch-item/inventory-app');
-      console.log('Inventory API Response:', response.data);
+      // console.log('Inventory API Response:', response.data);
 
-      if (Array.isArray(response.data)) {
-        response.data.forEach((item, index) => {
-          console.log(`🔢 Item ${index + 1}:`, item);
-          console.log(`📦 Available Quantity: ${item.count_no || 'N/A'}`);
-        });
-      } else {
-        console.warn('⚠️ response.data is not an array:', response.data);
-      }
+      // if (Array.isArray(response.data)) {
+      //   response.data.forEach((item, index) => {
+      //     console.log(`🔢 Item ${index + 1}:`, item);
+      //     console.log(`📦 Available Quantity: ${item.count_no || 'N/A'}`);
+      //   });
+      // } else {
+      //   console.warn('⚠️ response.data is not an array:', response.data);
+      // }
       setItems(response.data);
       Toast.show({
         type: "success",

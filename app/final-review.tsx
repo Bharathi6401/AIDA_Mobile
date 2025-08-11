@@ -81,16 +81,17 @@ export default function FinalReviewScreen() {
   const selectedInventory = useInventoryStore((state) => state.selectedInventory);
 
   console.log('Inventory store: using Redux', selectedInventory);
+  console.log('taskReview', taskReview);
   // console.log('parsedInventory', parsedInventory);
 
   useEffect(() => {
     loadTaskData();
   }, []);
 
-  if (selectedInventory) {
-    console.log(selectedInventory.taskId);
-    console.log(selectedInventory.items);
-  }
+  // if (selectedInventory) {
+  //   console.log(selectedInventory.taskId);
+  //   console.log(selectedInventory.items);
+  // }
 
 
 
@@ -125,7 +126,7 @@ export default function FinalReviewScreen() {
         ],
         // usedInventory : usedInventory,
         // usedInventory: parsedInventory ?? [],
-        usedInventory: selectedInventory.items,
+        usedInventory: selectedInventory ? selectedInventory.items : [],
         // taskId: selectedInventory.taskId,
 
         totalTimeSpent: hasIncompleteWork ? 45 : 90, // minutes
@@ -135,7 +136,7 @@ export default function FinalReviewScreen() {
       setTaskReview(mockTaskReview);
     } catch (error) {
       console.error('Error loading task data:', error);
-      Alert.alert('Error', 'Failed to load task data');
+      // Alert.alert('Error', 'Failed to load task data');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -153,8 +154,13 @@ export default function FinalReviewScreen() {
     if (!taskReview) return;
     console.log('log---');
     
-
- 
+    if (!issue || !actionTaken || !pendingAction) {
+    Alert.alert(
+      "Missing Required Fields",
+      "Please fill in 'Issue', 'Action Taken', and 'Pending Action' before completing the task."
+    );
+    return; 
+    }
 
     setIsSubmitting(true);
 
