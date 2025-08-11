@@ -1435,7 +1435,7 @@
 
 // app/machine-files.tsx
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   ScrollView,
   ActivityIndicator,
@@ -1443,67 +1443,115 @@ import {
   TouchableOpacity,
   View,
   StyleSheet,
+  RefreshControl,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import apiClient from "@/lib/apiClient";
 
 export default function MachineFilesScreen() {
   const [machineData, setMachineData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const router = useRouter();
   const params = useLocalSearchParams(); // contains assetMasterId
 
-  useEffect(() => {
-    const fetchMachineFiles = async () => {
-      try {
-        const res = await apiClient.post("/maintenance/fetch-item/getfiles", {
-          id: params.assetMasterId,
-        });
+  const fetchMachineFiles = async () => {
+    try {
+      const res = await apiClient.post("/maintenance/fetch-item/getfiles", {
+        id: params.assetMasterId,
+      });
 
-        if (Array.isArray(res.data)) {
-          setMachineData(res.data);
-        }
-      } catch (error) {
-        console.error("Failed to fetch machines:", error);
-      } finally {
-        setLoading(false);
+      if (Array.isArray(res.data)) {
+        setMachineData(res.data);
       }
-    };
+    } catch (error) {
+      console.error("Failed to fetch machines:", error);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
 
+  useEffect(() => {
     fetchMachineFiles();
   }, [params.assetMasterId]);
 
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    fetchMachineFiles();
+  }, []);
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      {loading ? (
-        <ActivityIndicator size="large" color="#007bff" />
-      ) : (
-        machineData?.map((item: any, index: number) => (
-          <TouchableOpacity
-            key={index}
-            style={styles.machineInfo}
-            onPress={async () => {
-              router.push({
-                pathname: "/image_view",
-                params: {
-                  files: JSON.stringify(item.files),
-                },
-              });
-              
-            }}
-          >
-            <Text style={styles.machineKey}>Key: {item.key}</Text>
-            <Text style={styles.machineDescription}>
-              Description: {item.description}
-            </Text>
-          </TouchableOpacity>
-        ))
-      )}
-    </ScrollView>
+    <View style={{ flex: 1 }}>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.backButton}
+        >
+          <Ionicons name="arrow-back" size={24} color="#000" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Image Video Guidance</Text>
+      </View>
+
+      {/* Scrollable content with pull-to-refresh */}
+      <ScrollView
+        contentContainerStyle={styles.container}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
+        {loading && !refreshing ? (
+          <ActivityIndicator size="large" color="#007bff" />
+        ) : (
+          machineData?.map((item: any, index: number) => (
+            <TouchableOpacity
+              key={index}
+              style={styles.machineInfo}
+              onPress={() => {
+                router.push({
+                  pathname: "/image_view",
+                  params: {
+                    files: JSON.stringify(item.files),
+                    keyName: item.key,
+                  },
+                });
+              }}
+            >
+              <View style={styles.tileBox}>
+                <Text style={styles.tileKey}>{item.key}</Text>
+                <Text style={styles.tileDescription}>{item.description}</Text>
+              </View>
+            </TouchableOpacity>
+          ))
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    backgroundColor: "#fff",
+    elevation: 2,
+    borderBottomWidth: 1,
+    borderBottomColor: "#ddd",
+  },
+  backButton: {
+    marginRight: 8,
+    padding: 4,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#000",
+  },
   container: {
     padding: 16,
   },
@@ -1513,12 +1561,35 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     marginBottom: 12,
   },
-  machineKey: {
-    fontWeight: "bold",
-    fontSize: 16,
+  tileBox: {
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "#ddd",
+    elevation: 1,
   },
-  machineDescription: {
-    color: "#333",
-    marginTop: 6,
+tileKey: {
+  fontWeight: "bold",
+  fontSize: 16,
+  marginBottom: 5,
+  color: "#000000ff", 
+  backgroundColor: "#8db888ff", 
+  paddingHorizontal: 10,
+  paddingVertical: 4,
+  borderRadius: 10, 
+  alignSelf: "flex-start", 
+  shadowColor: "#000",
+  shadowOpacity: 0.2,
+  shadowRadius: 2,
+  shadowOffset: { width: 0, height: 1 },
+  elevation: 2,
+  letterSpacing: 0.5,
+},
+
+  tileDescription: {
+    fontSize: 14,
+    color: "#555",
+    lineHeight: 20,
   },
 });
