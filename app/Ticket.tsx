@@ -295,29 +295,38 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#F1F5F9",
   },
-  header: {
+   header: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 12,
-    paddingTop: 50,
+    paddingTop: 30,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderColor: "#E2E8F0",
+    borderBottomColor: "#e0e0e0",
   },
   backButton: {
-    padding: 6,
+    padding: 4,
   },
   headerCenter: {
-    marginLeft: 12,
+    flex: 1,
+    marginLeft: 8,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#1E293B",
+    color: "#333",
   },
   headerSubtitle: {
     fontSize: 12,
-    color: "#64748B",
+    color: "#666",
+  },
+  headerActions: {
+    flexDirection: "row",
+  },
+  headerAction: {
+    padding: 8,
+    marginLeft: 4,
   },
   searchRow: {
     paddingHorizontal: 12,

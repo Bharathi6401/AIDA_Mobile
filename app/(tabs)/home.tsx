@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   },
   statsSection: {
     paddingHorizontal: 20,
-    marginTop: 19,
+    marginTop: 18,
   },
   sectionTitle: {
     fontSize: 24,

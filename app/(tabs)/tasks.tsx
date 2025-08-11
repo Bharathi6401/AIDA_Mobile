@@ -53,7 +53,7 @@ const TaskItem = ({
       case 1:
         return { text: "In Progress", color: "#1E90FF" };
       case 2:
-        return { text: "NotApproved", color: "#FFA500" };
+        return { text: "Yet to be approved", color: "#FFA500" };
       case 3:  
         return { text: "Completed", color: "#32CD32" };
       default:
@@ -153,7 +153,7 @@ const Tasks = () => {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<
-    "all" | "pending" | "inprogress" |"NotApproved" | "completed"
+    "all" | "pending" | "inprogress" |"Yet to be approved" | "completed"
   >("all");
   const { userData } = useAuthStore();
 
@@ -194,7 +194,7 @@ const Tasks = () => {
     if (filter === "all") return true;
     if (filter === "pending") return task.status === 0;
     if (filter === "inprogress") return task.status === 1;
-    if (filter === "NotApproved") return task.status === 2;
+    if (filter === "Yet to be approved") return task.status === 2;
     if (filter === "completed") return task.status === 3;
     return true;
   });
@@ -214,14 +214,14 @@ const Tasks = () => {
           {filteredTasks.length} tasks assigned to you
         </Text>
       </View>
-      <View style={styles.headerActions}>
+      {/* <View style={styles.headerActions}>
         <TouchableOpacity style={styles.headerAction}>
           <Search size={20} color="#64748B" />
         </TouchableOpacity>
         <TouchableOpacity style={styles.headerAction}>
           <Filter size={20} color="#64748B" />
         </TouchableOpacity>
-      </View>
+      </View> */}
     </View>
 
     {/* Task List */}
@@ -255,7 +255,7 @@ const Tasks = () => {
 
     {/* Filters */}
     <View style={styles.filters}>
-      {["all", "pending", "inprogress","NotApproved","completed"].map((type) => (
+      {["all", "pending", "inprogress","Yet to be approved","completed"].map((type) => (
         <TouchableOpacity
           key={type}
           style={[
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: 50,
+    paddingTop: 30,
     paddingHorizontal: 16,
     paddingVertical: 14,
     backgroundColor: "#fff",

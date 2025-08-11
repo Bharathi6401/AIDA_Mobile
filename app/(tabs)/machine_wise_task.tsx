@@ -647,14 +647,14 @@ const MachineWiseTask = () => {
           <Text style={styles.headerTitle}>Machine Wise Tasks</Text>
           <Text style={styles.headerSubtitle}>Inspection Dashboard</Text>
         </View>
-        <View style={styles.headerActions}>
+        {/* <View style={styles.headerActions}>
           <TouchableOpacity style={styles.headerAction}>
             <Search size={20} color="#64748B" strokeWidth={2} />
           </TouchableOpacity>
           <TouchableOpacity style={styles.headerAction}>
             <Filter size={20} color="#64748B" strokeWidth={2} />
           </TouchableOpacity>
-        </View>
+        </View> */}
       </View>
 
       <FlatList
@@ -758,7 +758,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: 50,
+    paddingTop: 30,
     paddingHorizontal: 16,
     paddingVertical: 14,
     backgroundColor: "#fff",

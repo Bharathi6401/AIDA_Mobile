@@ -320,8 +320,8 @@ export default function Header() {
 const styles = StyleSheet.create({
   headerWrapper: {
     backgroundColor: "#F8FAFC",
-    paddingHorizontal: 20,
-    // paddingTop: 48,
+    paddingHorizontal: 30,
+    paddingTop: 20,
     paddingBottom: 10,
     borderBottomWidth: 1,
     borderBottomColor: "#E2E8F0",

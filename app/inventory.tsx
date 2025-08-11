@@ -307,9 +307,9 @@ const InventoryPage = () => {
           <Text style={styles.headerTitle}>Inventory</Text>
           <Text style={styles.headerSubtitle}>Parts & Stock Management</Text>
         </View>
-        <TouchableOpacity style={styles.headerAction}>
+        {/* <TouchableOpacity style={styles.headerAction}>
           <Filter size={20} color="#64748B" strokeWidth={2} />
-        </TouchableOpacity>
+        </TouchableOpacity> */}
       </View>
 
       <ScrollView
@@ -423,39 +423,35 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: 60,
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-    backgroundColor: "#FFFFFF",
+    paddingTop: 30,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 3,
+    borderBottomColor: "#e0e0e0",
   },
   backButton: {
-    padding: 8,
-    marginRight: 12,
+    padding: 4,
   },
   headerCenter: {
     flex: 1,
+    marginLeft: 8,
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: "#1E293B",
-    letterSpacing: -0.5,
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#333",
   },
   headerSubtitle: {
-    fontSize: 14,
-    color: "#64748B",
-    fontWeight: "500",
-    marginTop: 2,
+    fontSize: 12,
+    color: "#666",
+  },
+  headerActions: {
+    flexDirection: "row",
   },
   headerAction: {
     padding: 8,
+    marginLeft: 4,
   },
   content: {
     flex: 1,

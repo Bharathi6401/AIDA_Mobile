@@ -346,43 +346,38 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
 
-  // Header
-header: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  paddingTop: 40,
-  paddingHorizontal: 16,
-  paddingVertical: 14,
-  backgroundColor: '#fff',
-  borderBottomWidth: 1,
-  borderBottomColor: '#e0e0e0',
-},
-
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingTop: 30,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#e0e0e0",
+  },
   backButton: {
-    padding: 8,
-    marginRight: 12,
+    padding: 4,
   },
   headerCenter: {
     flex: 1,
+    marginLeft: 8,
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: "#1E293B",
-    letterSpacing: -0.5,
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#333",
   },
   headerSubtitle: {
-    fontSize: 14,
-    color: "#64748B",
-    fontWeight: "500",
-    marginTop: 2,
+    fontSize: 12,
+    color: "#666",
   },
   headerActions: {
     flexDirection: "row",
   },
   headerAction: {
     padding: 8,
-    marginLeft: 8,
+    marginLeft: 4,
   },
 
   // Content
