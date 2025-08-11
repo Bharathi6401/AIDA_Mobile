@@ -201,16 +201,18 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { VideoView, useVideoPlayer } from "expo-video";
 import * as FileSystem from "expo-file-system";
 import apiClient from "@/lib/apiClient";
+import { Ionicons } from "@expo/vector-icons";
 
 const { width } = Dimensions.get("window");
 
 export default function ImageViewerScreen() {
-  const { files } = useLocalSearchParams();
+  const { files, keyName,Description } = useLocalSearchParams();
   const fileList = JSON.parse(files);
+  const router = useRouter();
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [mediaUri, setMediaUri] = useState<string | null>(null);
@@ -449,6 +451,15 @@ export default function ImageViewerScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.container}>
+<View style={styles.header}>
+  <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+    <Ionicons name="arrow-back" size={24} color="#000" />
+  </TouchableOpacity>
+  <Text style={styles.headerTitle} numberOfLines={1}>
+    {keyName}
+  </Text>
+</View>
+
         {loading && (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#4c8bf5" />
@@ -521,12 +532,37 @@ const styles = StyleSheet.create({
     backgroundColor: "#f5f6fa",
   },
   container: {
-    paddingVertical: 20,
-    alignItems: "center",
+    alignItems: "center"
   },
+header: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "flex-start", 
+  paddingVertical: 14,
+  paddingTop: 20,
+  paddingBottom: 20,
+  paddingHorizontal: 20,
+  backgroundColor: "#fff",
+  elevation: 2,
+  borderBottomWidth: 1,
+  borderBottomColor: "#ddd",
+  width: "100%", 
+},
+backButton: {
+  marginRight: 8,
+  padding: 4,
+},
+headerTitle: {
+  fontSize: 18,
+  fontWeight: "bold",
+  color: "#000",
+},
+
+
   media: {
     width: width - 40,
     height: 300,
+    marginTop:30,
     marginBottom: 20,
     borderRadius: 10,
     backgroundColor: "#eee",
@@ -556,6 +592,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#ddd",
   },
+  
   errorText: {
     fontSize: 16,
     color: "#e74c3c",
@@ -604,6 +641,30 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "500",
     color: "#333",
+  },
+
+
+  imageContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#000",
+  },
+  image: {
+    width: "100%",
+    height: "100%",
+  },
+
+  progressFill: {
+    height: "100%",
+    backgroundColor: "#007bff",
+  },
+    navContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: 40,
+    paddingVertical: 10,
+    backgroundColor: "#fff",
   },
 })
 

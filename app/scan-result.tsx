@@ -141,7 +141,7 @@ export default function ScanResultScreen() {
               <View style={styles.machineIcon}>
                 <Monitor size={20} color="#4F46E5" strokeWidth={2} />
               </View>
-              <Text style={styles.machineLabel}>Machine ID</Text>
+              <Text style={styles.machineLabel}>Machine Name</Text>
               <Text style={styles.machineId}>{machineId || 'Unknown'}</Text>
               {taskId && <Text style={styles.taskId}>Task: {taskId}</Text>}
             </View>
