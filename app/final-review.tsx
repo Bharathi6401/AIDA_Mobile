@@ -127,7 +127,13 @@ export default function FinalReviewScreen() {
         ],
         // usedInventory : usedInventory,
         // usedInventory: parsedInventory ?? [],
-        usedInventory: selectedInventory ? selectedInventory.items : [],
+        usedInventory:
+          Array.isArray(selectedInventory)
+            ? (selectedInventory.find(inv => inv.taskId === taskId)?.items ?? [])
+            : (selectedInventory?.taskId === taskId ? selectedInventory.items ?? [] : []),
+
+        // usedInventory:selectedInventory.taskId === taskId ?  selectedInventory.items ?? [] : [],
+        
         // taskId: selectedInventory.taskId,
 
         totalTimeSpent: hasIncompleteWork ? 45 : 90, // minutes
@@ -191,19 +197,13 @@ export default function FinalReviewScreen() {
       Alert.alert(
         'Task Completed Successfully!',
         `Maintenance work for Machine ${taskReview.machineId} has been ${hasPendingTasks === 'true' ? 'recorded with pending items' : 'completed and recorded'}.\n\n• ${taskReview.completedProblems.length} problems ${hasPendingTasks === 'true' ? 'worked on' : 'resolved'}\n• ${taskReview.usedInventory.length} inventory items used\n• ${taskReview.totalTimeSpent} minutes total time${hasPendingTasks === 'true' ? '\n• Some tasks remain pending for follow-up' : ''}`,
-        // [
-        //   {
-        //     text: 'Return to tasks',
-        //     onPress: () => {
-        //       router.push({pathname:'/tasks'}); 
-        //     },
-            
-        //     // onPress: () => router.replace('/(tabs)/tasks')
-        //   }
-        // ]
+        [
+          {
+            text: 'Return to tasks',
+            onPress: () => router.push({pathname:'/tasks'})
+          }
+        ]
       );
-
-      router.push({pathname:'/tasks'}); 
     } catch (error) {
       console.error('Error completing task:', error);
       Alert.alert('Error', 'Failed to complete task. Please try again.');

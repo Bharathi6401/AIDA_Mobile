@@ -241,15 +241,6 @@ export default function InventoryManagementScreen() {
         { 
           text: 'Confirm', 
           onPress: () => {
-            // setSelectedInventory(selectedInv);
-            // router.push('/scan-result');
-            // router.push({
-            //   pathname: "/final-review", // make sure this route exists
-            //   params: {
-            //     selectedInventory: JSON.stringify(selectedInventory), // pass as string
-            //   },
-            // });
-
             useInventoryStore.getState().setSelectedInventory({
               taskId, 
               items: selectedInventory
