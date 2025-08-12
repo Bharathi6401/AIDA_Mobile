@@ -192,8 +192,8 @@ export default function FinalReviewScreen() {
         `Maintenance work for Machine ${taskReview.machineId} has been ${hasPendingTasks === 'true' ? 'recorded with pending items' : 'completed and recorded'}.\n\n• ${taskReview.completedProblems.length} problems ${hasPendingTasks === 'true' ? 'worked on' : 'resolved'}\n• ${taskReview.usedInventory.length} inventory items used\n• ${taskReview.totalTimeSpent} minutes total time${hasPendingTasks === 'true' ? '\n• Some tasks remain pending for follow-up' : ''}`,
         [
           {
-            text: 'Return to Dashboard',
-            onPress: () => router.replace('/(tabs)/home')
+            text: 'Return to tasks',
+            onPress: () => router.replace('/tasks')
           }
         ]
       );
