@@ -751,7 +751,7 @@ export default function ScanResultScreen() {
       id: 'skip',
       title: 'Review and Complete',
       description:
-        'Skip guidance and go directly to final review if you know the work',
+        'Proceed directly to the final check if you know the details.',
       icon: CheckCircle,
       color: '#7C3AED',
     },

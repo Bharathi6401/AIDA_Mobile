@@ -1448,6 +1448,8 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import apiClient from "@/lib/apiClient";
+import { scale, verticalScale, moderateScale } from '.././src/utils/responsive'
+
 
 export default function MachineFilesScreen() {
   const [machineData, setMachineData] = useState<any[]>([]);
@@ -1535,61 +1537,62 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
+    paddingTop: verticalScale(30),
     justifyContent: "flex-start",
-    paddingHorizontal: 12,
-    paddingVertical: 14,
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(14),
     backgroundColor: "#fff",
     elevation: 2,
     borderBottomWidth: 1,
     borderBottomColor: "#ddd",
   },
   backButton: {
-    marginRight: 8,
-    padding: 4,
+    marginRight: scale(8),
+    padding: scale(4),
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: moderateScale(18),
     fontWeight: "bold",
     color: "#000",
   },
   container: {
-    padding: 16,
+    padding: scale(16),
   },
   machineInfo: {
     backgroundColor: "#f1f1f1",
-    padding: 16,
-    borderRadius: 10,
-    marginBottom: 12,
+    padding: scale(16),
+    borderRadius: scale(10),
+    marginBottom: verticalScale(12),
   },
   tileBox: {
     backgroundColor: "#fff",
-    borderRadius: 8,
-    padding: 10,
+    borderRadius: scale(8),
+    padding: scale(10),
     borderWidth: 1,
     borderColor: "#ddd",
     elevation: 1,
   },
-tileKey: {
-  fontWeight: "bold",
-  fontSize: 16,
-  marginBottom: 5,
-  color: "#000000ff", 
-  backgroundColor: "#8db888ff", 
-  paddingHorizontal: 10,
-  paddingVertical: 4,
-  borderRadius: 10, 
-  alignSelf: "flex-start", 
-  shadowColor: "#000",
-  shadowOpacity: 0.2,
-  shadowRadius: 2,
-  shadowOffset: { width: 0, height: 1 },
-  elevation: 2,
-  letterSpacing: 0.5,
-},
+  tileKey: {
+    fontWeight: "bold",
+    fontSize: moderateScale(16),
+    marginBottom: verticalScale(5),
+    color: "#000000cc", // slightly transparent black for softer look
+    backgroundColor: "#8db888cc", // slight transparency for tile background
+    paddingHorizontal: scale(10),
+    paddingVertical: verticalScale(4),
+    borderRadius: scale(10),
+    alignSelf: "flex-start",
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowRadius: scale(2),
+    shadowOffset: { width: 0, height: verticalScale(1) },
+    elevation: 2,
+    letterSpacing: moderateScale(0.5),
+  },
 
   tileDescription: {
-    fontSize: 14,
+    fontSize: moderateScale(14),
     color: "#555",
-    lineHeight: 20,
+    lineHeight: verticalScale(20),
   },
 });

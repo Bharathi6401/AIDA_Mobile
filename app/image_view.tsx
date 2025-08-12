@@ -206,18 +206,24 @@ import { VideoView, useVideoPlayer } from "expo-video";
 import * as FileSystem from "expo-file-system";
 import apiClient from "@/lib/apiClient";
 import { Ionicons } from "@expo/vector-icons";
+import { scale, verticalScale, moderateScale } from '.././src/utils/responsive'
+
 
 const { width } = Dimensions.get("window");
+const horizontalPadding = 20;
+const containerWidth = width - horizontalPadding * 2;
 
 export default function ImageViewerScreen() {
   const { files, keyName,Description } = useLocalSearchParams();
   const fileList = JSON.parse(files);
   const router = useRouter();
+  
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [mediaUri, setMediaUri] = useState<string | null>(null);
   const [mediaType, setMediaType] = useState<"image" | "video" | null>(null);
   const [loading, setLoading] = useState(false);
+
 
   // Create video player instance
   const player = useVideoPlayer(mediaUri || "", (player) => {
@@ -449,7 +455,7 @@ export default function ImageViewerScreen() {
   }, []);
 
   return (
-    <View style={styles.screen}>
+    <View >
       <ScrollView contentContainerStyle={styles.container}>
 <View style={styles.header}>
   <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
@@ -527,93 +533,88 @@ export default function ImageViewerScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#f5f6fa",
-  },
   container: {
-    alignItems: "center"
+    alignItems: "center",
   },
 header: {
   flexDirection: "row",
   alignItems: "center",
-  justifyContent: "flex-start", 
-  paddingVertical: 14,
-  paddingTop: 20,
-  paddingBottom: 20,
-  paddingHorizontal: 20,
+  justifyContent: "flex-start",
+  paddingTop: verticalScale(30),  // push content down inside the header
+  paddingBottom: verticalScale(20),
+  paddingHorizontal: horizontalPadding,
   backgroundColor: "#fff",
   elevation: 2,
   borderBottomWidth: 1,
   borderBottomColor: "#ddd",
-  width: "100%", 
-},
-backButton: {
-  marginRight: 8,
-  padding: 4,
-},
-headerTitle: {
-  fontSize: 18,
-  fontWeight: "bold",
-  color: "#000",
+  width: "100%",
+  // Remove marginTop here
 },
 
+  backButton: {
+    marginRight: scale(8),
+    padding: scale(4),
+  },
+  headerTitle: {
+    fontSize: moderateScale(18),
+    fontWeight: "bold",
+    color: "#000",
+  },
 
   media: {
-    width: width - 40,
-    height: 300,
-    marginTop:30,
-    marginBottom: 20,
-    borderRadius: 10,
+    width: containerWidth,
+    height: verticalScale(300),
+    marginTop: verticalScale(30),
+    marginBottom: verticalScale(20),
+    borderRadius: moderateScale(10),
     backgroundColor: "#eee",
   },
   loadingContainer: {
-    width: width - 40,
-    height: 300,
+    width: containerWidth,
+    height: verticalScale(300),
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#f0f0f0",
-    borderRadius: 10,
-    marginBottom: 20,
+    borderRadius: moderateScale(10),
+    marginBottom: verticalScale(20),
   },
   loadingText: {
-    marginTop: 10,
-    fontSize: 16,
+    marginTop: verticalScale(10),
+    fontSize: moderateScale(16),
     color: "#666",
   },
   errorContainer: {
-    width: width - 40,
-    height: 300,
+    width: containerWidth,
+    height: verticalScale(300),
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#f8f8f8",
-    borderRadius: 10,
-    marginBottom: 20,
+    borderRadius: moderateScale(10),
+    marginBottom: verticalScale(20),
     borderWidth: 1,
     borderColor: "#ddd",
   },
-  
   errorText: {
-    fontSize: 16,
+    fontSize: moderateScale(16),
     color: "#e74c3c",
     fontWeight: "600",
   },
   errorSubText: {
-    fontSize: 14,
+    fontSize: moderateScale(14),
     color: "#666",
-    marginTop: 5,
+    marginTop: verticalScale(5),
   },
   buttonRow: {
     flexDirection: "row",
-    gap: 16,
-    marginVertical: 10,
+    marginVertical: verticalScale(10),
   },
   button: {
     backgroundColor: "#4c8bf5",
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 10,
+    paddingVertical: verticalScale(10),
+    paddingHorizontal: scale(20),
+    borderRadius: moderateScale(10),
     elevation: 2,
+    marginRight: scale(16), // to mimic gap between buttons
   },
   disabled: {
     backgroundColor: "#aaa",
@@ -621,28 +622,29 @@ headerTitle: {
   buttonText: {
     color: "white",
     fontWeight: "600",
-    fontSize: 16,
+    fontSize: moderateScale(16),
   },
   progressBarContainer: {
-    width: width - 60,
-    height: 10,
-    borderRadius: 5,
+    width: containerWidth - scale(20),
+    height: verticalScale(10),
+    borderRadius: moderateScale(5),
     backgroundColor: "#ddd",
-    marginTop: 16,
+    marginTop: verticalScale(16),
     overflow: "hidden",
+    alignSelf: "center",
   },
   progressBar: {
-    height: 10,
+    height: verticalScale(10),
     backgroundColor: "#4caf50",
-    borderRadius: 5,
+    borderRadius: moderateScale(5),
   },
   pageCount: {
-    marginTop: 8,
-    fontSize: 14,
+    marginTop: verticalScale(8),
+    fontSize: moderateScale(14),
     fontWeight: "500",
     color: "#333",
+    textAlign: "center",
   },
-
 
   imageContainer: {
     flex: 1,
@@ -659,12 +661,12 @@ headerTitle: {
     height: "100%",
     backgroundColor: "#007bff",
   },
-    navContainer: {
+
+  navContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: 40,
-    paddingVertical: 10,
+    paddingHorizontal: scale(40),
+    paddingVertical: verticalScale(10),
     backgroundColor: "#fff",
   },
-})
-
+});
