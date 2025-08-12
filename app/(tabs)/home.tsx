@@ -164,6 +164,8 @@ import { useAuthStore } from "@/store/useAuthStore";
 import apiClient from "@/lib/apiClient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect } from "expo-router";
+import { scale, verticalScale, moderateScale } from '../.././src/utils/responsive';
+
 
 
 export default function SilverManufacturingApp() {
@@ -283,58 +285,58 @@ export default function SilverManufacturingApp() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: '#F8FAFC',
   },
   content: {
     flex: 1,
   },
   scrollContainer: {
-    paddingBottom: 20,
+    paddingBottom: verticalScale(20),
   },
   statsSection: {
-    paddingHorizontal: 20,
-    marginTop: 1,
-    marginBottom:-5,
+    paddingHorizontal: scale(20),
+    marginTop: verticalScale(1),
+    marginBottom: verticalScale(-5),
   },
   sectionTitle: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: "#1E293B",
-    marginBottom: 15,
+    fontSize: moderateScale(24),
+    fontWeight: '800',
+    color: '#1E293B',
+    marginBottom: verticalScale(15),
     letterSpacing: -0.5,
   },
   statsContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
   modulesSection: {
-    paddingHorizontal: 15,
+    paddingHorizontal: scale(15),
     flex: 1,
-    marginTop:6,
-    justifyContent: "center",
+    marginTop: verticalScale(6),
+    justifyContent: 'center',
   },
   sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 24,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: verticalScale(24),
   },
   seeAllText: {
-    fontSize: 15,
-    color: "#4F46E5",
-    fontWeight: "700",
+    fontSize: moderateScale(15),
+    color: '#4F46E5',
+    fontWeight: '700',
     letterSpacing: 0.2,
   },
   modulesGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 5,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: scale(5), // Note: gap is not supported in React Native, consider margin/padding on children if needed
   },
   loaderContainer: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
