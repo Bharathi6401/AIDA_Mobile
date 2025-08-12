@@ -2,7 +2,6 @@ import React from 'react';
 import { TouchableOpacity, StyleSheet, Dimensions, Text, View, Image } from 'react-native';
 import { router } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
-
 const { width } = Dimensions.get('window');
 
 interface ModuleCardProps {
@@ -87,21 +86,20 @@ export default function ModuleCard({ module }: ModuleCardProps) {
 
 const styles = StyleSheet.create({
   moduleCard: {
-    width: (width - 80) / 2,
-    height: 130,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    marginBottom: 20,
-    overflow: 'hidden',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 8,
-    borderWidth: 1,
-    borderColor: '#F1F5F9',
-    position: 'relative',
-  },
+  flexBasis: (width - 60) / 2, // adjusts automatically for device width
+  height: width * 0.35, // proportional height
+  backgroundColor: '#FFFFFF',
+  borderRadius: 16,
+  marginBottom: 20,
+  overflow: 'hidden',
+  shadowColor: '#000000',
+  shadowOffset: { width: 0, height: 8 },
+  shadowOpacity: 0.12,
+  shadowRadius: 16,
+  elevation: 8,
+  borderWidth: 1,
+  borderColor: '#F1F5F9',
+},
 
   // Image Section
   imageContainer: {

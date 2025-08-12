@@ -20,6 +20,7 @@ export default function StatsCard({ stat }: StatsCardProps) {
 
 const styles = StyleSheet.create({
   statCard: {
+    flexBasis: '32%',
     flex: 1,
     backgroundColor: '#FFFFFF',
     padding: 12,

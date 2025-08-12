@@ -251,8 +251,8 @@ export default function SilverManufacturingApp() {
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
       <Header />
-      <ScrollView
-        contentContainerStyle={styles.scrollContainer}
+      <ScrollView scrollEnabled={false} contentContainerStyle={{ flex: 1 }}
+        
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
@@ -293,13 +293,14 @@ const styles = StyleSheet.create({
   },
   statsSection: {
     paddingHorizontal: 20,
-    marginTop: 18,
+    marginTop: 1,
+    marginBottom:-5,
   },
   sectionTitle: {
     fontSize: 24,
     fontWeight: "800",
     color: "#1E293B",
-    marginBottom: 35,
+    marginBottom: 15,
     letterSpacing: -0.5,
   },
   statsContainer: {
@@ -307,9 +308,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   modulesSection: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 15,
     flex: 1,
-    marginTop:30,
+    marginTop:6,
     justifyContent: "center",
   },
   sectionHeader: {
