@@ -50,6 +50,16 @@ interface SelectedItem {
 export default function InventoryManagementScreen() {
   const router = useRouter();
   const { machineId, taskId } = useLocalSearchParams();
+  // const { selectedInventory } = useInventoryStore();
+  const previousSelected = useInventoryStore(
+    (s) => (taskId ? s.selectedInventoryByTask?.[String(taskId)]?.items || [] : [])
+  );
+
+  const previousTotalSelected = previousSelected.reduce(
+    (sum: number, it: any) => sum + (it.quantity_used || 0),
+    0
+  );
+
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [selectedItems, setSelectedItems] = useState<SelectedItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -168,9 +178,18 @@ export default function InventoryManagementScreen() {
   // };
 
   const handleSelectItem = (item: InventoryItem, quantity: number) => {
+
+    // how many were previously selected for this same part (from store)
+    const prevQtyForItem =
+      previousSelected.find((p: any) => p.part_id === item.part_id)?.quantity_used || 0;
+
+    // how many can be selected now (remaining after previous selections)
+    const maxSelectableNow = Math.max(0, item.quantity - prevQtyForItem);
+
+
     // Prevent selecting more than available
-    if (quantity > item.quantity) {
-      Alert.alert('Error', `Only ${item.quantity} items available`);
+    if (quantity > maxSelectableNow) {
+      Alert.alert('Error', `Only ${maxSelectableNow} items available (after previous selections)`);
       return;
     }
 
@@ -181,7 +200,7 @@ export default function InventoryManagementScreen() {
     }
 
     setSelectedItems(prevSelected => {
-      const existingItem = prevSelected.find(selected => selected.id === item.id);
+      const existingIndex = prevSelected.findIndex(selected => selected.id === item.id);
 
       // If quantity is 0, remove the item if it exists
       if (quantity === 0) {
@@ -189,13 +208,11 @@ export default function InventoryManagementScreen() {
       }
 
       // If item already selected, update its quantity
-      if (existingItem) {
-        return prevSelected.map(selected =>
-          selected.id === item.id
-            ? { ...selected, selected: quantity }
-            : selected
-        );
-      }
+      if (existingIndex >= 0) {
+      return prevSelected.map((selected, idx) =>
+        idx === existingIndex ? { ...selected, selected: quantity } : selected
+      );
+    }
 
       // Otherwise, add new item with selected quantity
       return [
@@ -225,13 +242,31 @@ export default function InventoryManagementScreen() {
     }
 
     const totalItems = selectedItems.reduce((sum, item) => sum + item.selected, 0);
-    const selectedInventory = selectedItems.map(item => ({
-      id: item.id,
+    
+    const newItemsForStore  = selectedItems.map(item => ({
+      id: String(item.id),
       part_id: item.part_id,
       part_name: item.part_name,
       quantity_used: item.selected,
       source: 'chat',
     }));
+
+    const mergedSelections = [...previousSelected];
+
+    selectedItems.forEach(newItem => {
+      const existingIndex = mergedSelections.findIndex(p => p.part_id === newItem.part_id);
+      if (existingIndex >= 0) {
+        mergedSelections[existingIndex].quantity_used += newItem.selected;
+      } else {
+        mergedSelections.push({
+          id: String(newItem.id),
+          part_id: newItem.part_id,
+          part_name: newItem.part_name,
+          quantity_used: newItem.selected,
+          source: 'chat'
+        });
+      }
+    });
 
     Alert.alert(
       'Confirm Selection',
@@ -241,16 +276,14 @@ export default function InventoryManagementScreen() {
         { 
           text: 'Confirm', 
           onPress: () => {
-            useInventoryStore.getState().setSelectedInventory({
-              taskId: taskId as string, 
-              items: selectedInventory.map(item => ({
-                id: String(item.id), // convert number to string
-                part_id: item.part_id,
-                part_name: item.part_name,
-                quantity_used: item.quantity_used,
-                source: item.source
-              }))
-            });
+            if (!taskId) {
+              Alert.alert('Error', 'taskId is missing. Cannot save selection.');
+              return;
+            }
+            useInventoryStore.getState().setSelectedInventoryForTask(String(taskId), mergedSelections);
+
+            // useInventoryStore.getState().mergeSelectedInventoryForTask(String(taskId), newItemsForStore);
+
             Alert.alert('Success', 'Items have been allocated for maintenance work!');
             router.back();
           }
@@ -313,12 +346,27 @@ export default function InventoryManagementScreen() {
     return matchesSearch && status === selectedCategory;
   });
 
-  const InventoryItemCard = ({ item }: { item: InventoryItem }) => {
+  const InventoryItemCard = ({
+    item,
+    previousSelected
+  }: {
+    item: InventoryItem;
+    previousSelected: { part_id: string; quantity_used?: number }[];
+  }) => {
     const status = getItemStatus(item.quantity);
     const statusColor = getStatusColor(status);
     const StatusIcon = status === 'critical' ? AlertTriangle : status === 'low' ? AlertTriangle : CheckCircle;
     const reorderLevel = getReorderLevel(item.quantity);
     const selectedQuantity = getSelectedQuantity(item.id);
+
+    const previousSelectedQuantity =
+      previousSelected.find(prev => prev.part_id === item.part_id)?.quantity_used || 0;
+
+    // remaining available for *this session* after accounting for previous selections
+    const availableForNow = Math.max(0, item.quantity - previousSelectedQuantity);
+
+    // combined shown count = previous + now
+    const totalQuantityForItem = previousSelectedQuantity + selectedQuantity;
 
     return (
       <View style={styles.itemCard}>
@@ -331,6 +379,11 @@ export default function InventoryManagementScreen() {
               <Text style={styles.itemName}>{item.part_name}</Text>
               <Text style={styles.itemId}>ID: {item.part_id}</Text>
               <Text style={styles.itemLocation}>Available: {item.quantity}</Text>
+              {/* {previousSelectedQuantity > 0 && (
+              <Text style={{ color: '#4F46E5', fontSize: 12 }}>
+                Already Selected: {previousSelectedQuantity}
+              </Text>
+            )} */}
               <Text style={styles.reorderText}>Reorder Level: {reorderLevel}</Text>
             </View>
           </View>
@@ -339,9 +392,13 @@ export default function InventoryManagementScreen() {
         <View style={styles.selectionSection}>
           <View style={styles.quantityInfo}>
             <Text style={styles.quantityLabel}>Select for Maintenance</Text>
-            <Text style={[styles.selectedQuantity, { color: selectedQuantity > 0 ? '#4F46E5' : '#94A3B8' }]}>
-              {selectedQuantity} selected
+            <Text style={[styles.selectedQuantity, { color: totalQuantityForItem  > 0 ? '#4F46E5' : '#94A3B8' }]}>
+              {totalQuantityForItem } selected
             </Text>
+            {/* small hint: show how many can still be selected now */}
+            {/* <Text style={{ fontSize: 12, color: '#6B7280' }}>
+              {availableForNow} remaining available
+            </Text> */}
           </View>
           
           <View style={styles.quantityControls}>
@@ -355,15 +412,15 @@ export default function InventoryManagementScreen() {
             </TouchableOpacity>
             
             <View style={styles.quantityDisplay}>
-              <Text style={styles.quantityDisplayText}>{selectedQuantity}</Text>
+              <Text style={styles.quantityDisplayText}>{totalQuantityForItem}</Text>
             </View>
             
             <TouchableOpacity
-              style={[styles.quantityButton, selectedQuantity >= item.quantity && styles.quantityButtonDisabled]}
-              onPress={() => handleSelectItem(item, Math.min(item.quantity, selectedQuantity + 1))}
-              disabled={selectedQuantity >= item.quantity}
+              style={[styles.quantityButton, selectedQuantity >= availableForNow  && styles.quantityButtonDisabled]}
+              onPress={() => handleSelectItem(item, Math.min(availableForNow , selectedQuantity + 1))}
+              disabled={selectedQuantity >= availableForNow }
             >
-              <Plus size={16} color={selectedQuantity >= item.quantity ? "#94A3B8" : "#64748B" } strokeWidth={2} 
+              <Plus size={16} color={selectedQuantity >= availableForNow  ? "#94A3B8" : "#64748B" } strokeWidth={2} 
               />
             </TouchableOpacity>
           </View>
@@ -375,7 +432,7 @@ export default function InventoryManagementScreen() {
               {status.charAt(0).toUpperCase() + status.slice(1)}
             </Text>
           </View>
-          {selectedQuantity > 0 && (
+          {totalQuantityForItem  > 0 && (
             <View style={styles.selectedBadge}>
               <CheckCircle size={12} color="#10B981" strokeWidth={2} />
               <Text style={styles.selectedBadgeText}>Selected</Text>
@@ -441,6 +498,8 @@ export default function InventoryManagementScreen() {
   const lowCount = items.filter(item => getItemStatus(item.quantity) === 'low').length;
   const normalCount = items.filter(item => getItemStatus(item.quantity) === 'normal').length;
   const totalSelected = selectedItems.reduce((sum, item) => sum + item.selected, 0);
+  const combinedTotalSelected = previousTotalSelected + totalSelected;
+
 
   // {showFinalReview ? (
   //  <FinalReviewScreen selectedInventory={finalInventory} />
@@ -469,11 +528,12 @@ export default function InventoryManagementScreen() {
               {machineId ? `Machine: ${machineId}` : 'Choose items for maintenance'}
             </Text>
           </View>
-          {selectedItems.length > 0 && (
+          {(previousTotalSelected > 0 || totalSelected > 0) && (
             <View style={styles.selectedIndicator}>
-              <Text style={styles.selectedCount}>{totalSelected}</Text>
+              <Text style={styles.selectedCount}>{combinedTotalSelected}</Text>
             </View>
           )}
+
         </View>
 
         {/* Search Bar */}
@@ -522,12 +582,17 @@ export default function InventoryManagementScreen() {
             <Text style={styles.sectionTitle}>
               Available Parts ({filteredItems.length})
             </Text>
+
+           
+
             
             {filteredItems.length > 0 ? (
               <FlatList
                 data={filteredItems}
                 keyExtractor={(item) => item.id.toString()}
-                renderItem={({ item }) => <InventoryItemCard item={item} />}
+                renderItem={({ item }) => 
+                <InventoryItemCard item={item} previousSelected={previousSelected}
+                />}
                 scrollEnabled={false}
                 showsVerticalScrollIndicator={false}
                 

@@ -14,11 +14,18 @@ interface SelectedInventory {
 }
 
 interface InventoryStore {
-  selectedInventory: SelectedInventory | null;
-  setSelectedInventory: (data: SelectedInventory) => void;
+  selectedInventoryByTask: Record<string, SelectedInventory>;
+  setSelectedInventoryForTask: (taskId: string, items: InventoryItem[]) => void;
 }
 
 export const useInventoryStore = create<InventoryStore>((set) => ({
-  selectedInventory: null,
-  setSelectedInventory: (data) => set({ selectedInventory: data }),
+  selectedInventoryByTask: {},
+
+  setSelectedInventoryForTask: (taskId, items) =>
+    set((state) => ({
+      selectedInventoryByTask: {
+        ...state.selectedInventoryByTask,
+        [taskId]: { taskId, items },
+      },
+    })),
 }));
