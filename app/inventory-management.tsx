@@ -242,9 +242,15 @@ export default function InventoryManagementScreen() {
           text: 'Confirm', 
           onPress: () => {
             useInventoryStore.getState().setSelectedInventory({
-              taskId, 
-              items: selectedInventory
-              });
+              taskId: taskId as string, 
+              items: selectedInventory.map(item => ({
+                id: String(item.id), // convert number to string
+                part_id: item.part_id,
+                part_name: item.part_name,
+                quantity_used: item.quantity_used,
+                source: item.source
+              }))
+            });
             Alert.alert('Success', 'Items have been allocated for maintenance work!');
             router.back();
           }
