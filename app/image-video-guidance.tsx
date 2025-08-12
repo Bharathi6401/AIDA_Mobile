@@ -1435,6 +1435,168 @@
 
 // app/machine-files.tsx
 
+// import React, { useEffect, useState, useCallback } from "react";
+// import {
+//   ScrollView,
+//   ActivityIndicator,
+//   Text,
+//   TouchableOpacity,
+//   View,
+//   StyleSheet,
+//   RefreshControl,
+// } from "react-native";
+// import { useLocalSearchParams, useRouter } from "expo-router";
+// import { Ionicons } from "@expo/vector-icons";
+// import apiClient from "@/lib/apiClient";
+// import { scale, verticalScale, moderateScale } from '.././src/utils/responsive'
+
+
+// export default function MachineFilesScreen() {
+//   const [machineData, setMachineData] = useState<any[]>([]);
+//   const [loading, setLoading] = useState(true);
+//   const [refreshing, setRefreshing] = useState(false);
+//   const router = useRouter();
+//   const params = useLocalSearchParams(); // contains assetMasterId
+
+//   const fetchMachineFiles = async () => {
+//     try {
+//       const res = await apiClient.post("/maintenance/fetch-item/getfiles", {
+//         id: params.assetMasterId,
+//       });
+
+//       if (Array.isArray(res.data)) {
+//         setMachineData(res.data);
+//       }
+//     } catch (error) {
+//       console.error("Failed to fetch machines:", error);
+//     } finally {
+//       setLoading(false);
+//       setRefreshing(false);
+//     }
+//   };
+
+//   useEffect(() => {
+//     fetchMachineFiles();
+//   }, [params.assetMasterId]);
+
+//   const onRefresh = useCallback(() => {
+//     setRefreshing(true);
+//     fetchMachineFiles();
+//   }, []);
+
+//   return (
+//     <View style={{ flex: 1 }}>
+//       {/* Header */}
+//       <View style={styles.header}>
+//         <TouchableOpacity
+//           onPress={() => router.back()}
+//           style={styles.backButton}
+//         >
+//           <Ionicons name="arrow-back" size={24} color="#000" />
+//         </TouchableOpacity>
+//         <Text style={styles.headerTitle}>Image Video Guidance</Text>
+//       </View>
+
+//       {/* Scrollable content with pull-to-refresh */}
+//       <ScrollView
+//         contentContainerStyle={styles.container}
+//         refreshControl={
+//           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+//         }
+//       >
+//         {loading && !refreshing ? (
+//           <ActivityIndicator size="large" color="#007bff" />
+//         ) : (
+//           machineData?.map((item: any, index: number) => (
+//             <TouchableOpacity
+//               key={index}
+//               style={styles.machineInfo}
+//               onPress={() => {
+//                 router.push({
+//                   pathname: "/image_view",
+//                   params: {
+//                     files: JSON.stringify(item.files),
+//                     keyName: item.key,
+//                   },
+//                 });
+//               }}
+//             >
+//               <View style={styles.tileBox}>
+//                 <Text style={styles.tileKey}>{item.key}</Text>
+//                 <Text style={styles.tileDescription}>{item.description}</Text>
+//               </View>
+//             </TouchableOpacity>
+//           ))
+//         )}
+//       </ScrollView>
+//     </View>
+//   );
+// }
+
+// const styles = StyleSheet.create({
+//   header: {
+//     flexDirection: "row",
+//     alignItems: "center",
+//     paddingTop: verticalScale(30),
+//     justifyContent: "flex-start",
+//     paddingHorizontal: scale(12),
+//     paddingVertical: verticalScale(14),
+//     backgroundColor: "#fff",
+//     elevation: 2,
+//     borderBottomWidth: 1,
+//     borderBottomColor: "#ddd",
+//   },
+//   backButton: {
+//     marginRight: scale(8),
+//     padding: scale(4),
+//   },
+//   headerTitle: {
+//     fontSize: moderateScale(18),
+//     fontWeight: "bold",
+//     color: "#000",
+//   },
+//   container: {
+//     padding: scale(16),
+//   },
+//   machineInfo: {
+//     backgroundColor: "#f1f1f1",
+//     padding: scale(16),
+//     borderRadius: scale(10),
+//     marginBottom: verticalScale(12),
+//   },
+//   tileBox: {
+//     backgroundColor: "#fff",
+//     borderRadius: scale(8),
+//     padding: scale(10),
+//     borderWidth: 1,
+//     borderColor: "#ddd",
+//     elevation: 1,
+//   },
+//   tileKey: {
+//     fontWeight: "bold",
+//     fontSize: moderateScale(16),
+//     marginBottom: verticalScale(5),
+//     color: "#000000cc", // slightly transparent black for softer look
+//     backgroundColor: "#8db888cc", // slight transparency for tile background
+//     paddingHorizontal: scale(10),
+//     paddingVertical: verticalScale(4),
+//     borderRadius: scale(10),
+//     alignSelf: "flex-start",
+//     shadowColor: "#000",
+//     shadowOpacity: 0.2,
+//     shadowRadius: scale(2),
+//     shadowOffset: { width: 0, height: verticalScale(1) },
+//     elevation: 2,
+//     letterSpacing: moderateScale(0.5),
+//   },
+
+//   tileDescription: {
+//     fontSize: moderateScale(14),
+//     color: "#555",
+//     lineHeight: verticalScale(20),
+//   },
+// });
+
 import React, { useEffect, useState, useCallback } from "react";
 import {
   ScrollView,
@@ -1445,18 +1607,60 @@ import {
   StyleSheet,
   RefreshControl,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import apiClient from "@/lib/apiClient";
-import { scale, verticalScale, moderateScale } from '.././src/utils/responsive'
-
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { scale, verticalScale, moderateScale } from ".././src/utils/responsive";
 
 export default function MachineFilesScreen() {
   const [machineData, setMachineData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [seenKeys, setSeenKeys] = useState<string[]>([]);
+  const [lastOpenedKey, setLastOpenedKey] = useState<string | null>(null); // Track last opened key
   const router = useRouter();
-  const params = useLocalSearchParams(); // contains assetMasterId
+  const params = useLocalSearchParams();
+
+  const STORAGE_KEY = "seen_keys";
+
+  const resetSeenKeys = async () => {
+    try {
+      await AsyncStorage.removeItem(STORAGE_KEY);
+      setSeenKeys([]);
+    } catch (error) {
+      console.error("Failed to reset seen keys", error);
+    }
+  };
+
+  const loadSeenKeys = async () => {
+    try {
+      const saved = await AsyncStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        setSeenKeys(JSON.parse(saved));
+      } else {
+        setSeenKeys([]);
+      }
+    } catch (e) {
+      console.error("Failed to load seen keys", e);
+    }
+  };
+
+  const saveSeenKeys = async (keys: string[]) => {
+    try {
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(keys));
+    } catch (e) {
+      console.error("Failed to save seen keys", e);
+    }
+  };
+
+  const markKeyAsSeen = async (key: string) => {
+    if (!seenKeys.includes(key)) {
+      const updatedKeys = [...seenKeys, key];
+      setSeenKeys(updatedKeys);
+      await saveSeenKeys(updatedKeys);
+    }
+  };
 
   const fetchMachineFiles = async () => {
     try {
@@ -1475,23 +1679,33 @@ export default function MachineFilesScreen() {
     }
   };
 
-  useEffect(() => {
-    fetchMachineFiles();
-  }, [params.assetMasterId]);
+useEffect(() => {
+  fetchMachineFiles();
+  loadSeenKeys();  // load stored seen keys on mount
+}, [params.assetMasterId]);
 
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    fetchMachineFiles();
-  }, []);
+  // When screen gains focus, if lastOpenedKey exists, mark it seen and clear lastOpenedKey
+  useFocusEffect(
+    useCallback(() => {
+      if (lastOpenedKey) {
+        markKeyAsSeen(lastOpenedKey);
+        setLastOpenedKey(null);
+      }
+      loadSeenKeys();
+    }, [lastOpenedKey])
+  );
+
+const onRefresh = useCallback(() => {
+  setRefreshing(true);
+  resetSeenKeys();  // clear seen keys only on manual refresh
+  fetchMachineFiles();
+}, []);
 
   return (
     <View style={{ flex: 1 }}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backButton}
-        >
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color="#000" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Image Video Guidance</Text>
@@ -1500,33 +1714,46 @@ export default function MachineFilesScreen() {
       {/* Scrollable content with pull-to-refresh */}
       <ScrollView
         contentContainerStyle={styles.container}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {loading && !refreshing ? (
-          <ActivityIndicator size="large" color="#007bff" />
+          <ActivityIndicator size="large" color="#000000ff" />
         ) : (
-          machineData?.map((item: any, index: number) => (
-            <TouchableOpacity
-              key={index}
-              style={styles.machineInfo}
-              onPress={() => {
-                router.push({
-                  pathname: "/image_view",
-                  params: {
-                    files: JSON.stringify(item.files),
-                    keyName: item.key,
-                  },
-                });
-              }}
-            >
-              <View style={styles.tileBox}>
-                <Text style={styles.tileKey}>{item.key}</Text>
-                <Text style={styles.tileDescription}>{item.description}</Text>
-              </View>
-            </TouchableOpacity>
-          ))
+          machineData?.map((item: any, index: number) => {
+            const isSeen = seenKeys.includes(item.key);
+
+            return (
+              <TouchableOpacity
+                key={index}
+                style={styles.machineInfo}
+                activeOpacity={1} 
+                onPress={() => {
+                  setLastOpenedKey(item.key); // Set key to mark after return
+                  router.push({
+                    pathname: "/image_view",
+                    params: {
+                      files: JSON.stringify(item.files),
+                      keyName: item.key,
+                    },
+                  });
+                }}
+              >
+                <View style={styles.tileBox}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <Text style={styles.tileKey}>{item.key}</Text>
+                    {isSeen && <Text style={styles.viewedText}>Viewed</Text>}
+                  </View>
+                  <Text style={styles.tileDescription}>{item.description}</Text>
+                </View>
+              </TouchableOpacity>
+            );
+          })
         )}
       </ScrollView>
     </View>
@@ -1576,8 +1803,8 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     fontSize: moderateScale(16),
     marginBottom: verticalScale(5),
-    color: "#000000cc", // slightly transparent black for softer look
-    backgroundColor: "#8db888cc", // slight transparency for tile background
+    color: "#000000cc",
+    backgroundColor: "#8db888cc",
     paddingHorizontal: scale(10),
     paddingVertical: verticalScale(4),
     borderRadius: scale(10),
@@ -1589,10 +1816,14 @@ const styles = StyleSheet.create({
     elevation: 2,
     letterSpacing: moderateScale(0.5),
   },
-
   tileDescription: {
     fontSize: moderateScale(14),
     color: "#555",
     lineHeight: verticalScale(20),
+  },
+  viewedText: {
+    color: "#4caf50", // green
+    fontWeight: "bold",
+    fontSize: moderateScale(14),
   },
 });

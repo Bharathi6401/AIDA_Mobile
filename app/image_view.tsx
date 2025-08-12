@@ -207,6 +207,8 @@ import * as FileSystem from "expo-file-system";
 import apiClient from "@/lib/apiClient";
 import { Ionicons } from "@expo/vector-icons";
 import { scale, verticalScale, moderateScale } from '.././src/utils/responsive'
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 
 
 const { width } = Dimensions.get("window");
