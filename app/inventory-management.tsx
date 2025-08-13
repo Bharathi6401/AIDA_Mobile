@@ -56,34 +56,27 @@ interface SelectedItem {
 
 export default function InventoryManagementScreen() {
   const router = useRouter();
+  const store = useInventoryStore();
   const { machineId, taskId } = useLocalSearchParams();
-  // const { selectedInventory } = useInventoryStore();
-
-  const previousSelected: {
-    part_id: string;
-    quantity_used?: number;
-    id?: string;
-    part_name?: string;
-  }[] = useInventoryStore((s) =>
-    taskId ? s.selectedInventoryByTask?.[String(taskId)]?.items || [] : []
-  );
-
-  // const previousSelected: InventoryItem[] = useInventoryStore(
-  //   (state) => state.selectedInventoryByTask[String(taskId)]?.items || []
-  // );
 
   const selectedInventoryByTask = useInventoryStore(
     (state) => state.selectedInventoryByTask
   );
 
-  const previousTotalSelected = previousSelected.reduce(
+  const previousSelected = selectedInventoryByTask?.[taskId?.toString()]?.items ?? [];
+
+  const [sessionSelectedMap, setSessionSelectedMap] = useState<Record<string, number>>(
+    () =>
+      previousSelected.reduce((map, item) => {
+        map[item.part_id] = item.quantity_used;
+        return map;
+      }, {} as Record<string, number>)
+  );
+
+  const previousTotalSelected = previousSelected?.reduce(
     (sum: number, it: any) => sum + (it.quantity_used || 0),
     0
   );
-
-  const [sessionSelectedMap, setSessionSelectedMap] = useState<
-    Record<string, number>
-  >({});
 
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [selectedItems, setSelectedItems] = useState<SelectedItem[]>([]);
@@ -97,21 +90,18 @@ export default function InventoryManagementScreen() {
   const [showFinalReview, setShowFinalReview] = useState(false);
   const [finalInventory, setFinalInventory] = useState([]);
 
-  useEffect(() => {
-    // when user navigates to a different task, clear current session selections
-    setSessionSelectedMap({});
-  }, [taskId]);
+  // useEffect(() => {
+  //   setSessionSelectedMap({});
+  // }, [taskId]);
 
   useEffect(() => {
     fetchInventoryItems();
   }, []);
 
-  console.log(taskId, "taskId----------");
 
   const fetchInventoryItems = async () => {
     try {
       setLoading(true);
-      console.log("Fetching inventory items...");
       const response = await apiClient.get(
         "maintenance/fetch-item/inventory-app"
       );
@@ -161,58 +151,13 @@ export default function InventoryManagementScreen() {
     return Math.ceil(quantity * 0.3);
   };
 
-  // const handleSelectItem = (item: InventoryItem, quantity: number) => {
-  //   if (quantity > item.quantity) {
-  //     Alert.alert('Error', `Only ${item.quantity} items available`);
-  //     // Alert.alert('Error', 'Cannot select more items than available');
-  //     return;
-  //   }
-
-  //   if (quantity < 0) {
-  //     Alert.alert('Error', 'Cannot select negative quantity');
-  //     return;
-  //   }
-
-  //   setSelectedItems(prev => {
-  //     const existingIndex = prev.findIndex(selected => selected.id === item.id);
-
-  //     if (existingIndex >= 0) {
-  //       if (quantity === 0) {
-  //         // Remove item if quantity is 0
-  //         return prev.filter(selected => selected.id !== item.id);
-  //       } else {
-  //         // Update existing item
-  //         return prev.map((selected, index) =>
-  //           index === existingIndex
-  //             ? { ...selected, selected: quantity }
-  //             : selected
-  //         );
-  //       }
-  //     } else if (quantity > 0) {
-  //       // Add new item
-  //       return [...prev, {
-  //         id: item.id,
-  //         part_id: item.part_id,
-  //         part_name: item.part_name,
-  //         available: item.quantity,
-  //         selected: quantity,
-  //       }];
-  //     }
-
-  //     return prev;
-  //   });
-  // };
-
   const handleSelectItem = (item: InventoryItem, quantity: number) => {
-    // how many were previously selected for this same part (from store)
     const prevQtyForItem =
-      previousSelected.find((p: any) => p.part_id === item.part_id)
+      previousSelected?.find((p: any) => p.part_id === item.part_id)
         ?.quantity_used || 0;
 
-    // how many can be selected now (remaining after previous selections)
     const maxSelectableNow = Math.max(0, item.quantity - prevQtyForItem);
 
-    // Prevent selecting more than available
     if (quantity > maxSelectableNow) {
       Alert.alert(
         "Error",
@@ -221,7 +166,6 @@ export default function InventoryManagementScreen() {
       return;
     }
 
-    // Prevent selecting negative values
     if (quantity < 0) {
       Alert.alert("Error", "Cannot select negative quantity");
       return;
@@ -232,19 +176,16 @@ export default function InventoryManagementScreen() {
         (selected) => selected.id === item.id
       );
 
-      // If quantity is 0, remove the item if it exists
       if (quantity === 0) {
         return prevSelected.filter((selected) => selected.id !== item.id);
       }
 
-      // If item already selected, update its quantity
       if (existingIndex >= 0) {
         return prevSelected.map((selected, idx) =>
           idx === existingIndex ? { ...selected, selected: quantity } : selected
         );
       }
 
-      // Otherwise, add new item with selected quantity
       return [
         ...prevSelected,
         {
@@ -265,38 +206,30 @@ export default function InventoryManagementScreen() {
 
   const getTotalQuantityForItem = (part_id: string) => {
     const prevQty =
-      previousSelected.find((it) => it.part_id === part_id)?.quantity_used || 0;
+      previousSelected?.find((it) => it.part_id === part_id)?.quantity_used || 0;
     const sessionQty = sessionSelectedMap[part_id] || 0;
-    return prevQty + sessionQty;
+    return sessionQty;
   };
 
-  // helper: how many in session selected for a part_id
   const getSessionSelected = (part_id: string) =>
     sessionSelectedMap[part_id] ?? 0;
 
-  // helper: get previous selected for this part (from store for this task)
-  const getPreviousSelected = (part_id: string) =>
-    previousSelected.find((p) => p.part_id === part_id)?.quantity_used ?? 0;
-
-  // increment session count (bounded by available after previousSelected)
   const incrementSession = (item: InventoryItem) => {
-    const prevQty = getPreviousSelected(item.part_id);
     const sessionQty = getSessionSelected(item.part_id);
-    const maxSelectableNow = Math.max(0, item.quantity - prevQty);
+    const maxSelectableNow = Math.max(0, item.quantity ?? 0);
 
     if (sessionQty >= maxSelectableNow) {
-      Alert.alert(
-        "Error",
-        `Only ${maxSelectableNow} items available (after previous selections)`
-      );
+      Alert.alert("Error", `Only ${maxSelectableNow} items available.`);
       return;
     }
 
-    setSessionSelectedMap((prev) => ({
-      ...prev,
-      [item.part_id]: (prev[item.part_id] ?? 0) + 1,
-    }));
+    setSessionSelectedMap((prev) => {
+      const newMap = { ...prev };
+      newMap[item.part_id] = (newMap[item.part_id] ?? 0) + 1;
+      return newMap;
+    });
   };
+
 
   const decrementSession = (item: InventoryItem) => {
     const sessionQty = getSessionSelected(item.part_id);
@@ -305,7 +238,7 @@ export default function InventoryManagementScreen() {
     setSessionSelectedMap((prev) => {
       const newMap = { ...prev };
       const newVal = (newMap[item.part_id] ?? 0) - 1;
-      if (newVal <= 0) {
+      if (newVal < 0) {
         delete newMap[item.part_id];
       } else {
         newMap[item.part_id] = newVal;
@@ -315,12 +248,8 @@ export default function InventoryManagementScreen() {
   };
 
   const handleConfirmSelection = () => {
-    // nothing selected in this session
     if (Object.keys(sessionSelectedMap).length === 0) {
-      Alert.alert(
-        "No Items Selected",
-        "Please select at least one item for maintenance."
-      );
+      Alert.alert("No Items Selected", "Please select at least one item for maintenance.");
       return;
     }
 
@@ -329,48 +258,23 @@ export default function InventoryManagementScreen() {
       return;
     }
 
-    // create mergedSelections: start from previousSelected (for this task),
-    // then add session selected quantities to matching part_id (sum).
+    const map = new Map();
 
-    // const map = new Map<string, InventoryItem>();
-    const map = new Map<
-      string,
-      {
-        id: string;
-        part_id: string;
-        part_name: string;
-        quantity_used: number;
-        source?: string;
-      }
-    >();
-
-    // add existing previous selections into map by part_id
-    previousSelected.forEach((it: any) => {
-      map.set(it.part_id, {
-        id: it.id ?? it.part_id,
-        part_id: it.part_id,
-        part_name: it.part_name ?? "",
-        quantity_used: it.quantity_used ?? 0,
-        source: it.source,
-      });
+    previousSelected.forEach((it) => {
+      map.set(it.part_id, { ...it });
     });
 
-    // add session selections (sum into existing or create new)
     Object.entries(sessionSelectedMap).forEach(([part_id, qty]) => {
       const existing = map.get(part_id);
       if (existing) {
-        map.set(part_id, {
-          ...existing,
-          quantity_used: (existing.quantity_used || 0) + qty,
-          source: "chat",
-        });
+        existing.quantity_used = qty;
+        existing.source = "chat";
       } else {
-        // need the item's part_name and id; find from items list
         const inventoryItem = items.find((i) => i.part_id === part_id);
         map.set(part_id, {
-          id: inventoryItem ? String(inventoryItem.id) : part_id,
+          id: inventoryItem?.id ?? part_id,
           part_id,
-          part_name: inventoryItem ? inventoryItem.part_name : part_id,
+          part_name: inventoryItem?.part_name ?? "",
           quantity_used: qty,
           source: "chat",
         });
@@ -381,78 +285,26 @@ export default function InventoryManagementScreen() {
 
     Alert.alert(
       "Confirm Selection",
-      `You are about to save ${Object.values(sessionSelectedMap).reduce(
-        (s, v) => s + v,
-        0
-      )} items for this task.`,
+      `You are about to save ${Object.values(sessionSelectedMap).reduce((s, v) => s + v, 0)} items.`,
       [
         { text: "Cancel", style: "cancel" },
         {
           text: "Confirm",
           onPress: () => {
-            const store = useInventoryStore.getState();
-
             mergedSelections.forEach((item) => {
-              store.updateItemQuantity(
-                String(taskId),
-                item,
-                item.quantity_used
-              );
+              store.updateItemQuantity(String(taskId), item, item.quantity_used);
             });
-
-            Toast.show({
-              type: "success",
-              text1: "Saved",
-              text2: "Selections saved for this task.",
-            });
-
-            // clear session selections and navigate back (if that is your current flow)
             setSessionSelectedMap({});
-
-            // useInventoryStore.getState().mergeSelectedInventoryForTask(String(taskId), newItemsForStore);
-
-            // Alert.alert('Success', 'Items have been allocated for maintenance work!');
-            router.back();
+            Toast.show({ type: "success", text1: "Saved", text2: "Selections saved." });
+            if (router.canGoBack?.()) {
+              router.back();
+            }
           },
         },
       ]
     );
   };
 
-  //for redux concept
-
-  // const handleConfirmSelection = () => {
-  //   if (selectedItems.length === 0) {
-  //     Alert.alert('No Items Selected', 'Please select at least one item for maintenance.');
-  //     return;
-  //   }
-
-  //   const totalItems = selectedItems.reduce((sum, item) => sum + item.selected, 0);
-  //   const selectedInventory = selectedItems.map(item => ({
-  //     id: item.id,
-  //     part_id: item.part_id,
-  //     part_name: item.part_name,
-  //     quantity_used: item.selected,
-  //     source: 'chat',
-  //   }));
-
-  //   Alert.alert(
-  //     'Confirm Selection',
-  //     `You have selected ${totalItems} items for maintenance work. This will be recorded for tracking purposes.`,
-  //     [
-  //       { text: 'Cancel', style: 'cancel' },
-  //       {
-  //         text: 'Confirm',
-  //         onPress: () => {
-  //           useInventoryStore.getState().setSelectedInventory(selectedInventory);
-  //           Alert.alert('Success', 'Items have been allocated for maintenance work!');
-  //           router.back();
-  //         }
-  //       },
-  //     ]
-  //   );
-
-  // };
 
   const allSelectedItems = React.useMemo(() => {
     return Object.entries(selectedInventoryByTask)
@@ -478,35 +330,24 @@ export default function InventoryManagementScreen() {
     return matchesSearch;
   });
 
-  //   if (selectedCategory === 'all') return matchesSearch;
-
-  //   const status = getItemStatus(item.quantity);
-  //   return matchesSearch && status === selectedCategory;
-  // });
-
   const InventoryItemCard = ({ item }: { item: InventoryItem }) => {
     const status = getItemStatus(item.quantity);
     const statusColor = getStatusColor(status);
-    const previousSelectedQuantity = getPreviousSelected(item.part_id);
     const sessionQty = getSessionSelected(item.part_id);
 
     const StatusIcon =
       status === "critical"
         ? AlertTriangle
         : status === "low"
-        ? AlertTriangle
-        : CheckCircle;
+          ? AlertTriangle
+          : CheckCircle;
     const reorderLevel = getReorderLevel(item.quantity);
-    const selectedQuantity = getSelectedQuantity(item.id);
+    const totalQuantityForItem = getTotalQuantityForItem(String(item.part_id));
 
-    // remaining available for *this session* after accounting for previous selections
     const availableForNow = Math.max(
       0,
-      item.quantity - previousSelectedQuantity
+      item.quantity - sessionQty
     );
-
-    // combined shown count = previous + now
-    const totalQuantityForItem = previousSelectedQuantity + selectedQuantity;
 
     return (
       <View style={styles.itemCard}>
@@ -544,10 +385,6 @@ export default function InventoryManagementScreen() {
             >
               {totalQuantityForItem} selected
             </Text>
-            {/* small hint: show how many can still be selected now */}
-            {/* <Text style={{ fontSize: 12, color: '#6B7280' }}>
-              {availableForNow} remaining available
-            </Text> */}
           </View>
 
           <View style={styles.quantityControls}>
@@ -558,7 +395,7 @@ export default function InventoryManagementScreen() {
               ]}
               // onPress={() => handleSelectItem(item, Math.max(0, selectedQuantity - 1))}
               onPress={() => decrementSession(item)}
-              disabled={sessionQty === 0}
+              disabled={sessionQty == 0 && totalQuantityForItem == 0}
             >
               <Minus
                 size={16}
@@ -589,11 +426,6 @@ export default function InventoryManagementScreen() {
               />
             </TouchableOpacity>
           </View>
-          {previousSelectedQuantity > 0 && (
-            <Text style={{ fontSize: 12, color: "#4F46E5", marginTop: 6 }}>
-              Previously selected (this task): {previousSelectedQuantity}
-            </Text>
-          )}
         </View>
 
         <View style={styles.itemFooter}>
