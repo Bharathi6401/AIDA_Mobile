@@ -261,8 +261,28 @@ export default function FinalReviewScreen() {
 
   
 
-  const InventoryCard = ({ item }: { item: UsedInventoryItem }) => (
-    <View style={styles.inventoryCard}>
+  const InventoryCard = ({ item }: { item: UsedInventoryItem }) => {
+  const router = useRouter();
+
+  const handlePress = () => {
+    router.push({
+      pathname: '/inventory-management',
+      params: {
+        taskId: String(taskReview?.taskId ?? ''),
+        machineId: String(taskReview?.machineId ?? ''),
+        // // These two help the target screen focus/prime the item if you want
+        // partId: String(item.part_id),
+        // quantity: String(item.quantity_used ?? 0),
+      },
+    });
+  };
+
+  return (
+    <TouchableOpacity 
+      style={styles.inventoryCard} 
+      onPress={handlePress} 
+      activeOpacity={0.7}
+    >
       <View style={styles.inventoryHeader}>
         <View style={styles.inventoryIcon}>
           <Package size={16} color="#059669" strokeWidth={2} />
@@ -277,14 +297,21 @@ export default function FinalReviewScreen() {
         </View>
       </View>
       <View style={styles.inventoryFooter}>
-        <View style={[styles.sourceTag, { backgroundColor: item.source === 'chat' ? '#059669' : '#4F46E5' }]}>
+        <View
+          style={[
+            styles.sourceTag,
+            { backgroundColor: item.source === 'chat' ? '#059669' : '#4F46E5' }
+          ]}
+        >
           <Text style={styles.sourceTagText}>
             {item.source === 'chat' ? 'Chat Assistant' : 'Visual Guidance'}
           </Text>
         </View>
       </View>
-    </View>
+    </TouchableOpacity>
   );
+};
+
 
   {Array.isArray(taskReview?.usedInventory) && taskReview?.usedInventory?.length > 0 ? (
     taskReview.usedInventory.map((item) => (
