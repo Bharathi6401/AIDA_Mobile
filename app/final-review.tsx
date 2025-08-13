@@ -79,7 +79,7 @@ export default function FinalReviewScreen() {
 
 
   //for redux 
-  const selectedInventory = useInventoryStore((state) => state.selectedInventory);
+  const selectedInventory = useInventoryStore((state) => state.selectedInventoryByTask);
 
   console.log('Inventory store: using Redux', selectedInventory);
   console.log('taskReview', taskReview);
@@ -97,58 +97,48 @@ export default function FinalReviewScreen() {
 
 
   const loadTaskData = async () => {
-    try {
-      // In a real app, this would fetch from your backend/storage
-      // For now, we'll simulate the data
-      const hasIncompleteWork = hasPendingTasks === 'true';
-      const completed = completedSteps ? parseInt(completedSteps as string) : 2;
-      const total = totalSteps ? parseInt(totalSteps as string) : 2;
+  try {
+    const hasIncompleteWork = hasPendingTasks === 'true';
+    const completed = completedSteps ? parseInt(completedSteps as string) : 2;
+    const total = totalSteps ? parseInt(totalSteps as string) : 2;
 
-      const usedInventory = selectedInventory ?? [];
+    // Directly get the used inventory for this taskId
+    const usedInventory =
+      selectedInventory[String(taskId)]?.items ?? [];
 
-      const mockTaskReview: TaskReview = {
-        machineId: machineId as string,
-        taskId: taskId as string,
-        completedProblems: [
-          {
-            id: 1,
-            title: "Motor Overheating",
-            summary: hasIncompleteWork
-              ? "Partially completed motor maintenance. Cleaned vents but connection repair is pending due to parts availability."
-              : "Cleaned motor vents which were heavily clogged with dust. Found one loose connection on terminal B2 and tightened it. Motor temperature returned to normal operating range after 30 minutes of operation.",
-            completedSteps: [
-              "Check motor ventilation - ensure all air vents are clear of debris and dust",
-              ...(hasIncompleteWork ? [] : ["Examine electrical connections for loose or corroded terminals"])
-            ],
-            timestamp: new Date(Date.now() - 3600000), // 1 hour ago
-            source: source === 'chat' ? 'chat' : 'guidance'
-          },
-          
-        ],
-        // usedInventory : usedInventory,
-        // usedInventory: parsedInventory ?? [],
-        usedInventory:
-          Array.isArray(selectedInventory)
-            ? (selectedInventory.find(inv => inv.taskId === taskId)?.items ?? [])
-            : (selectedInventory?.taskId === taskId ? selectedInventory.items ?? [] : []),
+    const mockTaskReview: TaskReview = {
+      machineId: machineId as string,
+      taskId: taskId as string,
+      completedProblems: [
+        {
+          id: 1,
+          title: "Motor Overheating",
+          summary: hasIncompleteWork
+            ? "Partially completed motor maintenance. Cleaned vents but connection repair is pending due to parts availability."
+            : "Cleaned motor vents which were heavily clogged with dust. Found one loose connection on terminal B2 and tightened it. Motor temperature returned to normal operating range after 30 minutes of operation.",
+          completedSteps: [
+            "Check motor ventilation - ensure all air vents are clear of debris and dust",
+            ...(hasIncompleteWork
+              ? []
+              : ["Examine electrical connections for loose or corroded terminals"]),
+          ],
+          timestamp: new Date(Date.now() - 3600000),
+          source: source === 'chat' ? 'chat' : 'guidance',
+        },
+      ],
+      usedInventory,
+      totalTimeSpent: hasIncompleteWork ? 45 : 90,
+      startTime: new Date(Date.now() - 5400000),
+    };
 
-        // usedInventory:selectedInventory.taskId === taskId ?  selectedInventory.items ?? [] : [],
-        
-        // taskId: selectedInventory.taskId,
-
-        totalTimeSpent: hasIncompleteWork ? 45 : 90, // minutes
-        startTime: new Date(Date.now() - 5400000) // 1.5 hours ago
-      };
-
-      setTaskReview(mockTaskReview);
-    } catch (error) {
-      console.error('Error loading task data:', error);
-      // Alert.alert('Error', 'Failed to load task data');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
+    setTaskReview(mockTaskReview);
+  } catch (error) {
+    console.error('Error loading task data:', error);
+  } finally {
+    setLoading(false);
+    setRefreshing(false);
+  }
+};
 
 
   // useEffect(() => {
@@ -196,7 +186,7 @@ export default function FinalReviewScreen() {
 
       Alert.alert(
         'Task Completed Successfully!',
-        `Maintenance work for Machine ${taskReview.machineId} has been ${hasPendingTasks === 'true' ? 'recorded with pending items' : 'completed and recorded'}.\n\n• ${taskReview.completedProblems.length} problems ${hasPendingTasks === 'true' ? 'worked on' : 'resolved'}\n• ${taskReview.usedInventory.length} inventory items used\n• ${taskReview.totalTimeSpent} minutes total time${hasPendingTasks === 'true' ? '\n• Some tasks remain pending for follow-up' : ''}`,
+        `Maintenance work for Machine ${taskReview.machineId} has been ${hasPendingTasks === 'true' ? 'recorded with pending items' : 'completed and recorded'}.\n\n• ${taskReview.completedProblems?.length} problems ${hasPendingTasks === 'true' ? 'worked on' : 'resolved'}\n• ${taskReview.usedInventory.length} inventory items used\n• ${taskReview.totalTimeSpent} minutes total time${hasPendingTasks === 'true' ? '\n• Some tasks remain pending for follow-up' : ''}`,
         [
           {
             text: 'Return to tasks',
@@ -296,7 +286,7 @@ export default function FinalReviewScreen() {
     </View>
   );
 
-  {Array.isArray(taskReview?.usedInventory) && taskReview.usedInventory.length > 0 ? (
+  {Array.isArray(taskReview?.usedInventory) && taskReview?.usedInventory?.length > 0 ? (
     taskReview.usedInventory.map((item) => (
       <InventoryCard key={item.id?.toString()} item={item} />
     ))
@@ -415,8 +405,8 @@ export default function FinalReviewScreen() {
 
         {/* Used Inventory */}
         <View style={styles.inventorySection}>
-          <Text style={styles.sectionTitle}>Inventory Used ({taskReview.usedInventory.length})</Text>
-          {taskReview.usedInventory.map((item) => (
+          <Text style={styles.sectionTitle}>Inventory Used ({taskReview?.usedInventory?.length})</Text>
+          {taskReview.usedInventory?.map((item) => (
             <InventoryCard key={item.id} item={item} />
           ))}
         </View>

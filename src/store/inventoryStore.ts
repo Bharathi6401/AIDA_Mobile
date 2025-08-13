@@ -43,7 +43,7 @@ export const useInventoryStore = create<InventoryStore>((set) => ({
             quantity_used: quantity,
           };
         } else {
-          updatedItems.splice(existingIndex, 1); // remove if qty is 0
+          updatedItems.splice(existingIndex, 1);
         }
       } else if (quantity > 0) {
         updatedItems = [...prevTaskData.items, { ...item, quantity_used: quantity }];
