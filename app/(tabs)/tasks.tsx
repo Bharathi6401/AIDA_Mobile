@@ -944,6 +944,12 @@ import {
   moderateScale,
 } from "@/utils/responsive";
 
+import { useLocalSearchParams } from "expo-router";
+import { ClipboardList, CheckCircle2 } from "lucide-react-native";
+import { useFocusEffect } from "@react-navigation/native";
+import { useCallback } from "react";
+
+
 interface Task {
   task_id: number;
   asset_master_id: number;
@@ -1105,6 +1111,13 @@ const Tasks = () => {
     "all" | "pending" | "inprogress" | "completed"
   >("all");
   const { userData } = useAuthStore();
+  const { showFiltered } = useLocalSearchParams<{ showFiltered?: string }>();
+
+  useFocusEffect(
+    useCallback(() => {
+      setFilter("all");
+    }, [])
+  );
 
   const fetchTasks = async () => {
     try {
@@ -1134,13 +1147,15 @@ const Tasks = () => {
   }, [userData?.id]);
 
   const filteredTasks = tasks.filter((task) => {
+    if (showFiltered === "true") {
+      return task.status === 0 || task.status === 1; // Pending & In Progress only
+    }
     if (filter === "all") return true;
     if (filter === "pending") return task.status === 0;
     if (filter === "inprogress") return task.status === 1;
     if (filter === "completed") return task.status === 3;
     return true;
   });
-
   return (
     <View style={styles.container}>
       <StatusBar backgroundColor="#fff" barStyle="dark-content" />
@@ -1177,7 +1192,7 @@ const Tasks = () => {
         keyExtractor={(item) => item.task_id.toString()}
         contentContainerStyle={[
           styles.listContainer,
-          filteredTasks.length === 0 && { flex: 1 },
+          { flexGrow: 1 }, 
         ]}
         refreshControl={
           <RefreshControl
@@ -1189,17 +1204,30 @@ const Tasks = () => {
           />
         }
         ListEmptyComponent={
-          loading ? (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color="#1E90FF" />
-              <Text style={styles.loadingText}>Loading your tasks...</Text>
-            </View>
-          ) : (
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>No tasks assigned to you</Text>
-            </View>
-          )
-        }
+  loading ? (
+    <View style={styles.loadingContainer}>
+      <ActivityIndicator size="large" color="#1E90FF" />
+      <Text style={styles.loadingText}>Loading your tasks...</Text>
+    </View>
+  ) : (
+    <View style={styles.emptyContainer}>
+      <ClipboardList size={moderateScale(60)} color="#94A3B8" strokeWidth={1.5} />
+      <Text style={styles.emptyText}>
+        {showFiltered === "true"
+          ? "No pending or in-progress tasks"
+          : filter === "pending"
+          ? "No pending tasks"
+          : filter === "inprogress"
+          ? "No tasks in progress"
+          : filter === "completed"
+          ? "No completed tasks"
+          : "No tasks assigned to you"}
+      </Text>
+    </View>
+  )
+}
+
+
       />
 
       <View style={styles.filters}>
@@ -1335,8 +1363,19 @@ const styles = StyleSheet.create({
     borderColor: "#e0e0e0",
   },
   activeFilter: { backgroundColor: "#e0e0e0" },
-  emptyContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
-  emptyText: { fontSize: moderateScale(16), color: "#666" },
+  emptyContainer: {
+  flex: 1,
+  justifyContent: "center",
+  alignItems: "center",
+  paddingHorizontal: scale(20),
+},
+emptyText: {
+  fontSize: moderateScale(16),
+  color: "#666",
+  marginTop: verticalScale(12),
+  textAlign: "center",
+},
+
   startButton: {
     marginTop: verticalScale(15),
     backgroundColor: "#1E90FF",
@@ -1361,5 +1400,6 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontWeight: "500",
   },
+  
 });
 
