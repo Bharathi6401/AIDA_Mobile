@@ -502,6 +502,11 @@ export default function InventoryManagementScreen() {
     (s, v) => s + v,
     0
   );
+
+  const mergedTotalSelected = Object.entries(sessionSelectedMap).reduce((sum, [part_id, qty]) => {
+    return sum + qty;
+  }, 0);
+  
   const typesSelected = Object.keys(sessionSelectedMap).length;
   // const combinedTotalSelected = previousTotalSelected + totalSessionSelected;
 
@@ -560,7 +565,7 @@ export default function InventoryManagementScreen() {
           </View>
           {(previousTotalSelected > 0 || totalSessionSelected > 0) && (
             <View style={styles.selectedIndicator}>
-              <Text style={styles.selectedCount}>{combinedTotalSelected}</Text>
+              <Text style={styles.selectedCount}>{mergedTotalSelected}</Text>
             </View>
           )}
         </View>
@@ -641,25 +646,25 @@ export default function InventoryManagementScreen() {
         </ScrollView>
 
         {/* Selected Items Summary & Confirm Button */}
-        {totalSessionSelected > 0 && (
-          <View style={styles.bottomSection}>
-            <View style={styles.selectedSummary}>
-              <View style={styles.summaryInfo}>
-                <Text style={styles.summaryTitle}>Selected Items</Text>
-                <Text style={styles.summarySubtitle}>
-                  {typesSelected} types, {totalSessionSelected} total items
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={styles.confirmButton}
-                onPress={handleConfirmSelection}
-              >
-                <ShoppingCart size={16} color="#FFFFFF" strokeWidth={2} />
-                <Text style={styles.confirmButtonText}>Confirm Selection</Text>
-              </TouchableOpacity>
+       
+        <View style={styles.bottomSection}>
+          <View style={styles.selectedSummary}>
+            <View style={styles.summaryInfo}>
+              <Text style={styles.summaryTitle}>Selected Items</Text>
+              <Text style={styles.summarySubtitle}>
+                {typesSelected} types, {totalSessionSelected} total items
+              </Text>
             </View>
+            <TouchableOpacity
+              style={styles.confirmButton}
+              onPress={handleConfirmSelection}
+            >
+              <ShoppingCart size={16} color="#FFFFFF" strokeWidth={2} />
+              <Text style={styles.confirmButtonText}>Confirm Selection</Text>
+            </TouchableOpacity>
           </View>
-        )}
+        </View>
+        
       </SafeAreaView>
     </>
   );
