@@ -80,6 +80,7 @@ export default function FinalReviewScreen() {
 
   //for redux 
   const selectedInventory = useInventoryStore((state) => state.selectedInventoryByTask);
+  const usedInventory = selectedInventory?.[taskId]?.items ?? [];
 
   console.log('Inventory store: using Redux', selectedInventory);
   console.log('taskReview', taskReview);
@@ -434,8 +435,8 @@ export default function FinalReviewScreen() {
 
         {/* Used Inventory */}
         <View style={styles.inventorySection}>
-          <Text style={styles.sectionTitle}>Inventory Used ({taskReview?.usedInventory?.length})</Text>
-          {taskReview.usedInventory?.map((item) => (
+          <Text style={styles.sectionTitle}>Inventory Used ({usedInventory?.length})</Text>
+          {usedInventory?.map((item) => (
             <InventoryCard key={item.id} item={item} />
           ))}
         </View>
