@@ -1943,48 +1943,53 @@ const onRefresh = useCallback(() => {
 
       {/* Scrollable content with pull-to-refresh */}
       <ScrollView
-        contentContainerStyle={styles.container}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      >
-        {loading && !refreshing ? (
-          <ActivityIndicator size="large" color="#000000ff" />
-        ) : (
-          machineData?.map((item: any, index: number) => {
-            const isSeen = seenKeys.includes(item.key);
+  contentContainerStyle={styles.container}
+  refreshControl={
+    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+  }
+>
+  {loading && !refreshing ? (
+    <ActivityIndicator size="large" color="#000000ff" />
+  ) : machineData.length === 0 ? (
+    <View style={styles.emptyContainer}>
+      <Text style={styles.emptyText}>No image or video to show</Text>
+    </View>
+  ) : (
+    machineData.map((item: any, index: number) => {
+      const isSeen = seenKeys.includes(item.key);
+      return (
+        <TouchableOpacity
+          key={index}
+          style={styles.machineInfo}
+          activeOpacity={1}
+          onPress={() => {
+            setLastOpenedKey(item.key);
+            router.push({
+              pathname: "/image_view",
+              params: {
+                files: JSON.stringify(item.files),
+                keyName: item.key,
+              },
+            });
+          }}
+        >
+          <View style={styles.tileBox}>
+            <View style={styles.keyRow}>
+              <Text style={styles.tileKey}>{item.key}</Text>
+              <Text style={[styles.viewedText, !isSeen && styles.viewText]}>
+                {isSeen ? "Viewed" : "View"}
+              </Text>
+            </View>
 
-            return (
-              <TouchableOpacity
-                key={index}
-                style={styles.machineInfo}
-                activeOpacity={1} 
-                onPress={() => {
-                  setLastOpenedKey(item.key); // Set key to mark after return
-                  router.push({
-                    pathname: "/image_view",
-                    params: {
-                      files: JSON.stringify(item.files),
-                      keyName: item.key,
-                    },
-                  });
-                }}
-              >
-               <View style={styles.tileBox}>
-  <View style={styles.keyRow}>
-    <Text style={styles.tileKey}>{item.key}</Text>
-    <Text style={[styles.viewedText, !isSeen && styles.viewText]}>
-      {isSeen ? "Viewed" : "View"}
-    </Text>
-  </View>
+            <View style={styles.separator} />
+            <Text style={styles.tileDescription}>{item.description}</Text>
+          </View>
+        </TouchableOpacity>
+      );
+    })
+  )}
+</ScrollView>
 
-  <View style={styles.separator} />
-  <Text style={styles.tileDescription}>{item.description}</Text>
-</View>
-
-              </TouchableOpacity>
-            );
-          })
-        )}
-      </ScrollView>
     </View>
   );
 }
@@ -2006,6 +2011,19 @@ const styles = StyleSheet.create({
     marginRight: scale(8),
     padding: scale(4),
   },
+  emptyContainer: {
+  flex: 1,
+  alignItems: "center",
+  justifyContent: "center",
+  paddingVertical: verticalScale(40),
+  // paddingTop:verticalScale(300),
+},
+emptyText: {
+  fontSize: moderateScale(16),
+  color: "#666",
+  fontWeight: "500",
+},
+
   
   itemContainer: {
     marginBottom: 16,
