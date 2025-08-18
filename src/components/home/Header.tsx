@@ -597,6 +597,7 @@ export default function Header() {
   useEffect(() => {
     if (userData) {
       fetchProfileImage();
+      fetchTasks();
     }
   }, [userData]);
 

@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   shadowRadius: 16,
   elevation: 8,
   borderWidth: 1,
-  borderColor: '#F1F5F9',
+  borderColor: '#d3d2d2ff',
 },
 
   // Image Section
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    backgroundColor: 'rgba(112, 110, 110, 0.25)',
   },
 
   iconBadge: {
@@ -144,6 +144,7 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 12,
     justifyContent: 'space-between',
+    alignItems:'center'
   },
 
   textContent: {
