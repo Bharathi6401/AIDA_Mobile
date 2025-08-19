@@ -43,7 +43,7 @@ export default function LoginScreen() {
   return (
     <>
       <ImageBackground
-        source={require("../assets/images/factory.jpg")}
+        source={require('../assets/images/test_img.png')}
         style={themedStyles.background}
         resizeMode="cover"
       >

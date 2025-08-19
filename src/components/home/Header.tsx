@@ -698,7 +698,7 @@ export default function Header() {
         </View>
       </View>
 
-      {/* Profile Dropdown (unchanged) */}
+      {/* Profile Dropdown */}
       <Modal
         visible={showDropdown}
         transparent

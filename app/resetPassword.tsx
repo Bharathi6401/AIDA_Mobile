@@ -126,7 +126,7 @@ export default function ResetPasswordScreen() {
 
   return (
     <ImageBackground
-      source={require("../assets/images/reset.jpg")}
+      source={require("../assets/images/test2_img.jpg")}
       style={styles.background}
       resizeMode="cover"
     >

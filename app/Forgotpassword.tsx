@@ -67,7 +67,7 @@ useEffect(() => {
 
   return (
     <ImageBackground
-      source={require("../assets/images/forgot_password.jpg")}
+      source={require("../assets/images/test2_img.jpg")}
       style={styles.background}
       resizeMode="cover"
     >

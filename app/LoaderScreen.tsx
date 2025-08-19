@@ -33,9 +33,9 @@ const vehicles: Vehicle[] = [
 
 // Assets to preload for LoginScreen
 const assetsToPreload = [
-  require('../assets/images/factory.jpg'), // LoginScreen background
-  require('../assets/images/forgot_password.jpg'), // ForgotPassword background
-  require('../assets/images/reset.jpg'), // ResetPassword background
+  require('../assets/images/test_img.png'), // LoginScreen background
+  require('../assets/images/test2_img.jpg'), // ForgotPassword background
+  require('../assets/images/test2_img.jpg'), // ResetPassword background
 ];
 
 export default function LoaderScreen() {
