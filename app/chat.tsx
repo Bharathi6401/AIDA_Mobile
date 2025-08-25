@@ -446,7 +446,7 @@ import {
   Package,
   ShoppingCart,
 } from "lucide-react-native";
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 // import ENV from "../env.js";
 
 interface FixStep {
@@ -553,11 +553,11 @@ export default function ChatScreen() {
   // API call to chat service
   const sendMessageToAPI = async (message: string) => {
     try {
-      const response = await axios.post(
-        "http://192.168.0.8:8000/api/v1/chat/ask",
+      const response = await apiClient.post(
+        "http://192.168.0.5:8001/api/v1/chat/ask",
         {
           message: message,
-          session_id: sessionId,
+         
         },
         {
           headers: {
