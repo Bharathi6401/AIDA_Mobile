@@ -1847,50 +1847,103 @@ export default function MachineFilesScreen() {
   const [machineData, setMachineData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [seenKeys, setSeenKeys] = useState<string[]>([]);
+  type Status = "viewed" | "completed";
+  const [seenKeys, setSeenKeys] = useState<Record<string, Status>>({});
+
+  // const [seenKeys, setSeenKeys] = useState<string[]>([]);
+  // type Status = 'viewed' | 'completed';
+  type StatusMap = Record<string, Status>;
+
   const [lastOpenedKey, setLastOpenedKey] = useState<string | null>(null); // Track last opened key
   const router = useRouter();
   const params = useLocalSearchParams();
 
+  console.log(machineData,'machineData');
+  
   const STORAGE_KEY = "seen_keys";
 
   const resetSeenKeys = async () => {
     try {
       await AsyncStorage.removeItem(STORAGE_KEY);
-      setSeenKeys([]);
+      setSeenKeys({});
     } catch (error) {
       console.error("Failed to reset seen keys", error);
     }
   };
 
   const loadSeenKeys = async () => {
-    try {
-      const saved = await AsyncStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        setSeenKeys(JSON.parse(saved));
-      } else {
-        setSeenKeys([]);
-      }
-    } catch (e) {
-      console.error("Failed to load seen keys", e);
+  try {
+    const saved = await AsyncStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      setSeenKeys(JSON.parse(saved));
+    } else {
+      setSeenKeys({});
     }
-  };
+  } catch (e) {
+    console.error("Failed to load seen keys", e);
+  }
+};
 
-  const saveSeenKeys = async (keys: string[]) => {
-    try {
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(keys));
-    } catch (e) {
-      console.error("Failed to save seen keys", e);
-    }
-  };
+const saveSeenKeys = async (keys: Record<string, Status>) => {
+  try {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(keys));
+  } catch (e) {
+    console.error("Failed to save seen keys", e);
+  }
+};
 
-  const markKeyAsSeen = async (key: string) => {
-    if (!seenKeys.includes(key)) {
-      const updatedKeys = [...seenKeys, key];
-      setSeenKeys(updatedKeys);
-      await saveSeenKeys(updatedKeys);
-    }
-  };
+
+  // const loadSeenKeys = async () => {
+  //   try {
+  //     const saved = await AsyncStorage.getItem(STORAGE_KEY);
+  //     if (saved) {
+  //       setSeenKeys(JSON.parse(saved));
+  //     } else {
+  //       setSeenKeys([]);
+  //     }
+  //   } catch (e) {
+  //     console.error("Failed to load seen keys", e);
+  //   }
+  // };
+
+  // const saveSeenKeys = async (keys: string[]) => {
+  //   try {
+  //     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(keys));
+  //   } catch (e) {
+  //     console.error("Failed to save seen keys", e);
+  //   }
+  // };
+
+  // const markKeyAsSeen = async (key: string) => {
+  //   if (!seenKeys.includes(key)) {
+  //     const updatedKeys = [...seenKeys, key];
+  //     setSeenKeys(updatedKeys);
+  //     await saveSeenKeys(updatedKeys);
+  //   }
+  // };
+
+
+    // Mark as viewed
+  
+  
+  
+    const markKeyAsSeen = async (key: string) => {
+      if (seenKeys[key] === "completed") return; // don't downgrade
+      const updated = { ...seenKeys, [key]: "viewed" as Status };
+      setSeenKeys(updated);
+      await saveSeenKeys(updated);
+    };
+
+    const markKeyAsCompleted = async (key: string) => {
+      const updated = { ...seenKeys, [key]: "completed" as Status };
+      setSeenKeys(updated);
+      await saveSeenKeys(updated);
+    };
+
+
+  
+
+
 
   const fetchMachineFiles = async () => {
     try {
@@ -1927,7 +1980,7 @@ useEffect(() => {
 
 const onRefresh = useCallback(() => {
   setRefreshing(true);
-  resetSeenKeys();  // clear seen keys only on manual refresh
+  // resetSeenKeys();  // clear seen keys only on manual refresh
   fetchMachineFiles();
 }, []);
 
@@ -1956,7 +2009,8 @@ const onRefresh = useCallback(() => {
     </View>
   ) : (
     machineData.map((item: any, index: number) => {
-      const isSeen = seenKeys.includes(item.key);
+      // const isSeen = seenKeys.includes(item.key);
+      const status = seenKeys[item.key]; // 'viewed' | 'completed' | undefined
       return (
         <TouchableOpacity
           key={index}
@@ -1969,16 +2023,28 @@ const onRefresh = useCallback(() => {
               params: {
                 files: JSON.stringify(item.files),
                 keyName: item.key,
+                stepNumber: index + 1,
               },
             });
           }}
         >
           <View style={styles.tileBox}>
             <View style={styles.keyRow}>
-              <Text style={styles.tileKey}>{item.key}</Text>
-              <Text style={[styles.viewedText, !isSeen && styles.viewText]}>
+              <Text style={styles.tileKey}>Step {index + 1} : {item.key}</Text>
+              {/* <Text style={[styles.viewedText, !isSeen && styles.viewText]}>
                 {isSeen ? "Viewed" : "View"}
+              </Text> */}
+
+              <Text
+                style={[
+                  styles.viewedText,
+                  status === "viewed" && { color: "blue" },
+                  status === "completed" && { color: "green" },
+                ]}
+              >
+                {status === "completed" ? "Completed" : status === "viewed" ? "Viewed" : "View"}
               </Text>
+
             </View>
 
             <View style={styles.separator} />

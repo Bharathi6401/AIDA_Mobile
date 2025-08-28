@@ -738,7 +738,7 @@ const horizontalPadding = 20;
 const containerWidth = width - horizontalPadding * 2;
 
 export default function ImageViewerScreen() {
-  const { files, keyName, Description } = useLocalSearchParams();
+  const { files, keyName, Description,stepNumber  } = useLocalSearchParams();
   const fileList = JSON.parse(files);
   const router = useRouter();
   
@@ -746,6 +746,8 @@ export default function ImageViewerScreen() {
   const [mediaUri, setMediaUri] = useState<string | null>(null);
   const [mediaType, setMediaType] = useState<"image" | "video" | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const STORAGE_KEY = "seen_keys";
 
   // Only create video player when we have a valid video URI
   const player = useVideoPlayer(
@@ -770,6 +772,54 @@ export default function ImageViewerScreen() {
       setCurrentIndex((prev) => prev - 1);
     }
   };
+
+  // const handleComplete = () => {
+  //   alert("✅ Completed viewing all files!");
+  //   router.back(); // or any action you want after completion
+  // };
+
+
+//   const handleComplete = async () => {
+//   try {
+//     // Load current status map
+//     const saved = await AsyncStorage.getItem(STORAGE_KEY);
+//     const map: Record<string, 'viewed' | 'completed'> = saved ? JSON.parse(saved) : {};
+
+//     // Mark this key as completed (overwrites 'viewed' if present)
+//     if (keyName && typeof keyName === 'string') {
+//       map[keyName] = 'completed';
+//       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+//     }
+//   } catch (e) {
+//     console.error("Failed to save completed status", e);
+//   }
+
+//   alert("✅ Completed viewing all files!");
+//   router.back();
+// };
+
+
+  const handleComplete = async () => {
+    try {
+      const saved = await AsyncStorage.getItem(STORAGE_KEY);
+      const map: Record<string, "viewed" | "completed"> = saved ? JSON.parse(saved) : {};
+
+      if (keyName && typeof keyName === "string") {
+        map[keyName] = "completed";
+        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+      }
+
+      // ✅ Use the passed stepNumber in alert
+      alert(`✅ Step ${stepNumber}: ${keyName} Completed`);
+    } catch (e) {
+      console.error("Failed to save completed status", e);
+    }
+
+    router.back();
+  };
+
+
+
 
   const progress = ((currentIndex + 1) / fileList.length) * 100;
 
@@ -1094,6 +1144,15 @@ export default function ImageViewerScreen() {
         <Text style={styles.pageCount}>
           {currentIndex + 1} / {fileList.length}
         </Text>
+
+        {/* 🔽 Show Complete button when last file is reached */}
+        {currentIndex === fileList.length - 1 && (
+          <TouchableOpacity style={styles.completeButton} onPress={handleComplete}>
+            <Text style={styles.completeButtonText}>Done</Text>
+          </TouchableOpacity>
+        )}
+
+
       </ScrollView>
     </View>
   );
@@ -1208,6 +1267,31 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(10),
     elevation: 2,
   },
+
+  // completeButton: {
+  //   backgroundColor: "#15d015ff",
+  //   paddingVertical: verticalScale(10),
+  //   paddingHorizontal: scale(20),
+  //   borderRadius: moderateScale(10),
+  //   elevation: 2,
+  // },
+
+  completeButton: {
+  marginTop: 12,
+  alignSelf: 'center',
+  backgroundColor: '#16a34a',
+  paddingVertical: 12,
+  paddingHorizontal: 24,
+  borderRadius: 10,
+  elevation: 2,
+},
+completeButtonText: {
+  color: '#fff',
+  fontWeight: '700',
+  fontSize: 16,
+},
+
+
   disabled: {
     backgroundColor: "#aaa",
   },
@@ -1216,6 +1300,12 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontSize: moderateScale(16),
   },
+  // completeButtonText:{
+  //   color: "white",
+  //   fontWeight: "600",
+  //   fontSize: moderateScale(16),
+  // },
+
   progressBarContainer: {
     width: containerWidth - scale(20),
     height: verticalScale(10),
