@@ -59,25 +59,6 @@ export default function ImageViewerScreen() {
       setCurrentIndex((prev) => prev - 1);
     }
   };
-
-  // const handleComplete = async () => {
-  //   try {
-  //     const saved = await AsyncStorage.getItem(STORAGE_KEY);
-  //     const map: Record<string, "viewed" | "completed"> = saved ? JSON.parse(saved) : {};
-
-  //     if (keyName && typeof keyName === "string") {
-  //       map[keyName] = "completed";
-  //       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(map));
-  //     }
-
-  //     // ✅ Use the passed stepNumber in alert
-  //     alert(`✅ Step ${stepNumber}: ${keyName} Completed`);
-  //   } catch (e) {
-  //     console.error("Failed to save completed status", e);
-  //   }
-
-  //   router.back();
-  // };
    const handleComplete = async () => {
   try {
     setCompleting(true);
@@ -88,8 +69,6 @@ export default function ImageViewerScreen() {
     if (!referenceId) {
       throw new Error("Reference ID is missing");
     }
-
-    // ✅ CORRECT ENDPOINT AND PARAMETERS
     const requestData = {
       id: Number(referenceId), // Convert to number
       is_completed: true // Use exact parameter name from your API
@@ -103,15 +82,6 @@ export default function ImageViewerScreen() {
     console.log("API Response:", response.data);
     
     if (response.data.success) {
-      // Update local storage
-      // const saved = await AsyncStorage.getItem(STORAGE_KEY);
-      // const map: Record<string, "viewed" | "completed"> = saved ? JSON.parse(saved) : {};
-
-      // if (keyName && typeof keyName === "string") {
-      //   map[keyName] = "completed";
-      //   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(map));
-      // }
-
       Alert.alert(
         "Completed", 
         `✅ Step ${stepNumber}: ${keyName} Completed`,
@@ -145,7 +115,6 @@ export default function ImageViewerScreen() {
     setMediaType(null);
 
     try {
-      // Use the unified endpoint that returns blob data
       const res = await apiClient.post(
         "/maintenance/fetch-item/imageview",
         { id: fileList[currentIndex].id },
@@ -402,7 +371,7 @@ export default function ImageViewerScreen() {
               allowsPictureInPicture
               contentFit="contain"
             />
-            <View style={styles.videoControls}>
+            <View>
               <TouchableOpacity
                 style={styles.playButton}
                 onPress={() => {
@@ -461,12 +430,6 @@ export default function ImageViewerScreen() {
           {currentIndex + 1} / {fileList.length}
         </Text>
 
-        {/* 🔽 Show Complete button when last file is reached */}
-        {/* {currentIndex === fileList.length - 1 && (
-          <TouchableOpacity style={styles.completeButton} onPress={handleComplete}>
-            <Text style={styles.completeButtonText}>Done</Text>
-          </TouchableOpacity>
-        )} */}
 
 {currentIndex === fileList.length - 1 && (
           <TouchableOpacity 
@@ -524,7 +487,6 @@ const styles = StyleSheet.create({
   media: {
     width: containerWidth,
     height: verticalScale(300),
-    marginTop: verticalScale(30),
     marginBottom: verticalScale(20),
     borderRadius: moderateScale(10),
     backgroundColor: "#eee",
@@ -538,14 +500,6 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(10),
     overflow: "hidden",
     backgroundColor: "#000",
-  },
-  videoControls: {
-    position: "absolute",
-    bottom: scale(10),
-    right: scale(10),
-    backgroundColor: "rgba(0,0,0,0.6)",
-    borderRadius: moderateScale(20),
-    padding: scale(8),
   },
   playButton: {
     padding: scale(4),
@@ -600,14 +554,6 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
 
-  // completeButton: {
-  //   backgroundColor: "#15d015ff",
-  //   paddingVertical: verticalScale(10),
-  //   paddingHorizontal: scale(20),
-  //   borderRadius: moderateScale(10),
-  //   elevation: 2,
-  // },
-
   completeButton: {
   marginTop: 12,
   alignSelf: 'center',
@@ -632,11 +578,6 @@ completeButtonText: {
     fontWeight: "600",
     fontSize: moderateScale(16),
   },
-  // completeButtonText:{
-  //   color: "white",
-  //   fontWeight: "600",
-  //   fontSize: moderateScale(16),
-  // },
 
   progressBarContainer: {
     width: containerWidth - scale(20),
