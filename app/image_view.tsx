@@ -16,6 +16,8 @@ import { VideoView, useVideoPlayer } from "expo-video";
 import * as FileSystem from "expo-file-system";
 import apiClient from "@/lib/apiClient";
 import { Ionicons } from "@expo/vector-icons";
+import ImageViewing from "react-native-image-viewing";
+
 import { scale, verticalScale, moderateScale } from '../src/utils/responsive';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -33,6 +35,8 @@ export default function ImageViewerScreen() {
   const [mediaType, setMediaType] = useState<"image" | "video" | null>(null);
   const [loading, setLoading] = useState(false);
   const [completing, setCompleting] = useState(false);
+  const [isViewerVisible, setViewerVisible] = useState(false);
+
 
   const STORAGE_KEY = "seen_keys";
 
@@ -355,12 +359,22 @@ export default function ImageViewerScreen() {
         )}
 
         {!loading && mediaType === "image" && mediaUri && (
-          <Image
-            source={{ uri: mediaUri }}
-            style={styles.media}
-            resizeMode="contain"
-          />
+          <TouchableOpacity onPress={() => setViewerVisible(true)}>
+            <Image
+              source={{ uri: mediaUri }}
+              style={styles.media}
+              resizeMode="contain"
+            />
+          </TouchableOpacity>
         )}
+
+        {/* Fullscreen Image Viewer */}
+        <ImageViewing
+          images={[{ uri: mediaUri ?? "" }]}
+          imageIndex={0}
+          visible={isViewerVisible}
+          onRequestClose={() => setViewerVisible(false)}
+        />
 
         {!loading && mediaType === "video" && mediaUri && (
           <View style={styles.videoContainer}>
