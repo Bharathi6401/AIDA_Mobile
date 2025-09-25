@@ -40,24 +40,48 @@ const AccountScreen: React.FC = () => {
   const [menuVisible, setMenuVisible] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [passwordModalVisible, setPasswordModalVisible] = useState(false);
-  
+  const { userData: authUserData } = useAuthStore();
   const [userData, setUserData] = useState<UserData>({
-    fullName: 'dfghjkl',
-    username: 'anggarisky',
-    employeeId: 'EIP:7865',
-    department: 'Production',
-    plant: 'Plant A',
-    area: 'Assembly',
-    line: 'Line 1',
-    dob: '15/06/1992',
-    gender: 'Male',
-    designation: 'Senior Engineer',
-    address: '5295 Gaylord Walks Apt. 110',
-    email: 'anggarisky@bwa.com',
-    contact: '+1 234 567 8900',
+    fullName: authUserData?.username || '',
+    username: authUserData?.username || '',
+    employeeId: authUserData?.employee_id || '',
+    department: authUserData?.department || '',
+    plant: authUserData?.plant_names || '',
+    area: authUserData?.area || '',
+    line: authUserData?.line_names || '',
+    dob: authUserData?.dob || '',
+    gender: authUserData?.gender || '',
+    designation: authUserData?.designation || '',
+    address: authUserData?.address || '',
+    email: authUserData?.email || '',
+    contact: authUserData?.contact || '',
   });
 
   const [editData, setEditData] = useState<UserData>(userData);
+  
+  // Update editData whenever userData changes (when auth data loads)
+  React.useEffect(() => {
+    if (authUserData) {
+      const updatedUserData = {
+        fullName: authUserData.username || '',
+        username: authUserData.username || '',
+        employeeId: authUserData.employee_id || '',
+        department: authUserData.department || '',
+        plant: authUserData.plant_names || '',
+        area: authUserData.area || '',
+        line: authUserData.line_names || '',
+        dob: authUserData.dob || '',
+        gender: authUserData.gender || '',
+        designation: authUserData.designation || '',
+        address: authUserData.address || '',
+        email: authUserData.email || '',
+        contact: authUserData.contact || '',
+      };
+      setUserData(updatedUserData);
+      setEditData(updatedUserData);
+    }
+  }, [authUserData]);
+  
   const [passwordData, setPasswordData] = useState({
     oldPassword: '',
     newPassword: '',
@@ -393,28 +417,25 @@ const AccountScreen: React.FC = () => {
 
       <ScrollView style={styles.content}>
         {/* Profile Section */}
-      <View style={styles.profileSection}>
-// JSX
-<View style={styles.avatarWrap}>
-  <Image
-    source={{ uri: 'https://via.placeholder.com/160' }}
-    style={styles.avatarImage}
-  />
-
-  {/* Edit pen badge (now outside of clipping) */}
-  <TouchableOpacity
-    style={styles.editBadge}
-    onPress={() => console.log('Change profile photo')}
-    hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
-  >
-    <Ionicons name="pencil" size={16} color="#fff" />
-  </TouchableOpacity>
-</View>
-
+  <View style={styles.profileSection}>
+  <View style={styles.avatarWrap}>
+    <Image
+      source={{ uri: 'https://via.placeholder.com/160' }}
+      style={styles.avatarImage}
+    />
+    {/* Edit pen badge */}
+    <TouchableOpacity
+      style={styles.editBadge}
+      onPress={() => console.log('Change profile photo')}
+      hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
+    >
+      <Ionicons name="pencil" size={16} color="#fff" />
+    </TouchableOpacity>
+  </View>
 
   <Text style={styles.fullName}>{userData.fullName}</Text>
   <Text style={styles.username}>@{userData.username}</Text>
-  <Text style={styles.employeeId}>{userData.employeeId}</Text>
+  <Text style={styles.employeeId}>EID: {userData.employeeId}</Text>
 </View>
 
         {/* Department Card */}
