@@ -14,8 +14,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { ArrowLeft } from "lucide-react-native";
 import { router } from "expo-router";
-import { IconButton, Menu } from "react-native-paper";
+import { IconButton, Menu, PaperProvider } from "react-native-paper";
 import { scale, verticalScale, moderateScale } from "@/utils/responsive";
+import { SafeAreaProvider, useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
+import { useAuthStore } from "@/store/useAuthStore";
 
 
 interface UserData {
@@ -40,7 +42,7 @@ const AccountScreen: React.FC = () => {
   const [passwordModalVisible, setPasswordModalVisible] = useState(false);
   
   const [userData, setUserData] = useState<UserData>({
-    fullName: 'Angga Risky',
+    fullName: 'dfghjkl',
     username: 'anggarisky',
     employeeId: 'EIP:7865',
     department: 'Production',
@@ -381,107 +383,39 @@ const AccountScreen: React.FC = () => {
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Account settings</Text>
         </View>
-
-        {/* <Menu
-          visible={menuVisible}
-          onDismiss={() => setMenuVisible(false)}
-          anchor={
-            <IconButton
-              icon="filter-variant"
-              size={24}
-              onPress={() => setMenuVisible(true)}
-              iconColor="#1E293B"
-            />
-          }
-          contentStyle={{
-            backgroundColor: "#4f4f4f",
-            borderRadius: 12,
-            paddingVertical: 4,
-            elevation: 6, // Android shadow
-            shadowColor: "#000", // iOS shadow
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.15,
-            shadowRadius: 6,
-          }}
-        > */}
-          {/* <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("all");
-            }}
-            title="All"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("pending");
-            }}
-            title="Pending"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("inprogress");
-            }}
-            title="In Progress"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("Yet to approved");
-            }}
-            title="Yet to be approved"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("Rejected");
-            }}
-            title="Rejected"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("completed");
-            }}
-            title="Completed"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          /> */}
-        {/* </Menu> */}
-      </View>
-      {/* <View style={styles.header}>
-         <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <ArrowLeft size={moderateScale(24)} color="#1E293B" strokeWidth={2} />
+         
+      
+      <TouchableOpacity onPress={() => setMenuVisible(true)}>
+          <Ionicons name="ellipsis-vertical" size={24} color="#000000" />
         </TouchableOpacity>
-        <View style={styles.headerCenter}>
-                  <Text style={styles.headerTitle}>My Tasks</Text>
-        <TouchableOpacity onPress={() => setMenuVisible(true)}>
-          <Ionicons name="ellipsis-vertical" size={24} color="#333" />
-        </TouchableOpacity>
+      
       </View>
-      </View> */}
 
       <ScrollView style={styles.content}>
         {/* Profile Section */}
-        <View style={styles.profileSection}>
-          <View style={styles.profileImageContainer}>
-            <Image
-              source={{ uri: 'https://via.placeholder.com/80' }}
-              style={styles.profileImage}
-            />
-          </View>
-          <Text style={styles.fullName}>{userData.fullName}</Text>
-          <Text style={styles.username}>@{userData.username}</Text>
-          <Text style={styles.employeeId}>{userData.employeeId}</Text>
-        </View>
+      <View style={styles.profileSection}>
+// JSX
+<View style={styles.avatarWrap}>
+  <Image
+    source={{ uri: 'https://via.placeholder.com/160' }}
+    style={styles.avatarImage}
+  />
+
+  {/* Edit pen badge (now outside of clipping) */}
+  <TouchableOpacity
+    style={styles.editBadge}
+    onPress={() => console.log('Change profile photo')}
+    hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
+  >
+    <Ionicons name="pencil" size={16} color="#fff" />
+  </TouchableOpacity>
+</View>
+
+
+  <Text style={styles.fullName}>{userData.fullName}</Text>
+  <Text style={styles.username}>@{userData.username}</Text>
+  <Text style={styles.employeeId}>{userData.employeeId}</Text>
+</View>
 
         {/* Department Card */}
         <View style={styles.card}>
@@ -570,19 +504,43 @@ const styles = StyleSheet.create({
     paddingVertical: 30,
     marginBottom: 20,
   },
-  profileImageContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#E5E5E5',
-    marginBottom: 15,
-    overflow: 'hidden',
-  },
-  profileImage: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 40,
-  },
+// Styles
+avatarWrap: {
+  width: 144,           // avatar size
+  height: 144,
+  alignSelf: 'center',
+  position: 'relative', // for the absolutely positioned badge
+},
+
+// Keep the round mask on the Image itself, not the parent
+avatarImage: {
+  width: '100%',
+  height: '100%',
+  borderRadius: 72,
+  overflow: 'hidden',   // OK on Image; it won’t clip the badge sibling
+  backgroundColor: '#E5E5E5',
+},
+
+editBadge: {
+  position: 'absolute',
+  right: 4,
+  bottom: 4,            // adjust to sit on the rim
+  width: 36,
+  height: 36,
+  borderRadius: 18,
+  backgroundColor: '#4F46E5',
+  alignItems: 'center',
+  justifyContent: 'center',
+  borderWidth: 2,
+  borderColor: '#fff',
+  zIndex: 2,            // iOS and general stacking
+  elevation: 4,         // Android stacking
+  shadowColor: '#000',
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.15,
+  shadowRadius: 3,
+},
+
   fullName: {
     fontSize: 22,
     fontWeight: '600',
@@ -650,24 +608,26 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#333',
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-    justifyContent: 'flex-end',
-    alignItems: 'flex-end',
-    paddingTop: 60,
-    paddingRight: 20,
-  },
-  menuContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
-    minWidth: 180,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 5,
-  },
+modalOverlay: {
+  flex: 1,
+  // backgroundColor: 'rgba(0, 0, 0, 0.3)',
+  justifyContent: 'flex-start', // Changed from 'flex-end'
+  alignItems: 'flex-end',
+  paddingTop: 25, // Adjust this value to position below header
+  paddingRight: 15,
+},
+
+menuContainer: {
+  backgroundColor: '#FFFFFF',
+  borderRadius: 8,
+  minWidth: 180,
+  marginTop: 10, // Add margin to create space below the kebab button
+  shadowColor: '#000',
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.1,
+  shadowRadius: 8,
+  elevation: 5,
+},
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',

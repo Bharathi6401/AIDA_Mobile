@@ -22,7 +22,7 @@ export const refreshAccessToken = async (): Promise<string | null> => {
         }
 
         try {
-            const res = await axios.post('http://192.168.0.5:8000/api/users/auth/refresh_token', {
+            const res = await axios.post('http://192.168.0.24:8000/api/users/auth/refresh_token', {
                 refreshToken,
             });
 
