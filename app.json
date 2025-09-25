@@ -17,6 +17,7 @@
       "supportsTablet": true
     },
     "android": {
+      "usesCleartextTraffic": true,
       "adaptiveIcon": {
         "icon": "./assets/AIDA-logo.png",
         "foregroundImage": "./assets/img/AIDA-logo.png",

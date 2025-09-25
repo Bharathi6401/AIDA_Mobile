@@ -46,7 +46,7 @@ export const useAuthStore = create<AuthState>()(
       login: async (email, password) => {
         set({ isLoading: true });
         try {
-          const res = await axios.post('http://192.168.0.6:8000/api/users/auth/login_user', {
+          const res = await axios.post('http://192.168.0.5:8000/api/users/auth/login_user', {
             email_or_id: email,
             password,
           });
