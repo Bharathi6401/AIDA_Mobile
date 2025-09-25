@@ -67,8 +67,8 @@ export default function ImageViewerScreen() {
   try {
     setCompleting(true);
     
-    console.log("Reference ID:", referenceId);
-    console.log("Key Name:", keyName);
+    // console.log("Reference ID:", referenceId);
+    // console.log("Key Name:", keyName);
 
     if (!referenceId) {
       throw new Error("Reference ID is missing");
@@ -78,12 +78,12 @@ export default function ImageViewerScreen() {
       is_completed: true // Use exact parameter name from your API
     };
 
-    console.log("Sending request data:", requestData);
+    // console.log("Sending request data:", requestData);
 
     // ✅ USE THE CORRECT ENDPOINT
     const response = await apiClient.post("maintenance/upsert-item/updatekey_status", requestData);
 
-    console.log("API Response:", response.data);
+    // console.log("API Response:", response.data);
     
     if (response.data.success) {
       Alert.alert(
@@ -128,8 +128,8 @@ export default function ImageViewerScreen() {
       const blob = res.data;
       const contentType = res.headers["content-type"] || "";
 
-      console.log("Content-Type:", contentType);
-      console.log("Blob size:", blob.size);
+      // console.log("Content-Type:", contentType);
+      // console.log("Blob size:", blob.size);
 
       if (contentType.includes("video")) {
         // Handle video files
@@ -166,7 +166,7 @@ export default function ImageViewerScreen() {
         { id: fileList[currentIndex].id }
       );
 
-      console.log("JSON Response headers:", res.headers);
+      // console.log("JSON Response headers:", res.headers);
       const { content } = res.data;
       
       if (!content) {
@@ -256,7 +256,7 @@ export default function ImageViewerScreen() {
         encoding: FileSystem.EncodingType.Base64,
       });
 
-      console.log("Video saved to:", fileUri);
+      // console.log("Video saved to:", fileUri);
       setMediaUri(fileUri);
       setMediaType("video");
     } catch (error) {

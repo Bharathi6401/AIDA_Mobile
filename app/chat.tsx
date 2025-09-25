@@ -60,7 +60,7 @@ interface CompletedWork {
 export default function ChatScreen() {
   const { scannedData, taskName } = useLocalSearchParams();
   const { userData } = useAuthStore();
-  console.log(scannedData, taskName,userData)
+  // console.log(scannedData, taskName,userData)
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState("");
@@ -206,7 +206,7 @@ export default function ChatScreen() {
           setIsSpeaking((prev) => ({ ...prev, [messageId]: false }));
         },
         onError: (error) => {
-          console.log("TTS Error:", error);
+          // console.log("TTS Error:", error);
           setIsSpeaking((prev) => ({ ...prev, [messageId]: false }));
           Alert.alert(
             "Speech Error",

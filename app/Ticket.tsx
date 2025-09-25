@@ -96,7 +96,7 @@ const UserActivityLog = () => {
       }
     } catch (error: unknown) {
       const err = error as AxiosError;
-      console.log(" API ERROR:", err.message);
+      // console.log(" API ERROR:", err.message);
       Toast.show({
         type: "error",
         text1: "Fetch Error",

@@ -77,12 +77,12 @@ export default function ResetPasswordScreen() {
     setIsLoading(true);
 
     try {
-      console.log("Resetting password for:", email);
-      console.log("Payload being sent:", {
-        email,
-        new_password: newPassword,
-        otp: verifiedOtp,
-      });
+      // console.log("Resetting password for:", email);
+      // console.log("Payload being sent:", {
+      //   email,
+      //   new_password: newPassword,
+      //   otp: verifiedOtp,
+      // });
       const response = await apiClient.post(
         "maintenance/upsert-item/updatepassword",
         {
@@ -92,7 +92,7 @@ export default function ResetPasswordScreen() {
         }
       );
 
-      console.log("Password reset response:", response.data);
+      // console.log("Password reset response:", response.data);
 
       Toast.show({
         type: "success",

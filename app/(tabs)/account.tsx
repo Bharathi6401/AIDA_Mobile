@@ -87,7 +87,7 @@ const AccountScreen: React.FC = () => {
         { text: 'Cancel', style: 'cancel' },
         { text: 'Logout', style: 'destructive', onPress: () => {
           // Navigate to login screen
-          console.log('Navigate to login screen');
+          // console.log('Navigate to login screen');
         }},
       ]
     );

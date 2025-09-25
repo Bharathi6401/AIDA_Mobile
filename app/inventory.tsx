@@ -180,7 +180,7 @@ const InventoryPage = () => {
     const reorderLevel = getReorderLevel(item.quantity);
     const needsReorder = item.quantity <= reorderLevel || status === "critical";
     const handleReorder = () => {
-      console.log(`Reordering ${item.part_name} (ID: ${item.part_id})`);
+      // console.log(`Reordering ${item.part_name} (ID: ${item.part_id})`);
     };
 
     return (

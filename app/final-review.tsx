@@ -82,8 +82,8 @@ export default function FinalReviewScreen() {
   const selectedInventory = useInventoryStore((state) => state.selectedInventoryByTask);
   const usedInventory = selectedInventory?.[taskId]?.items ?? [];
 
-  console.log('Inventory store: using Redux', selectedInventory);
-  console.log('taskReview', taskReview);
+  // console.log('Inventory store: using Redux', selectedInventory);
+  // console.log('taskReview', taskReview);
   // console.log('parsedInventory', parsedInventory);
 
   useEffect(() => {
@@ -150,7 +150,7 @@ export default function FinalReviewScreen() {
 
   const handleCompleteTask = async () => {
     if (!taskReview) return;
-    console.log('log---');
+    // console.log('log---');
     
     if (!issue || !actionTaken || !pendingAction) {
     Alert.alert(
@@ -179,7 +179,7 @@ export default function FinalReviewScreen() {
       };
 
       // Simulate API 
-      console.log(taskData,'-------');
+      // console.log(taskData,'-------');
       
       await apiClient.post("maintenance/fetch-item/usertaskcomplete", {
         taskData,

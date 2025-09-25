@@ -26,7 +26,7 @@ export default function MachineFilesScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
 
-  console.log(machineData,'machineData');
+  // console.log(machineData,'machineData');
   
   // const STORAGE_KEY = "seen_keys";
 
