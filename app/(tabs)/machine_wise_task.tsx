@@ -439,7 +439,6 @@
 //   },
 // });
 
-
 import {
   StyleSheet,
   Text,
@@ -456,6 +455,9 @@ import { useLocalSearchParams, router } from "expo-router";
 import apiClient from "@/lib/apiClient";
 import { ArrowLeft, Search, Filter } from "lucide-react-native";
 import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
+import { IconButton, Menu } from "react-native-paper";
+import { scale, verticalScale, moderateScale } from "@/utils/responsive";
+import { ClipboardList, CheckCircle2 } from "lucide-react-native";
 
 interface Task {
   task_id: number;
@@ -486,8 +488,16 @@ const MachineWiseTask = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const { showFiltered } = useLocalSearchParams<{ showFiltered?: string }>();
+
   const [filter, setFilter] = useState<
-    "all" | "pending" | "inprogress" | "completed"
+    | "all"
+    | "pending"
+    | "inprogress"
+    | "Yet to approved"
+    | "Rejected"
+    | "completed"
   >("all");
 
   const fetchTasks = async (isRefresh = false) => {
@@ -552,19 +562,27 @@ const MachineWiseTask = () => {
       case 1:
         return { text: "In Progress", color: "#1E90FF" };
       case 2:
-        return { text: "Completed", color: "#32CD32" };
+        return { text: "Yet to be approved", color: "#bc77c9" };
       case 3:
-        return { text: "Yet to be approved", color: "#A9A9A9" };
+        return { text: "completed", color: "#32CD32" };
+      case 4:
+        return { text: "Rejected", color: "#d61d29" };
+
       default:
         return { text: "Unknown", color: "#A9A9A9" };
     }
   };
 
   const filteredTasks = tasks.filter((task) => {
+    if (showFiltered === "true") {
+      return task.status === 0 || task.status === 1; // Pending & In Progress only
+    }
     if (filter === "all") return true;
     if (filter === "pending") return task.status === 0;
     if (filter === "inprogress") return task.status === 1;
-    if (filter === "completed") return task.status === 2;
+    if (filter === "Yet to approved") return task.status === 2;
+    if (filter === "completed") return task.status === 3;
+    if (filter === "Rejected") return task.status === 4;
     return true;
   });
 
@@ -578,16 +596,20 @@ const MachineWiseTask = () => {
         onPress={() => setExpanded(!expanded)}
         activeOpacity={0.8}
       >
-        <View style={styles.taskHeader}>
-          <View>
-            <Text style={styles.machineName}>{item.machine_name}</Text>
-          </View>
-          <View
-            style={[styles.statusBadge, { backgroundColor: statusInfo.color }]}
-          >
-            <Text style={styles.statusText}>{statusInfo.text}</Text>
-          </View>
-        </View>
+    <View style={styles.taskHeader}>
+  <Text
+    style={styles.machineName}
+    numberOfLines={1}
+    ellipsizeMode="tail"
+  >
+    {item.machine_name}
+  </Text>
+
+  <View style={[styles.statusBadge, { backgroundColor: statusInfo.color }]}>
+    <Text style={styles.statusText}>{statusInfo.text}</Text>
+  </View>
+</View>
+
 
         <Text
           style={styles.description}
@@ -643,10 +665,90 @@ const MachineWiseTask = () => {
         >
           <ArrowLeft size={24} color="#1E293B" strokeWidth={2} />
         </TouchableOpacity>
-        <View style={styles.headerCenter}>
+        {/* <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Machine Wise Tasks</Text>
           <Text style={styles.headerSubtitle}>Inspection Dashboard</Text>
+        </View> */}
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle}>Machine Wise Tasks</Text>
+          <Text style={styles.headerSubtitle}>
+            {filteredTasks.length} Inspection Dashboard
+          </Text>
         </View>
+
+        {/* Filter Icon with Menu */}
+        <Menu
+          visible={menuVisible}
+          onDismiss={() => setMenuVisible(false)}
+          anchor={
+            <IconButton
+              icon="filter-variant"
+              iconColor="#1E293B"
+              size={24}
+              onPress={() => setMenuVisible(true)}
+            />
+          }
+          contentStyle={{
+            backgroundColor: "#4f4f4f",
+            borderRadius: 12,
+            paddingVertical: 4,
+            elevation: 6, // Android shadow
+            shadowColor: "#000", // iOS shadow
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.15,
+            shadowRadius: 6,
+          }}
+        >
+          <Menu.Item
+            onPress={() => {
+              setMenuVisible(false);
+              setFilter("all");
+            }}
+            title="All"
+            titleStyle={{ fontSize: 14, fontWeight: "500" }}
+          />
+          <Menu.Item
+            onPress={() => {
+              setMenuVisible(false);
+              setFilter("pending");
+            }}
+            title="Pending"
+            titleStyle={{ fontSize: 14, fontWeight: "500" }}
+          />
+          <Menu.Item
+            onPress={() => {
+              setMenuVisible(false);
+              setFilter("inprogress");
+            }}
+            title="In Progress"
+            titleStyle={{ fontSize: 14, fontWeight: "500" }}
+          />
+          <Menu.Item
+            onPress={() => {
+              setMenuVisible(false);
+              setFilter("Yet to approved");
+            }}
+            title="Yet to be approved"
+            titleStyle={{ fontSize: 14, fontWeight: "500" }}
+          />
+          <Menu.Item
+            onPress={() => {
+              setMenuVisible(false);
+              setFilter("Rejected");
+            }}
+            title="Rejected"
+            titleStyle={{ fontSize: 14, fontWeight: "500" }}
+          />
+          <Menu.Item
+            onPress={() => {
+              setMenuVisible(false);
+              setFilter("completed");
+            }}
+            title="Completed"
+            titleStyle={{ fontSize: 14, fontWeight: "500" }}
+          />
+        </Menu>
+
         {/* <View style={styles.headerActions}>
           <TouchableOpacity style={styles.headerAction}>
             <Search size={20} color="#64748B" strokeWidth={2} />
@@ -676,29 +778,38 @@ const MachineWiseTask = () => {
         }
         ListEmptyComponent={
           loading ? (
-            <View style={styles.emptyContainer}>
+            <View style={styles.loadingContainer}>
               <ActivityIndicator size="large" color="#1E90FF" />
-              <Text style={{ marginTop: 10 }}>Loading your tasks...</Text>
-            </View>
-          ) : error ? (
-            <View style={styles.errorContainer}>
-              <Text style={styles.errorText}>{error}</Text>
-              <TouchableOpacity
-                style={styles.retryButton}
-                onPress={() => fetchTasks()}
-              >
-                <Text style={styles.retryButtonText}>Retry</Text>
-              </TouchableOpacity>
+              <Text style={styles.loadingText}>Loading your tasks...</Text>
             </View>
           ) : (
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>No tasks found</Text>
+              <ClipboardList
+                size={moderateScale(60)}
+                color="#94A3B8"
+                strokeWidth={1.5}
+              />
+              <Text style={styles.emptyText}>
+                {showFiltered === "true"
+                  ? "No pending or in-progress tasks"
+                  : filter === "pending"
+                  ? "No pending tasks"
+                  : filter === "inprogress"
+                  ? "No tasks in progress"
+                  : filter === "Yet to approved"
+                  ? "No tasks to approve"
+                  : filter === "Rejected"
+                  ? "No rejected tasks"
+                  : filter === "completed"
+                  ? "No completed tasks"
+                  : "No tasks assigned to you"}
+              </Text>
             </View>
           )
         }
       />
 
-      <View style={styles.filters}>
+      {/* <View style={styles.filters}>
         {["all", "pending", "inprogress", "completed"].map((type) => (
           <TouchableOpacity
             key={type}
@@ -713,7 +824,7 @@ const MachineWiseTask = () => {
             </Text>
           </TouchableOpacity>
         ))}
-      </View>
+      </View> */}
 
       <Toast
         config={{
@@ -802,17 +913,19 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
   },
-  taskHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 10,
-  },
-  machineName: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#333",
-  },
+ taskHeader: {
+  flexDirection: "row",
+  justifyContent: "space-between",
+  alignItems: "center", 
+},
+
+machineName: {
+  fontSize: moderateScale(16),
+  fontWeight: "600",
+  color: "#333",
+  flex: 1,               
+  marginRight: scale(8),
+},
   taskId: {
     fontSize: 12,
     color: "#777",
@@ -905,5 +1018,16 @@ const styles = StyleSheet.create({
   retryButtonText: {
     color: "white",
   },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#F8FAFC",
+  },
+  loadingText: {
+    marginTop: verticalScale(16),
+    fontSize: moderateScale(16),
+    color: "#64748B",
+    fontWeight: "500",
+  },
 });
-

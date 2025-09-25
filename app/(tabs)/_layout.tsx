@@ -3,7 +3,9 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { View, TouchableOpacity, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import {Home, ClipboardList, Bot, Settings, ScanBarcode } from 'lucide-react-native';
+import {Home, ClipboardList, Bot, CircleUser, ScanBarcode } from 'lucide-react-native';
+import { Provider as PaperProvider } from "react-native-paper"; // ⬅️ add this
+
 
 function TabBarIcon({
   Icon,
@@ -68,9 +70,9 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
             IconComponent = Bot;
             label = 'Machines';
             break;
-          case 'settings':
-            IconComponent = Settings;
-            label = 'Settings';
+          case 'account':
+            IconComponent = CircleUser;
+            label = 'Account';
             break;
         }
 
@@ -101,13 +103,15 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
 
 export default function TabLayout() {
   return (
-    <Tabs tabBar={(props: any) => <CustomTabBar {...props} />}>
-      <Tabs.Screen name="home" options={{ headerShown: false }} />
-      <Tabs.Screen name="tasks" options={{ headerShown: false }} />
-      <Tabs.Screen name="machine_wise_task" options={{ headerShown: false }} />
-      <Tabs.Screen name="settings" options={{ headerShown: false }} />
-      <Tabs.Screen name="scanner" options={{ href: null }} />
-    </Tabs>
+    <PaperProvider>
+      <Tabs tabBar={(props: any) => <CustomTabBar {...props} />}>
+        <Tabs.Screen name="home" options={{ headerShown: false }} />
+        <Tabs.Screen name="tasks" options={{ headerShown: false }} />
+        <Tabs.Screen name="machine_wise_task" options={{ headerShown: false }} />
+        <Tabs.Screen name="account" options={{ headerShown: false }} />
+        <Tabs.Screen name="scanner" options={{ href: null }} />
+      </Tabs>
+    </PaperProvider>
   );
 }
 
