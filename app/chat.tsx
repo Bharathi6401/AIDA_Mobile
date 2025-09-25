@@ -1,425 +1,3 @@
-
-
-
-
-
-
-
-// import React, { useState, useRef, useEffect } from "react";
-// import {
-//   View,
-//   Text,
-//   TextInput,
-//   TouchableOpacity,
-//   ScrollView,
-//   StyleSheet,
-//   KeyboardAvoidingView,
-//   Platform,
-//   Animated,
-//   Alert,
-// } from "react-native";
-// import { useLocalSearchParams, useRouter } from "expo-router";
-// import {
-//   ArrowLeft,
-//   Send,
-//   Bot,
-//   User,
-//   SquareCheck as CheckSquare,
-//   Square,
-//   FileText,
-//   Save,
-//   Package,
-//   ShoppingCart,
-// } from "lucide-react-native";
-// import axios from "axios";
-// import apiClient from "@/lib/apiClient";
-
-// interface FixStep {
-//   id: string;
-//   description: string;
-//   completed: boolean;
-// }
-
-// interface Message {
-//   id: string;
-//   text: string;
-//   isUser: boolean;
-//   timestamp: Date;
-//   problemId?: number;
-//   fixSteps?: FixStep[];
-// }
-
-// interface CompletedWork {
-//   problemId: number;
-//   problemTitle: string;
-//   summary: string;
-//   completedSteps: string[];
-//   timestamp: Date;
-// }
-
-// export default function ChatScreen() {
-//   const { scannedData } = useLocalSearchParams();
-//   const router = useRouter();
-//   const [messages, setMessages] = useState<Message[]>([]);
-//   const [inputText, setInputText] = useState("");
-//   const [isTyping, setIsTyping] = useState(false);
-//   const [fixSteps, setFixSteps] = useState<FixStep[]>([]);
-//   const [showSummaryInput, setShowSummaryInput] = useState(false);
-//   const [summaryText, setSummaryText] = useState("");
-//   const [completedWork, setCompletedWork] = useState<CompletedWork[]>([]);
-//   const [sessionId, setSessionId] = useState<string>("");
-//   const scrollViewRef = useRef<ScrollView>(null);
-//   const typingAnimation = useRef(new Animated.Value(0)).current;
-//   const [currentProblem, setCurrentProblem] = useState<any>(null);
-
-//   // ===== Fetch APIs =====
-//   const fetchMachineFiles = async (machineId: string) => {
-//     try {
-//       const res = await apiClient.get(
-//         "/maintenance/fetch-item/getfiles",
-//         { params: { machine_id: machineId } }
-//       );
-//       return res.data;
-//     } catch (error) {
-//       console.error("Error fetching machine files:", error);
-//       return [];
-//     }
-//   };
-
-//   const fetchMachineKeys = async (machineId: string) => {
-//     try {
-//       const res = await apiClient.get(
-//         "/maintenance/fetch-item/keys",
-//         { params: { machine_id: machineId } }
-//       );
-//       return res.data;
-//     } catch (error) {
-//       console.error("Error fetching machine keys:", error);
-//       return [];
-//     }
-//   };
-
-//   // Generate session ID
-//   const generateSessionId = () => {
-//     return Date.now().toString() + Math.random().toString(36).substr(2, 9);
-//   };
-
-//   // ===== On Mount: Greet + Fetch Related Data =====
-//   useEffect(() => {
-//     const newSessionId = generateSessionId();
-//     setSessionId(newSessionId);
-
-//     const initialMessage: Message = {
-//       id: "1",
-//       text: `Hello! I've received your scanned data: "${scannedData}". I'm your AI Maintenance Assistant and I'm here to help you with machine maintenance.\n\nFetching related files and maintenance keys...`,
-//       isUser: false,
-//       timestamp: new Date(),
-//     };
-//     setMessages([initialMessage]);
-
-//     if (scannedData) {
-//       (async () => {
-//         const files = await fetchMachineFiles(scannedData as string);
-//         const keys = await fetchMachineKeys(scannedData as string);
-
-//         if (files && files.length > 0) {
-//           setMessages((prev) => [
-//             ...prev,
-//             {
-//               id: "files-msg",
-//               text: `📂 I found ${files.length} related files for this machine.`,
-//               isUser: false,
-//               timestamp: new Date(),
-//             },
-//           ]);
-//         }
-
-//         if (keys && keys.length > 0) {
-//           setMessages((prev) => [
-//             ...prev,
-//             {
-//               id: "keys-msg",
-//               text: `🔑 Maintenance keys detected:\n${keys
-//                 .map((k: any) => `- ${k.key || k}`)
-//                 .join("\n")}`,
-//               isUser: false,
-//               timestamp: new Date(),
-//             },
-//           ]);
-//         }
-//       })();
-//     }
-//   }, [scannedData]);
-
-//   useEffect(() => {
-//     if (isTyping) {
-//       Animated.loop(
-//         Animated.sequence([
-//           Animated.timing(typingAnimation, {
-//             toValue: 1,
-//             duration: 600,
-//             useNativeDriver: true,
-//           }),
-//           Animated.timing(typingAnimation, {
-//             toValue: 0,
-//             duration: 600,
-//             useNativeDriver: true,
-//           }),
-//         ])
-//       ).start();
-//     } else {
-//       typingAnimation.setValue(0);
-//     }
-//   }, [isTyping]);
-
-//   useEffect(() => {
-//     if (fixSteps.length > 0) {
-//       const allCompleted = fixSteps.every((step) => step.completed);
-//       if (allCompleted && !showSummaryInput) {
-//         setShowSummaryInput(true);
-//         if (currentProblem) {
-//           setSummaryText(currentProblem.sampleSummary);
-//         }
-//       } else if (!allCompleted && showSummaryInput) {
-//         setShowSummaryInput(false);
-//         setSummaryText("");
-//       }
-//     }
-//   }, [fixSteps, currentProblem, showSummaryInput]);
-
-//   const simulateTyping = () => {
-//     setIsTyping(true);
-//   };
-
-//   const sendMessageToAPI = async (message: string) => {
-//     try {
-//       const response = await axios.post(
-//         "http://192.168.0.8:8000/api/v1/chat/ask",
-//         { message: message, session_id: sessionId },
-//         { headers: { "Content-Type": "application/json" } }
-//       );
-//       return response.data;
-//     } catch (error) {
-//       console.error("API Error:", error);
-//       throw error;
-//     }
-//   };
-
-//   const sendMessage = () => {
-//     if (inputText.trim() === "") return;
-
-//     const userMessage: Message = {
-//       id: Date.now().toString(),
-//       text: inputText.trim(),
-//       isUser: true,
-//       timestamp: new Date(),
-//     };
-
-//     setMessages((prev) => [...prev, userMessage]);
-//     const userInput = inputText.trim();
-//     setInputText("");
-
-//     simulateTyping();
-
-//     sendMessageToAPI(userInput)
-//       .then((apiResponse) => {
-//         setIsTyping(false);
-
-//         let botMessageText = "No maintenance instructions found.";
-//         if (
-//           apiResponse?.results &&
-//           Array.isArray(apiResponse.results) &&
-//           apiResponse.results.length > 0
-//         ) {
-//           const firstResult = apiResponse.results[0];
-//           botMessageText = `**${firstResult.title}**\n\n${firstResult.description}\n\n**Steps:**\n${firstResult.steps
-//             .map((step: string, index: number) => `${index + 1}. ${step}`)
-//             .join("\n")}`;
-//         }
-
-//         const botResponse: Message = {
-//           id: (Date.now() + 1).toString(),
-//           text: botMessageText,
-//           isUser: false,
-//           timestamp: new Date(),
-//         };
-
-//         setMessages((prev) => [...prev, botResponse]);
-//       })
-//       .catch(() => {
-//         setIsTyping(false);
-//         setMessages((prev) => [
-//           ...prev,
-//           {
-//             id: (Date.now() + 1).toString(),
-//             text: "I encountered an issue processing your request. Please try again.",
-//             isUser: false,
-//             timestamp: new Date(),
-//           },
-//         ]);
-//       });
-//   };
-
-//   const handleInventoryAccess = () => {
-//     router.push({
-//       pathname: "/inventory-management",
-//       params: {
-//         machineId: scannedData || "Unknown",
-//         taskId: "maintenance-chat",
-//         action: "select",
-//       },
-//     });
-//   };
-
-//   const toggleStepCompletion = (stepId: string) => {
-//     setFixSteps((prev) =>
-//       prev.map((step) =>
-//         step.id === stepId ? { ...step, completed: !step.completed } : step
-//       )
-//     );
-//   };
-
-//   const saveSummary = () => {
-//     if (summaryText.trim() === "") {
-//       Alert.alert("Error", "Please enter a summary of the work completed.");
-//       return;
-//     }
-
-//     const completedStepDescriptions = fixSteps
-//       .filter((step) => step.completed)
-//       .map((step) => step.description);
-
-//     const workRecord: CompletedWork = {
-//       problemId: Date.now(),
-//       problemTitle: "Maintenance Work",
-//       summary: summaryText.trim(),
-//       completedSteps: completedStepDescriptions,
-//       timestamp: new Date(),
-//     };
-
-//     setCompletedWork((prev) => [...prev, workRecord]);
-
-//     Alert.alert("Work Summary Saved", `Your maintenance work has been recorded successfully.`, [
-//       {
-//         text: "Continue",
-//         onPress: () => {
-//           setFixSteps([]);
-//           setShowSummaryInput(false);
-//           setSummaryText("");
-//           setMessages((prev) => [
-//             ...prev,
-//             {
-//               id: `confirm-${Date.now()}`,
-//               text: `Perfect! I've saved your work summary. The maintenance record has been logged. Is there anything else I can help you with?`,
-//               isUser: false,
-//               timestamp: new Date(),
-//             },
-//           ]);
-//         },
-//       },
-//       {
-//         text: "Complete & Review",
-//         style: "default",
-//         onPress: () => {
-//           router.push({
-//             pathname: "/final-review",
-//             params: {
-//               machineId: scannedData || "Unknown",
-//               taskId: "chat-maintenance",
-//               source: "chat",
-//             },
-//           });
-//         },
-//       },
-//     ]);
-//   };
-
-//   const scrollToBottom = () => {
-//     setTimeout(() => {
-//       scrollViewRef.current?.scrollToEnd({ animated: true });
-//     }, 100);
-//   };
-
-//   useEffect(() => {
-//     scrollToBottom();
-//   }, [messages, isTyping, showSummaryInput]);
-
-//   const renderFixSteps = (steps: FixStep[]) => (
-//     <View>
-//       <Text>Maintenance Steps:</Text>
-//       {steps.map((step, index) => (
-//         <TouchableOpacity
-//           key={step.id}
-//           onPress={() => toggleStepCompletion(step.id)}
-//         >
-//           {step.completed ? <CheckSquare /> : <Square />}
-//           <Text>{index + 1}. {step.description}</Text>
-//         </TouchableOpacity>
-//       ))}
-//     </View>
-//   );
-
-//   const renderSummaryInput = () => (
-//     <View>
-//       <Text>Work Summary Required</Text>
-//       <TextInput
-//         value={summaryText}
-//         onChangeText={setSummaryText}
-//         placeholder="Describe the work performed..."
-//         multiline
-//       />
-//       <TouchableOpacity onPress={saveSummary}>
-//         <Save />
-//         <Text>Save Work Summary</Text>
-//       </TouchableOpacity>
-//     </View>
-//   );
-
-//   const renderMessage = (message: Message) => (
-//     <View key={message.id}>
-//       <Text>{message.isUser ? "You" : "Maintenance Assistant"}</Text>
-//       <Text>{message.text}</Text>
-//       {message.fixSteps && renderFixSteps(fixSteps)}
-//     </View>
-//   );
-
-//   return (
-//     <KeyboardAvoidingView style={{ flex: 1 }}>
-//       <View>
-//         <TouchableOpacity onPress={() => router.back()}>
-//           <ArrowLeft />
-//         </TouchableOpacity>
-//         <Text>Maintenance Assistant</Text>
-//       </View>
-
-//       <ScrollView ref={scrollViewRef}>
-//         {messages.map(renderMessage)}
-//         {showSummaryInput && renderSummaryInput()}
-//       </ScrollView>
-
-//       <View>
-//         <TouchableOpacity onPress={handleInventoryAccess}>
-//           <Package />
-//           <Text>Select Parts from Inventory</Text>
-//           <ShoppingCart />
-//         </TouchableOpacity>
-//         <TextInput
-//           value={inputText}
-//           onChangeText={setInputText}
-//           placeholder="Describe your maintenance issue..."
-//           multiline
-//         />
-//         <TouchableOpacity onPress={sendMessage} disabled={!inputText.trim()}>
-//           <Send />
-//         </TouchableOpacity>
-//       </View>
-//     </KeyboardAvoidingView>
-//   );
-// }
-
-
-
-
 import React, { useState, useRef, useEffect } from "react";
 import {
   View,
@@ -445,9 +23,14 @@ import {
   Save,
   Package,
   ShoppingCart,
+  Volume2,
+  VolumeX,
+  Play,
+  Pause,
 } from "lucide-react-native";
+import { useAuthStore } from "@/store/useAuthStore";
+import * as Speech from "expo-speech";
 import apiClient from "@/lib/apiClient";
-// import ENV from "../env.js";
 
 interface FixStep {
   id: string;
@@ -462,6 +45,8 @@ interface Message {
   timestamp: Date;
   problemId?: number;
   fixSteps?: FixStep[];
+  language?: string;
+  languageCode?: string;
 }
 
 interface CompletedWork {
@@ -473,17 +58,23 @@ interface CompletedWork {
 }
 
 export default function ChatScreen() {
-  const { scannedData } = useLocalSearchParams();
+  const { scannedData, taskName } = useLocalSearchParams();
+  const { userData } = useAuthStore();
+  console.log(scannedData, taskName,userData)
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  // const [currentProblem, setCurrentProblem] = useState<MaintenanceProblem | null>(null);
   const [fixSteps, setFixSteps] = useState<FixStep[]>([]);
   const [showSummaryInput, setShowSummaryInput] = useState(false);
   const [summaryText, setSummaryText] = useState("");
   const [completedWork, setCompletedWork] = useState<CompletedWork[]>([]);
   const [sessionId, setSessionId] = useState<string>("");
+  const [isSpeaking, setIsSpeaking] = useState<{ [key: string]: boolean }>({});
+  const [speechSettings, setSpeechSettings] = useState({
+    rate: 0.8,
+    pitch: 1.0,
+  });
   const scrollViewRef = useRef<ScrollView>(null);
   const typingAnimation = useRef(new Animated.Value(0)).current;
   const [currentProblem, setCurrentProblem] = useState<any>(null);
@@ -504,6 +95,8 @@ export default function ChatScreen() {
       text: `Hello! I've received your scanned data: "${scannedData}". I'm your AI Maintenance Assistant and I'm here to help you with machine maintenance.\n\nPlease describe your maintenance issue or ask any questions about the equipment. I'll provide step-by-step guidance to help you resolve the problem.\n\nYou can also access inventory to select parts for maintenance work.`,
       isUser: false,
       timestamp: new Date(),
+      language: "English",
+      languageCode: "en",
     };
     setMessages([initialMessage]);
   }, [scannedData]);
@@ -530,12 +123,11 @@ export default function ChatScreen() {
   }, [isTyping]);
 
   useEffect(() => {
-    // Check if all steps are completed
     if (fixSteps.length > 0) {
       const allCompleted = fixSteps.every((step) => step.completed);
       if (allCompleted && !showSummaryInput) {
         setShowSummaryInput(true);
-        // Pre-fill with sample summary for demonstration
+
         if (currentProblem) {
           setSummaryText(currentProblem.sampleSummary);
         }
@@ -550,14 +142,103 @@ export default function ChatScreen() {
     setIsTyping(true);
   };
 
+  const getLanguageCodeForTTS = (detectedCode: string) => {
+    const languageMap: { [key: string]: string } = {
+      en: "en-US",
+      hi: "hi-IN",
+      es: "es-ES",
+      fr: "fr-FR",
+      de: "de-DE",
+      it: "it-IT",
+      pt: "pt-BR",
+      ru: "ru-RU",
+      ja: "ja-JP",
+      ko: "ko-KR",
+      zh: "zh-CN",
+      ar: "ar-SA",
+      ta: "ta-IN",
+      te: "te-IN",
+      kn: "kn-IN",
+      ml: "ml-IN",
+      bn: "bn-IN",
+      gu: "gu-IN",
+      mr: "mr-IN",
+    };
+    return languageMap[detectedCode] || "en-US";
+  };
+
+  const speakMessage = async (
+    messageId: string,
+    text: string,
+    languageCode: string = "en"
+  ) => {
+    try {
+      if (isSpeaking[messageId]) {
+        Speech.stop();
+        setIsSpeaking((prev) => ({ ...prev, [messageId]: false }));
+        return;
+      }
+
+      Speech.stop();
+      setIsSpeaking({});
+
+      // Clean text for speech (remove markdown formatting)
+      const cleanText = text
+        .replace(/\*\*(.*?)\*\*/g, "$1") // Remove bold markdown
+        .replace(/\*(.*?)\*/g, "$1") // Remove italic markdown
+        .replace(/#{1,6}\s/g, "") // Remove headers
+        .replace(/`(.*?)`/g, "$1") // Remove code blocks
+        .replace(/\[(.*?)\]\(.*?\)/g, "$1") // Remove links
+        .trim();
+
+      setIsSpeaking((prev) => ({ ...prev, [messageId]: true }));
+
+      const ttsLanguage = getLanguageCodeForTTS(languageCode);
+
+      await Speech.speak(cleanText, {
+        language: ttsLanguage,
+        pitch: speechSettings.pitch,
+        rate: speechSettings.rate,
+        onDone: () => {
+          setIsSpeaking((prev) => ({ ...prev, [messageId]: false }));
+        },
+        onStopped: () => {
+          setIsSpeaking((prev) => ({ ...prev, [messageId]: false }));
+        },
+        onError: (error) => {
+          console.log("TTS Error:", error);
+          setIsSpeaking((prev) => ({ ...prev, [messageId]: false }));
+          Alert.alert(
+            "Speech Error",
+            "Unable to read the message. Please try again."
+          );
+        },
+      });
+    } catch (error) {
+      console.error("Speech error:", error);
+      setIsSpeaking((prev) => ({ ...prev, [messageId]: false }));
+      Alert.alert(
+        "Speech Error",
+        "Text-to-speech is not available on this device."
+      );
+    }
+  };
+
+  // Stop all speech
+  const stopAllSpeech = () => {
+    Speech.stop();
+    setIsSpeaking({});
+  };
+
   // API call to chat service
   const sendMessageToAPI = async (message: string) => {
     try {
       const response = await apiClient.post(
-        "http://192.168.0.5:8001/api/v1/chat/ask",
+        "http://192.168.0.17:8000/api/ai_chat/v1/chat/ask",
         {
           message: message,
-         
+          user_id:userData?.id,
+          task_message:taskName
         },
         {
           headers: {
@@ -590,48 +271,62 @@ export default function ChatScreen() {
     // Send message to API
     simulateTyping();
 
-sendMessageToAPI(userInput)
-  .then((apiResponse) => {
-    setIsTyping(false);
+    sendMessageToAPI(userInput)
+      .then((apiResponse) => {
+        setIsTyping(false);
 
-    let botMessageText = "No maintenance instructions found.";
+        let botMessageText = "No maintenance instructions found.";
+        let detectedLanguage = "English";
+        let detectedLanguageCode = "en";
 
-    if (apiResponse?.results && Array.isArray(apiResponse.results) && apiResponse.results.length > 0) {
-      const firstResult = apiResponse.results[0];
-      botMessageText = `**${firstResult.title}**\n\n${firstResult.description}\n\n**Steps:**\n${firstResult.steps
-        .map((step: string, index: number) => `${index + 1}. ${step}`)
-        .join("\n")}`;
-    }
+        if (
+          apiResponse?.results &&
+          Array.isArray(apiResponse.results) &&
+          apiResponse.results.length > 0
+        ) {
+          const firstResult = apiResponse.results[0];
+          botMessageText = `**${firstResult.title}**\n\n${
+            firstResult.description
+          }\n\n**Steps:**\n${firstResult.steps
+            .map((step: string, index: number) => `${index + 1}. ${step}`)
+            .join("\n")}`;
+        }
 
-    const botResponse: Message = {
-      id: (Date.now() + 1).toString(),
-      text: botMessageText,
-      isUser: false,
-      timestamp: new Date(),
-    };
+        // Extract language information from API response
+        if (apiResponse?.language) {
+          detectedLanguage = apiResponse.language;
+        }
+        if (apiResponse?.detected_language_code) {
+          detectedLanguageCode = apiResponse.detected_language_code;
+        }
 
-    setMessages((prev) => [...prev, botResponse]);
-  })
-  .catch((error) => {
-    console.error("Error sending message to API:", error);
-    setIsTyping(false);
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: (Date.now() + 1).toString(),
-        text: "I apologize, but I encountered an issue processing your request. Please try again.",
-        isUser: false,
-        timestamp: new Date(),
-      },
-    ]);
-  });
+        const botResponse: Message = {
+          id: (Date.now() + 1).toString(),
+          text: botMessageText,
+          isUser: false,
+          timestamp: new Date(),
+          language: detectedLanguage,
+          languageCode: detectedLanguageCode,
+        };
 
+        setMessages((prev) => [...prev, botResponse]);
+      })
+      .catch((error) => {
+        console.error("Error sending message to API:", error);
+        setIsTyping(false);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: (Date.now() + 1).toString(),
+            text: "I apologize, but I encountered an issue processing your request. Please try again.",
+            isUser: false,
+            timestamp: new Date(),
+            language: "English",
+            languageCode: "en",
+          },
+        ]);
+      });
   };
-
-  // Commented out static response generation
-  // const generateBotResponse = (userInput: string): string => {
-  //   ... (static response logic commented out)
-  // };
 
   const handleInventoryAccess = () => {
     router.push({
@@ -663,8 +358,8 @@ sendMessageToAPI(userInput)
       .map((step) => step.description);
 
     const workRecord: CompletedWork = {
-      problemId: Date.now(), // Generate a unique ID
-      problemTitle: "Maintenance Work", // Generic title since we don't have static problems
+      problemId: Date.now(),
+      problemTitle: "Maintenance Work",
       summary: summaryText.trim(),
       completedSteps: completedStepDescriptions,
       timestamp: new Date(),
@@ -679,18 +374,17 @@ sendMessageToAPI(userInput)
         {
           text: "Continue",
           onPress: () => {
-            // Reset for next problem
-            // setCurrentProblem(null);
             setFixSteps([]);
             setShowSummaryInput(false);
             setSummaryText("");
 
-            // Add confirmation message
             const confirmationMessage: Message = {
               id: `confirm-${Date.now()}`,
               text: `Perfect! I've saved your work summary. The maintenance record has been logged. Is there anything else I can help you with?`,
               isUser: false,
               timestamp: new Date(),
+              language: "English",
+              languageCode: "en",
             };
             setMessages((prev) => [...prev, confirmationMessage]);
           },
@@ -827,6 +521,10 @@ sendMessageToAPI(userInput)
         <Text style={styles.senderName}>
           {message.isUser ? "You" : "Maintenance Assistant"}
         </Text>
+        {/* Language indicator for bot messages */}
+        {!message.isUser && message.language && (
+          <Text style={styles.languageIndicator}>({message.language})</Text>
+        )}
       </View>
       <View
         style={[
@@ -844,6 +542,40 @@ sendMessageToAPI(userInput)
         </Text>
 
         {message.fixSteps && renderFixSteps(fixSteps)}
+
+        {/* Text-to-Speech button for bot messages */}
+        {!message.isUser && (
+          <View style={styles.messageActions}>
+            <TouchableOpacity
+              style={[
+                styles.speakButton,
+                isSpeaking[message.id] && styles.speakButtonActive,
+              ]}
+              onPress={() =>
+                speakMessage(
+                  message.id,
+                  message.text,
+                  message.languageCode || "en"
+                )
+              }
+              activeOpacity={0.7}
+            >
+              {isSpeaking[message.id] ? (
+                <Pause size={14} color="#FFFFFF" strokeWidth={2} />
+              ) : (
+                <Volume2 size={14} color="#059669" strokeWidth={2} />
+              )}
+              <Text
+                style={[
+                  styles.speakButtonText,
+                  isSpeaking[message.id] && styles.speakButtonTextActive,
+                ]}
+              >
+                {isSpeaking[message.id] ? "Stop" : "Read"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -895,6 +627,13 @@ sendMessageToAPI(userInput)
           <Text style={styles.headerTitle}>Maintenance Assistant</Text>
           <Text style={styles.headerSubtitle}>Ready to help</Text>
         </View>
+        <TouchableOpacity
+          style={styles.stopSpeechButton}
+          onPress={stopAllSpeech}
+          activeOpacity={0.7}
+        >
+          <VolumeX size={20} color="#EF4444" strokeWidth={2} />
+        </TouchableOpacity>
         <View style={styles.statusIndicator} />
       </View>
 
@@ -995,6 +734,10 @@ const styles = StyleSheet.create({
     color: "#64748B",
     marginTop: 2,
   },
+  stopSpeechButton: {
+    padding: 8,
+    marginRight: 12,
+  },
   statusIndicator: {
     width: 8,
     height: 8,
@@ -1041,6 +784,13 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#64748B",
   },
+  languageIndicator: {
+    fontSize: 10,
+    fontWeight: "500",
+    color: "#059669",
+    marginLeft: 8,
+    fontStyle: "italic",
+  },
   messageBubble: {
     maxWidth: "85%",
     paddingHorizontal: 16,
@@ -1066,6 +816,36 @@ const styles = StyleSheet.create({
   },
   botText: {
     color: "#1E293B",
+  },
+  messageActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    marginTop: 12,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+  },
+  speakButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: "#F0FDF4",
+    borderWidth: 1,
+    borderColor: "#059669",
+  },
+  speakButtonActive: {
+    backgroundColor: "#059669",
+  },
+  speakButtonText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#059669",
+    marginLeft: 4,
+  },
+  speakButtonTextActive: {
+    color: "#FFFFFF",
   },
 
   // Fix Steps Styles
@@ -1227,31 +1007,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#059669",
     marginHorizontal: 8,
-  },
-
-  // Quick Access Section (commented out)
-  quickAccessSection: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 12,
-  },
-  quickAccessButton: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#F8FAFC",
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-  },
-  quickAccessText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#64748B",
-    marginLeft: 6,
   },
 
   inputContainer: {
