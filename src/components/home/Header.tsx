@@ -147,6 +147,7 @@ const fetchProfileImage = async () => {
       danger: true,
     },
   ];
+  const initial = userData?.username?.charAt(0)?.toUpperCase() || "U";
 
   return (
     <View style={styles.headerWrapper}>
@@ -175,11 +176,9 @@ const fetchProfileImage = async () => {
             {profileImage ? (
               <Image source={{ uri: profileImage }} style={styles.profileImage} />
             ) : (
-              <User
-                size={22}
-                color={showDropdown ? "#4F46E5" : "#1E293B"}
-                strokeWidth={2}
-              />
+              <View style={styles.fallbackAvatar}>
+                <Text style={styles.initial}>{initial}</Text>
+              </View>
             )}
           </TouchableOpacity>
         </View>
@@ -217,7 +216,7 @@ const fetchProfileImage = async () => {
                 ) : (
                   <View style={styles.userAvatar}>
                     <Text style={styles.userAvatarText}>
-                      {userData?.name?.charAt(0)?.toUpperCase() || "U"}
+                      {initial}
                     </Text>
                   </View>
                 )}
@@ -423,6 +422,16 @@ const styles = StyleSheet.create({
     borderBottomColor: "#F1F5F9",
     backgroundColor: "#FAFBFC",
   },
+  fallbackAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#6c63ff",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  initial: { color: "#fff", fontWeight: "bold" },
+
   userAvatar: {
     width: scale(48),
     height: scale(48),
