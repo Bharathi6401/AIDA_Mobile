@@ -36,12 +36,18 @@ interface UserData {
   contact: string;
 }
 
+// Default profile image
+const DEFAULT_PROFILE_IMAGE = "https://via.placeholder.com/160/cccccc/969696?text=No+Image";
+
 const AccountScreen: React.FC = () => {
   const [menuVisible, setMenuVisible] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [passwordModalVisible, setPasswordModalVisible] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [imageLoading, setImageLoading] = useState(false);
+  const [imageError, setImageError] = useState(false);
 
   const { userData: authUserData, token } = useAuthStore();
   const userId = authUserData?.id;
@@ -62,6 +68,90 @@ const AccountScreen: React.FC = () => {
     contact: "",
   });
 
+  const fetchProfileImage = async () => {
+    try {
+      if (!userId) {
+        console.log("No user ID available for profile image");
+        setImageError(true);
+        return;
+      }
+
+      setImageLoading(true);
+      setImageError(false);
+      
+      console.log("Fetching profile image for user:", userId);
+      
+      // Try different API endpoints or methods based on your backend
+      const response = await apiClient.post(
+        "maintenance/upsert-item/profile_image",
+        { 
+          id: userId,
+          user_id: userId 
+        }
+      );
+
+      console.log("Profile image API response:", response.data);
+
+      // Handle different response structures
+      if (response.data) {
+        let imageUrl = null;
+        
+        // Check various possible response structures
+        if (response.data.image_url) {
+          imageUrl = response.data.image_url;
+        } else if (response.data.image) {
+          imageUrl = response.data.image;
+        } else if (response.data.profile_image) {
+          imageUrl = response.data.profile_image;
+        } else if (response.data.data?.image_url) {
+          imageUrl = response.data.data.image_url;
+        } else if (response.data.data?.image) {
+          imageUrl = response.data.data.image;
+        } else if (response.data.user?.profile_image) {
+          imageUrl = response.data.user.profile_image;
+        }
+        
+        if (imageUrl) {
+          // Ensure the URL is complete and valid
+          let finalImageUrl = imageUrl;
+          if (imageUrl.startsWith('/')) {
+            // If it's a relative path, you might need to prepend your base URL
+            // finalImageUrl = `YOUR_BASE_URL${imageUrl}`;
+          }
+          
+          console.log("Setting profile image URL:", finalImageUrl);
+          setProfileImage(finalImageUrl);
+          
+          // Test if the image loads
+          Image.getSize(finalImageUrl, 
+            (width, height) => {
+              console.log("Image loaded successfully:", width, height);
+            },
+            (error) => {
+              console.log("Image load test failed:", error);
+              setImageError(true);
+            }
+          );
+        } else {
+          console.log("No profile image found in response");
+          setProfileImage(null);
+          setImageError(true);
+        }
+      } else {
+        console.log("Empty response for profile image");
+        setProfileImage(null);
+        setImageError(true);
+      }
+    } catch (error: any) {
+      console.error("Error fetching profile image:", error);
+      console.error("Error details:", error.response?.data);
+      setProfileImage(null);
+      setImageError(true);
+    } finally {
+      setImageLoading(false);
+    }
+  };
+
   const fetchUserDetails = async (isRefresh = false) => {
     try {
       if (!isRefresh) setLoading(true);
@@ -76,7 +166,10 @@ const AccountScreen: React.FC = () => {
       
       const response = await apiClient.post(
         "maintenance/upsert-item/getuserdetails",
-        { id: userId }
+        { 
+          id: userId,
+          user_id: userId 
+        }
       );
 
       console.log("API Response:", response.data);
@@ -85,32 +178,57 @@ const AccountScreen: React.FC = () => {
         const user = response.data.user;
         
         const updatedUserData: UserData = {
-          fullName: user.username || "", 
+          fullName: user.full_name || user.username || user.name || "", 
           username: user.username || "",
-          employeeId: user.employee_id || "",
+          employeeId: user.employee_id || user.employeeId || "",
           department: Array.isArray(user.department_name) 
             ? user.department_name.join(", ") 
-            : user.department_name || "",
+            : user.department_name || user.department || "",
           plant: Array.isArray(user.plant_names) 
             ? user.plant_names.join(", ") 
-            : user.plant_names || "",
+            : user.plant_names || user.plant || "",
           area: Array.isArray(user.area_names) 
             ? user.area_names.join(", ") 
-            : user.area_names || "",
+            : user.area_names || user.area || "",
           line: Array.isArray(user.line_names) 
             ? user.line_names.filter(Boolean).join(", ") 
-            : user.line_names || "",
-          dob: user.dob || "",
+            : user.line_names || user.line || "",
+          dob: user.dob || user.date_of_birth || "",
           gender: user.gender_name || user.gender || "",
-          designation: user.designation_name || user.designation || "",
+          designation: user.designation_name || user.designation || user.role || "",
           address: user.address || "",
           email: user.email || "",
-          contact: user.contact || "",
+          contact: user.contact || user.phone || user.mobile || "",
         };
 
         setUserData(updatedUserData);
+        
+        // Fetch profile image after user details are loaded
+        await fetchProfileImage();
       } else {
-        throw new Error("Invalid response structure");
+        // Try alternative response structure
+        if (response.data) {
+          const user = response.data;
+          const updatedUserData: UserData = {
+            fullName: user.full_name || user.username || user.name || "", 
+            username: user.username || "",
+            employeeId: user.employee_id || user.employeeId || "",
+            department: user.department_name || user.department || "",
+            plant: user.plant_names || user.plant || "",
+            area: user.area_names || user.area || "",
+            line: user.line_names || user.line || "",
+            dob: user.dob || user.date_of_birth || "",
+            gender: user.gender_name || user.gender || "",
+            designation: user.designation_name || user.designation || user.role || "",
+            address: user.address || "",
+            email: user.email || "",
+            contact: user.contact || user.phone || user.mobile || "",
+          };
+          setUserData(updatedUserData);
+          await fetchProfileImage();
+        } else {
+          throw new Error("Invalid response structure");
+        }
       }
     } catch (error: any) {
       console.error("Error fetching user details:", error);
@@ -207,8 +325,36 @@ const AccountScreen: React.FC = () => {
     }
   };
 
+  const handleUpdateProfileImage = async () => {
+    Alert.alert("Coming Soon", "Profile image update functionality will be added soon");
+    // TODO: Implement profile image upload functionality
+  };
+
   const onRefresh = () => {
     fetchUserDetails(true);
+  };
+
+  const getProfileImageSource = () => {
+    // If image is loading or there's an error, show default image
+    if (imageLoading || imageError || !profileImage) {
+      return { uri: DEFAULT_PROFILE_IMAGE };
+    }
+    return { uri: profileImage };
+  };
+
+  const handleImageError = () => {
+    console.log("Error loading profile image, using default");
+    setImageError(true);
+  };
+
+  const handleImageLoadStart = () => {
+    console.log("Image load started");
+    setImageLoading(true);
+  };
+
+  const handleImageLoadEnd = () => {
+    console.log("Image load ended");
+    setImageLoading(false);
   };
 
   if (loading) {
@@ -258,13 +404,29 @@ const AccountScreen: React.FC = () => {
       >
         <View style={styles.profileSection}>
           <View style={styles.avatarWrap}>
-            <Image
-              source={{ uri: "https://via.placeholder.com/160" }}
-              style={styles.avatarImage}
-            />
+            {imageLoading ? (
+              <View style={styles.imageLoader}>
+                <ActivityIndicator size="small" color="#000" />
+                <Text style={styles.loadingImageText}>Loading image...</Text>
+              </View>
+            ) : (
+              <Image
+                source={getProfileImageSource()}
+                style={styles.avatarImage}
+                onError={handleImageError}
+                onLoadStart={handleImageLoadStart}
+                onLoadEnd={handleImageLoadEnd}
+                onLoad={() => {
+                  console.log("Image loaded successfully");
+                  setImageLoading(false);
+                  setImageError(false);
+                }}
+                defaultSource={{ uri: DEFAULT_PROFILE_IMAGE }}
+              />
+            )}
             <TouchableOpacity
               style={styles.editBadge}
-              onPress={() => console.log("Change profile photo")}
+              onPress={handleUpdateProfileImage}
               hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
             >
               <Ionicons name="pencil" size={16} color="#fff" />
@@ -274,6 +436,13 @@ const AccountScreen: React.FC = () => {
           <Text style={styles.fullName}>{userData.fullName}</Text>
           <Text style={styles.username}>@{userData.username}</Text>
           <Text style={styles.employeeId}>EID: {userData.employeeId}</Text>
+          
+          {/* Debug info - remove in production */}
+          <Text style={styles.debugText}>
+            Image: {profileImage ? "Available" : "Not available"} | 
+            Error: {imageError ? "Yes" : "No"} | 
+            Loading: {imageLoading ? "Yes" : "No"}
+          </Text>
         </View>
 
         {/* Department Card */}
@@ -561,6 +730,7 @@ const styles = StyleSheet.create({
     height: 144,
     alignSelf: 'center',
     position: 'relative',
+    marginBottom: 16,
   },
   avatarImage: {
     width: '100%',
@@ -568,6 +738,19 @@ const styles = StyleSheet.create({
     borderRadius: 72,
     overflow: 'hidden',
     backgroundColor: '#E5E5E5',
+  },
+  imageLoader: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 72,
+    backgroundColor: '#E5E5E5',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingImageText: {
+    marginTop: 8,
+    fontSize: 12,
+    color: '#666',
   },
   editBadge: {
     position: 'absolute',
@@ -602,6 +785,13 @@ const styles = StyleSheet.create({
   employeeId: {
     fontSize: 14,
     color: '#999',
+    marginBottom: 8,
+  },
+  debugText: {
+    fontSize: 10,
+    color: '#999',
+    textAlign: 'center',
+    marginTop: 8,
   },
   card: {
     backgroundColor: '#FFFFFF',
