@@ -1,24 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-    StatusBar,
+  StatusBar,
   Image,
   Modal,
   TextInput,
   Alert,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+  ActivityIndicator,
+  RefreshControl
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { ArrowLeft } from "lucide-react-native";
 import { router } from "expo-router";
-import { IconButton, Menu, PaperProvider } from "react-native-paper";
-import { scale, verticalScale, moderateScale } from "@/utils/responsive";
-import { SafeAreaProvider, useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
+import apiClient from "@/lib/apiClient";
+import { moderateScale } from "@/utils/responsive";
 import { useAuthStore } from "@/store/useAuthStore";
-
 
 interface UserData {
   fullName: string;
@@ -40,468 +40,498 @@ const AccountScreen: React.FC = () => {
   const [menuVisible, setMenuVisible] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [passwordModalVisible, setPasswordModalVisible] = useState(false);
-  const { userData: authUserData } = useAuthStore();
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const { userData: authUserData, token } = useAuthStore();
+  const userId = authUserData?.id;
+
   const [userData, setUserData] = useState<UserData>({
-    fullName: authUserData?.username || '',
-    username: authUserData?.username || '',
-    employeeId: authUserData?.employee_id || '',
-    department: authUserData?.department || '',
-    plant: authUserData?.plant_names || '',
-    area: authUserData?.area || '',
-    line: authUserData?.line_names || '',
-    dob: authUserData?.dob || '',
-    gender: authUserData?.gender || '',
-    designation: authUserData?.designation || '',
-    address: authUserData?.address || '',
-    email: authUserData?.email || '',
-    contact: authUserData?.contact || '',
+    fullName: "",
+    username: "",
+    employeeId: "",
+    department: "",
+    plant: "",
+    area: "",
+    line: "",
+    dob: "",
+    gender: "",
+    designation: "",
+    address: "",
+    email: "",
+    contact: "",
   });
 
-  const [editData, setEditData] = useState<UserData>(userData);
-  
-  // Update editData whenever userData changes (when auth data loads)
-  React.useEffect(() => {
-    if (authUserData) {
-      const updatedUserData = {
-        fullName: authUserData.username || '',
-        username: authUserData.username || '',
-        employeeId: authUserData.employee_id || '',
-        department: authUserData.department || '',
-        plant: authUserData.plant_names || '',
-        area: authUserData.area || '',
-        line: authUserData.line_names || '',
-        dob: authUserData.dob || '',
-        gender: authUserData.gender || '',
-        designation: authUserData.designation || '',
-        address: authUserData.address || '',
-        email: authUserData.email || '',
-        contact: authUserData.contact || '',
-      };
-      setUserData(updatedUserData);
-      setEditData(updatedUserData);
+  const fetchUserDetails = async (isRefresh = false) => {
+    try {
+      if (!isRefresh) setLoading(true);
+      setRefreshing(true);
+      
+      if (!userId) {
+        Alert.alert("Error", "User ID not found");
+        return;
+      }
+
+      console.log("Fetching user details for ID:", userId);
+      
+      const response = await apiClient.post(
+        "maintenance/upsert-item/getuserdetails",
+        { id: userId }
+      );
+
+      console.log("API Response:", response.data);
+
+      if (response.data && response.data.user) {
+        const user = response.data.user;
+        
+        const updatedUserData: UserData = {
+          fullName: user.username || "", 
+          username: user.username || "",
+          employeeId: user.employee_id || "",
+          department: Array.isArray(user.department_name) 
+            ? user.department_name.join(", ") 
+            : user.department_name || "",
+          plant: Array.isArray(user.plant_names) 
+            ? user.plant_names.join(", ") 
+            : user.plant_names || "",
+          area: Array.isArray(user.area_names) 
+            ? user.area_names.join(", ") 
+            : user.area_names || "",
+          line: Array.isArray(user.line_names) 
+            ? user.line_names.filter(Boolean).join(", ") 
+            : user.line_names || "",
+          dob: user.dob || "",
+          gender: user.gender_name || user.gender || "",
+          designation: user.designation_name || user.designation || "",
+          address: user.address || "",
+          email: user.email || "",
+          contact: user.contact || "",
+        };
+
+        setUserData(updatedUserData);
+      } else {
+        throw new Error("Invalid response structure");
+      }
+    } catch (error: any) {
+      console.error("Error fetching user details:", error);
+      
+      if (error.response) {
+        console.error("Response status:", error.response.status);
+        console.error("Response data:", error.response.data);
+        Alert.alert("Error", `Server error: ${error.response.status} - ${error.response.data?.message || 'Unknown error'}`);
+      } else if (error.request) {
+        console.error("No response received:", error.request);
+        Alert.alert("Error", "Cannot connect to server. Please check your connection.");
+      } else {
+        console.error("Error message:", error.message);
+        Alert.alert("Error", `Failed to fetch user details: ${error.message}`);
+      }
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-  }, [authUserData]);
-  
-  const [passwordData, setPasswordData] = useState({
-    oldPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  });
-
-  const handleEditSave = () => {
-    setUserData(editData);
-    setEditModalVisible(false);
-    Alert.alert('Success', 'Profile updated successfully');
   };
 
-  const handlePasswordSave = () => {
-    if (passwordData.newPassword !== passwordData.confirmPassword) {
-      Alert.alert('Error', 'New password and confirm password do not match');
-      return;
-    }
-    // Add password change logic here
-    Alert.alert('Success', 'Password changed successfully');
-    setPasswordModalVisible(false);
-    setPasswordData({ oldPassword: '', newPassword: '', confirmPassword: '' });
+  useEffect(() => {
+    fetchUserDetails();
+  }, [userId]);
+
+  const handleEditProfile = () => {
+    setMenuVisible(false);
+    setEditModalVisible(true);
+  };
+
+  const handleChangePassword = () => {
+    setMenuVisible(false);
+    setPasswordModalVisible(true);
   };
 
   const handleLogout = () => {
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Logout', style: 'destructive', onPress: () => {
-          // Navigate to login screen
-          // console.log('Navigate to login screen');
-        }},
-      ]
+    setMenuVisible(false);
+    Alert.alert("Logout", "Are you sure you want to logout?", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Logout", style: "destructive", onPress: () => router.replace("/login") },
+    ]);
+  };
+
+  const handleSaveProfile = async () => {
+    try {
+      const updatedData = {
+        id: userId,
+        email: userData.email,
+        contact: userData.contact,
+        address: userData.address,
+      };
+
+      const response = await apiClient.post(
+        "maintenance/upsert-item/updateprofile",
+        updatedData
+      );
+
+      if (response.data.success) {
+        Alert.alert("Success", "Profile updated successfully");
+        setEditModalVisible(false);
+        fetchUserDetails();
+      } else {
+        throw new Error(response.data.message || "Failed to update profile");
+      }
+    } catch (error: any) {
+      console.error("Error updating profile:", error);
+      Alert.alert("Error", `Failed to update profile: ${error.message}`);
+    }
+  };
+
+  const handleChangePasswordSubmit = async () => {
+    try {
+      const passwordData = {
+        id: userId,
+        currentPassword: "", 
+        newPassword: "",
+        confirmPassword: "",
+      };
+
+      const response = await apiClient.post(
+        "maintenance/upsert-item/changepassword",
+        passwordData
+      );
+
+      if (response.data.success) {
+        Alert.alert("Success", "Password changed successfully");
+        setPasswordModalVisible(false);
+      } else {
+        throw new Error(response.data.message || "Failed to change password");
+      }
+    } catch (error: any) {
+      console.error("Error changing password:", error);
+      Alert.alert("Error", `Failed to change password: ${error.message}`);
+    }
+  };
+
+  const onRefresh = () => {
+    fetchUserDetails(true);
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loaderContainer}>
+        <ActivityIndicator size="large" color="#000" />
+        <Text style={styles.loadingText}>Loading user details...</Text>
+      </View>
     );
-  };
-
-  const handleForgotPassword = () => {
-    Alert.alert('Forgot Password', 'Password reset link sent to your email');
-  };
-
-  const MenuModal = () => (
-    <Modal
-      visible={menuVisible}
-      transparent
-      animationType="fade"
-      onRequestClose={() => setMenuVisible(false)}
-    >
-      <TouchableOpacity
-        style={styles.modalOverlay}
-        onPress={() => setMenuVisible(false)}
-      >
-        <View style={styles.menuContainer}>
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => {
-              setMenuVisible(false);
-              setEditModalVisible(true);
-            }}
-          >
-            <Ionicons name="create-outline" size={20} color="#333" />
-            <Text style={styles.menuText}>Edit Details</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => {
-              setMenuVisible(false);
-              setPasswordModalVisible(true);
-            }}
-          >
-            <Ionicons name="lock-closed-outline" size={20} color="#333" />
-            <Text style={styles.menuText}>Change Password</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity
-            style={[styles.menuItem, styles.logoutItem]}
-            onPress={() => {
-              setMenuVisible(false);
-              handleLogout();
-            }}
-          >
-            <Ionicons name="log-out-outline" size={20} color="#FF4444" />
-            <Text style={[styles.menuText, styles.logoutText]}>Logout</Text>
-          </TouchableOpacity>
-        </View>
-      </TouchableOpacity>
-    </Modal>
-  );
-
-  const EditModal = () => (
-    <Modal
-      visible={editModalVisible}
-      animationType="slide"
-      onRequestClose={() => setEditModalVisible(false)}
-    >
-      <View style={styles.modalContainer}>
-        <View style={styles.modalHeader}>
-          <TouchableOpacity onPress={() => setEditModalVisible(false)}>
-            <Ionicons name="arrow-back" size={24} color="#333" />
-          </TouchableOpacity>
-          <Text style={styles.modalTitle}>Edit Details</Text>
-          <View style={{ width: 24 }} />
-        </View>
-
-        <ScrollView style={styles.editForm}>
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Full Name</Text>
-            <TextInput
-              style={styles.input}
-              value={editData.fullName}
-              onChangeText={(text) => setEditData({...editData, fullName: text})}
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Username</Text>
-            <TextInput
-              style={styles.input}
-              value={editData.username}
-              onChangeText={(text) => setEditData({...editData, username: text})}
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Department</Text>
-            <TextInput
-              style={styles.input}
-              value={editData.department}
-              onChangeText={(text) => setEditData({...editData, department: text})}
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Plant</Text>
-            <TextInput
-              style={styles.input}
-              value={editData.plant}
-              onChangeText={(text) => setEditData({...editData, plant: text})}
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Area</Text>
-            <TextInput
-              style={styles.input}
-              value={editData.area}
-              onChangeText={(text) => setEditData({...editData, area: text})}
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Line</Text>
-            <TextInput
-              style={styles.input}
-              value={editData.line}
-              onChangeText={(text) => setEditData({...editData, line: text})}
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Date of Birth</Text>
-            <TextInput
-              style={styles.input}
-              value={editData.dob}
-              onChangeText={(text) => setEditData({...editData, dob: text})}
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Gender</Text>
-            <TextInput
-              style={styles.input}
-              value={editData.gender}
-              onChangeText={(text) => setEditData({...editData, gender: text})}
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Designation</Text>
-            <TextInput
-              style={styles.input}
-              value={editData.designation}
-              onChangeText={(text) => setEditData({...editData, designation: text})}
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Address</Text>
-            <TextInput
-              style={[styles.input, styles.textArea]}
-              value={editData.address}
-              onChangeText={(text) => setEditData({...editData, address: text})}
-              multiline
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Email</Text>
-            <TextInput
-              style={styles.input}
-              value={editData.email}
-              onChangeText={(text) => setEditData({...editData, email: text})}
-              keyboardType="email-address"
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Contact</Text>
-            <TextInput
-              style={styles.input}
-              value={editData.contact}
-              onChangeText={(text) => setEditData({...editData, contact: text})}
-              keyboardType="phone-pad"
-            />
-          </View>
-        </ScrollView>
-
-        <View style={styles.buttonContainer}>
-          <TouchableOpacity
-            style={[styles.button, styles.cancelButton]}
-            onPress={() => {
-              setEditData(userData);
-              setEditModalVisible(false);
-            }}
-          >
-            <Text style={styles.cancelButtonText}>Cancel</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.button, styles.saveButton]}
-            onPress={handleEditSave}
-          >
-            <Text style={styles.saveButtonText}>Save</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
-  );
-
-  const PasswordModal = () => (
-    <Modal
-      visible={passwordModalVisible}
-      animationType="slide"
-      onRequestClose={() => setPasswordModalVisible(false)}
-    >
-      <View style={styles.modalContainer}>
-        <View style={styles.modalHeader}>
-          <TouchableOpacity onPress={() => setPasswordModalVisible(false)}>
-            <Ionicons name="arrow-back" size={24} color="#333" />
-          </TouchableOpacity>
-          <Text style={styles.modalTitle}>Change Password</Text>
-          <View style={{ width: 24 }} />
-        </View>
-
-        <View style={styles.passwordForm}>
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Old Password</Text>
-            <TextInput
-              style={styles.input}
-              value={passwordData.oldPassword}
-              onChangeText={(text) => setPasswordData({...passwordData, oldPassword: text})}
-              secureTextEntry
-            />
-            <TouchableOpacity onPress={handleForgotPassword}>
-              <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>New Password</Text>
-            <TextInput
-              style={styles.input}
-              value={passwordData.newPassword}
-              onChangeText={(text) => setPasswordData({...passwordData, newPassword: text})}
-              secureTextEntry
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Confirm Password</Text>
-            <TextInput
-              style={styles.input}
-              value={passwordData.confirmPassword}
-              onChangeText={(text) => setPasswordData({...passwordData, confirmPassword: text})}
-              secureTextEntry
-            />
-          </View>
-        </View>
-
-        <View style={styles.buttonContainer}>
-          <TouchableOpacity
-            style={[styles.button, styles.cancelButton]}
-            onPress={() => {
-              setPasswordData({ oldPassword: '', newPassword: '', confirmPassword: '' });
-              setPasswordModalVisible(false);
-            }}
-          >
-            <Text style={styles.cancelButtonText}>Cancel</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.button, styles.saveButton]}
-            onPress={handlePasswordSave}
-          >
-            <Text style={styles.saveButtonText}>Save</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
-  );
+  }
 
   return (
     <View style={styles.container}>
-      {/* Header */}
-       <StatusBar backgroundColor="#fff" barStyle="dark-content" />
+      <StatusBar backgroundColor="#fff" barStyle="dark-content" />
 
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => router.back()}
         >
-          <ArrowLeft size={moderateScale(24)} color="#1E293B" strokeWidth={2} />
+          <ArrowLeft
+            size={moderateScale(24)}
+            color="#1E293B"
+            strokeWidth={2}
+          />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Account settings</Text>
         </View>
-         
-      
-      <TouchableOpacity onPress={() => setMenuVisible(true)}>
+        <TouchableOpacity onPress={() => setMenuVisible(true)}>
           <Ionicons name="ellipsis-vertical" size={24} color="#000000" />
         </TouchableOpacity>
-      
       </View>
 
-      <ScrollView style={styles.content}>
-        {/* Profile Section */}
-  <View style={styles.profileSection}>
-  <View style={styles.avatarWrap}>
-    <Image
-      source={{ uri: 'https://via.placeholder.com/160' }}
-      style={styles.avatarImage}
-    />
-    {/* Edit pen badge */}
-    <TouchableOpacity
-      style={styles.editBadge}
-      onPress={() => console.log('Change profile photo')}
-      hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
-    >
-      <Ionicons name="pencil" size={16} color="#fff" />
-    </TouchableOpacity>
-  </View>
+      {/* Profile Details */}
+      <ScrollView 
+        style={styles.content} 
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#000"]}
+            tintColor="#000"
+          />
+        }
+      >
+        <View style={styles.profileSection}>
+          <View style={styles.avatarWrap}>
+            <Image
+              source={{ uri: "https://via.placeholder.com/160" }}
+              style={styles.avatarImage}
+            />
+            <TouchableOpacity
+              style={styles.editBadge}
+              onPress={() => console.log("Change profile photo")}
+              hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
+            >
+              <Ionicons name="pencil" size={16} color="#fff" />
+            </TouchableOpacity>
+          </View>
 
-  <Text style={styles.fullName}>{userData.fullName}</Text>
-  <Text style={styles.username}>@{userData.username}</Text>
-  <Text style={styles.employeeId}>EID: {userData.employeeId}</Text>
-</View>
+          <Text style={styles.fullName}>{userData.fullName}</Text>
+          <Text style={styles.username}>@{userData.username}</Text>
+          <Text style={styles.employeeId}>EID: {userData.employeeId}</Text>
+        </View>
 
         {/* Department Card */}
         <View style={styles.card}>
           <View style={styles.cardRow}>
             <Text style={styles.cardLabel}>Department:</Text>
-            <Text style={styles.cardValue}>{userData.department}</Text>
+            <Text style={styles.cardValue}>{userData.department || "N/A"}</Text>
           </View>
           <View style={styles.cardRow}>
             <Text style={styles.cardLabel}>Plant:</Text>
-            <Text style={styles.cardValue}>{userData.plant}</Text>
+            <Text style={styles.cardValue}>{userData.plant || "N/A"}</Text>
           </View>
           <View style={styles.cardRow}>
             <Text style={styles.cardLabel}>Area:</Text>
-            <Text style={styles.cardValue}>{userData.area}</Text>
+            <Text style={styles.cardValue}>{userData.area || "N/A"}</Text>
           </View>
           <View style={styles.cardRow}>
             <Text style={styles.cardLabel}>Line:</Text>
-            <Text style={styles.cardValue}>{userData.line}</Text>
+            <Text style={styles.cardValue}>{userData.line || "N/A"}</Text>
           </View>
         </View>
 
         {/* Personal Details */}
         <View style={styles.detailSection}>
           <Text style={styles.sectionTitle}>Personal Details</Text>
-          
+
           <View style={styles.detailItem}>
             <Text style={styles.detailLabel}>DATE OF BIRTH</Text>
-            <Text style={styles.detailValue}>{userData.dob}</Text>
+            <Text style={styles.detailValue}>{userData.dob || "N/A"}</Text>
           </View>
 
           <View style={styles.detailItem}>
             <Text style={styles.detailLabel}>GENDER</Text>
-            <Text style={styles.detailValue}>{userData.gender}</Text>
+            <Text style={styles.detailValue}>{userData.gender || "N/A"}</Text>
           </View>
 
           <View style={styles.detailItem}>
             <Text style={styles.detailLabel}>DESIGNATION</Text>
-            <Text style={styles.detailValue}>{userData.designation}</Text>
+            <Text style={styles.detailValue}>{userData.designation || "N/A"}</Text>
           </View>
 
           <View style={styles.detailItem}>
             <Text style={styles.detailLabel}>ADDRESS</Text>
-            <Text style={styles.detailValue}>{userData.address}</Text>
+            <Text style={styles.detailValue}>{userData.address || "N/A"}</Text>
           </View>
 
           <View style={styles.detailItem}>
             <Text style={styles.detailLabel}>EMAIL</Text>
-            <Text style={styles.detailValue}>{userData.email}</Text>
+            <Text style={styles.detailValue}>{userData.email || "N/A"}</Text>
           </View>
 
           <View style={styles.detailItem}>
             <Text style={styles.detailLabel}>CONTACT</Text>
-            <Text style={styles.detailValue}>{userData.contact}</Text>
+            <Text style={styles.detailValue}>{userData.contact || "N/A"}</Text>
           </View>
         </View>
       </ScrollView>
 
-      <MenuModal />
-      <EditModal />
-      <PasswordModal />
+      {/* Options Menu Modal */}
+      <Modal
+        visible={menuVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setMenuVisible(false)}
+      >
+        <TouchableOpacity 
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setMenuVisible(false)}
+        >
+          <View style={styles.menuContainer}>
+            <TouchableOpacity 
+              style={styles.menuItem}
+              onPress={handleEditProfile}
+            >
+              <Ionicons name="pencil" size={20} color="#333" />
+              <Text style={styles.menuText}>Edit Profile</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.menuItem}
+              onPress={handleChangePassword}
+            >
+              <Ionicons name="lock-closed" size={20} color="#333" />
+              <Text style={styles.menuText}>Change Password</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={[styles.menuItem, styles.logoutItem]}
+              onPress={handleLogout}
+            >
+              <Ionicons name="log-out" size={20} color="#FF4444" />
+              <Text style={[styles.menuText, styles.logoutText]}>Logout</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Edit Profile Modal */}
+      <Modal
+        visible={editModalVisible}
+        animationType="slide"
+        onRequestClose={() => setEditModalVisible(false)}
+      >
+        <View style={styles.modalContainer}>
+          <View style={styles.modalHeader}>
+            <TouchableOpacity onPress={() => setEditModalVisible(false)}>
+              <Ionicons name="close" size={24} color="#333" />
+            </TouchableOpacity>
+            <Text style={styles.modalTitle}>Edit Profile</Text>
+            <View style={{ width: 24 }} />
+          </View>
+          
+          <ScrollView style={styles.editForm}>
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Full Name</Text>
+              <TextInput
+                style={styles.input}
+                value={userData.fullName}
+                placeholder="Enter full name"
+                editable={false} 
+              />
+            </View>
+            
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Email</Text>
+              <TextInput
+                style={styles.input}
+                value={userData.email}
+                placeholder="Enter email"
+                keyboardType="email-address"
+                onChangeText={(text) => setUserData({...userData, email: text})}
+              />
+            </View>
+            
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Contact</Text>
+              <TextInput
+                style={styles.input}
+                value={userData.contact}
+                placeholder="Enter contact number"
+                keyboardType="phone-pad"
+                onChangeText={(text) => setUserData({...userData, contact: text})}
+              />
+            </View>
+            
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Address</Text>
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                value={userData.address}
+                placeholder="Enter address"
+                multiline={true}
+                numberOfLines={3}
+                onChangeText={(text) => setUserData({...userData, address: text})}
+              />
+            </View>
+          </ScrollView>
+          
+          <View style={styles.buttonContainer}>
+            <TouchableOpacity 
+              style={[styles.button, styles.cancelButton]}
+              onPress={() => setEditModalVisible(false)}
+            >
+              <Text style={styles.cancelButtonText}>Cancel</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={[styles.button, styles.saveButton]}
+              onPress={handleSaveProfile}
+            >
+              <Text style={styles.saveButtonText}>Save</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Change Password Modal */}
+      <Modal
+        visible={passwordModalVisible}
+        animationType="slide"
+        onRequestClose={() => setPasswordModalVisible(false)}
+      >
+        <View style={styles.modalContainer}>
+          <View style={styles.modalHeader}>
+            <TouchableOpacity onPress={() => setPasswordModalVisible(false)}>
+              <Ionicons name="close" size={24} color="#333" />
+            </TouchableOpacity>
+            <Text style={styles.modalTitle}>Change Password</Text>
+            <View style={{ width: 24 }} />
+          </View>
+          
+          <ScrollView style={styles.passwordForm}>
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Current Password</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter current password"
+                secureTextEntry={true}
+              />
+            </View>
+            
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>New Password</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter new password"
+                secureTextEntry={true}
+              />
+            </View>
+            
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Confirm New Password</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Confirm new password"
+                secureTextEntry={true}
+              />
+            </View>
+            
+            <TouchableOpacity>
+              <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+            </TouchableOpacity>
+          </ScrollView>
+          
+          <View style={styles.buttonContainer}>
+            <TouchableOpacity 
+              style={[styles.button, styles.cancelButton]}
+              onPress={() => setPasswordModalVisible(false)}
+            >
+              <Text style={styles.cancelButtonText}>Cancel</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={[styles.button, styles.saveButton]}
+              onPress={handleChangePasswordSubmit}
+            >
+              <Text style={styles.saveButtonText}>Update Password</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  loaderContainer: { 
+    flex: 1, 
+    justifyContent: "center", 
+    alignItems: "center",
+    backgroundColor: '#F5F5F5',
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#666',
+  },
   container: {
     flex: 1,
     backgroundColor: '#F5F5F5',
@@ -515,6 +545,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: '#E5E5E5',
+    paddingTop: 45,
   },
   content: {
     flex: 1,
@@ -525,43 +556,38 @@ const styles = StyleSheet.create({
     paddingVertical: 30,
     marginBottom: 20,
   },
-// Styles
-avatarWrap: {
-  width: 144,           // avatar size
-  height: 144,
-  alignSelf: 'center',
-  position: 'relative', // for the absolutely positioned badge
-},
-
-// Keep the round mask on the Image itself, not the parent
-avatarImage: {
-  width: '100%',
-  height: '100%',
-  borderRadius: 72,
-  overflow: 'hidden',   // OK on Image; it won’t clip the badge sibling
-  backgroundColor: '#E5E5E5',
-},
-
-editBadge: {
-  position: 'absolute',
-  right: 4,
-  bottom: 4,            // adjust to sit on the rim
-  width: 36,
-  height: 36,
-  borderRadius: 18,
-  backgroundColor: '#4F46E5',
-  alignItems: 'center',
-  justifyContent: 'center',
-  borderWidth: 2,
-  borderColor: '#fff',
-  zIndex: 2,            // iOS and general stacking
-  elevation: 4,         // Android stacking
-  shadowColor: '#000',
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.15,
-  shadowRadius: 3,
-},
-
+  avatarWrap: {
+    width: 144,
+    height: 144,
+    alignSelf: 'center',
+    position: 'relative',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 72,
+    overflow: 'hidden',
+    backgroundColor: '#E5E5E5',
+  },
+  editBadge: {
+    position: 'absolute',
+    right: 4,
+    bottom: 4,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#4F46E5',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#fff',
+    zIndex: 2,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+  },
   fullName: {
     fontSize: 22,
     fontWeight: '600',
@@ -583,6 +609,11 @@ editBadge: {
     marginBottom: 20,
     borderRadius: 12,
     padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 2,
   },
   cardRow: {
     flexDirection: 'row',
@@ -601,12 +632,21 @@ editBadge: {
     fontSize: 14,
     color: '#333',
     fontWeight: '600',
+    textAlign: 'right',
+    flex: 1,
+    marginLeft: 10,
   },
   detailSection: {
     backgroundColor: '#FFFFFF',
     marginHorizontal: 20,
     borderRadius: 12,
     padding: 20,
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 2,
   },
   sectionTitle: {
     fontSize: 16,
@@ -629,26 +669,24 @@ editBadge: {
     fontSize: 14,
     color: '#333',
   },
-modalOverlay: {
-  flex: 1,
-  // backgroundColor: 'rgba(0, 0, 0, 0.3)',
-  justifyContent: 'flex-start', // Changed from 'flex-end'
-  alignItems: 'flex-end',
-  paddingTop: 25, // Adjust this value to position below header
-  paddingRight: 15,
-},
-
-menuContainer: {
-  backgroundColor: '#FFFFFF',
-  borderRadius: 8,
-  minWidth: 180,
-  marginTop: 10, // Add margin to create space below the kebab button
-  shadowColor: '#000',
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.1,
-  shadowRadius: 8,
-  elevation: 5,
-},
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-start',
+    alignItems: 'flex-end',
+    paddingTop: 60,
+    paddingRight: 15,
+  },
+  menuContainer: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    width: 200,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 5,
+  },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -729,10 +767,15 @@ menuContainer: {
     paddingVertical: 20,
     gap: 12,
   },
-  backButton: { padding: scale(4) },
-  headerCenter: { flex: 1, marginLeft: scale(8) },
+  backButton: { 
+    padding: 4 
+  },
+  headerCenter: {
+    flex: 1,
+    marginLeft: 8,
+  },
   headerTitle: {
-    fontSize: moderateScale(20),
+    fontSize: 20,
     fontWeight: "bold",
     color: "#333",
   },
