@@ -831,7 +831,7 @@ export default function Header() {
     });
   }}
 >
-              <Text style={styles.goToTasksText}>Go to My Tasks</Text>
+              <Text style={styles.goToTasksText}>{tasks.length <= 2 ? "Go to My Tasks" : "See More"}</Text>
             </TouchableOpacity>
           </View>
         </TouchableOpacity>
