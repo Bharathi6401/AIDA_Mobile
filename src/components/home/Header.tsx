@@ -803,7 +803,7 @@ export default function Header() {
               {tasks.length === 0 ? (
                 <Text style={styles.emptyText}>No pending or in-progress tasks.</Text>
               ) : (
-                tasks.map((task) => {
+                tasks .slice(0, 2).map((task) => {
   const statusLabel =
     task.status === 0 ? "Pending" :
     task.status === 1 ? "In Progress" : "Completed";

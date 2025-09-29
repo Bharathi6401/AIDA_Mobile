@@ -34,7 +34,10 @@
     "plugins": [
       "expo-router",
       "expo-video",
-      "react-native-video"
+      "react-native-video",
+      "expo-audio",
+      "expo-font",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true
