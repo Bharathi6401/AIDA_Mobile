@@ -131,13 +131,13 @@ const fetchProfileImage = async () => {
       icon: Settings,
       action: "Profile",
     },
-    {
-      id: "help",
-      title: "Help & Support",
-      subtitle: "Get assistance",
-      icon: HelpCircle,
-      action: "help",
-    },
+    // {
+    //   id: "help",
+    //   title: "Help & Support",
+    //   subtitle: "Get assistance",
+    //   icon: HelpCircle,
+    //   action: "help",
+    // },
     {
       id: "logout",
       title: "Logout",

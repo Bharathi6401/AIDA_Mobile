@@ -19,6 +19,7 @@ import { router } from "expo-router";
 import apiClient from "@/lib/apiClient";
 import { moderateScale } from "@/utils/responsive";
 import { useAuthStore } from "@/store/useAuthStore";
+import { Buffer } from "buffer";
 
 interface UserData {
   fullName: string;
@@ -68,89 +69,61 @@ const AccountScreen: React.FC = () => {
     contact: "",
   });
 
-  const fetchProfileImage = async () => {
-    try {
-      if (!userId) {
-        console.log("No user ID available for profile image");
-        setImageError(true);
-        return;
-      }
 
-      setImageLoading(true);
-      setImageError(false);
-      
-      console.log("Fetching profile image for user:", userId);
-      
-      // Try different API endpoints or methods based on your backend
-      const response = await apiClient.post(
-        "maintenance/upsert-item/profile_image",
-        { 
-          id: userId,
-          user_id: userId 
-        }
-      );
-
-      console.log("Profile image API response:", response.data);
-
-      // Handle different response structures
-      if (response.data) {
-        let imageUrl = null;
-        
-        // Check various possible response structures
-        if (response.data.image_url) {
-          imageUrl = response.data.image_url;
-        } else if (response.data.image) {
-          imageUrl = response.data.image;
-        } else if (response.data.profile_image) {
-          imageUrl = response.data.profile_image;
-        } else if (response.data.data?.image_url) {
-          imageUrl = response.data.data.image_url;
-        } else if (response.data.data?.image) {
-          imageUrl = response.data.data.image;
-        } else if (response.data.user?.profile_image) {
-          imageUrl = response.data.user.profile_image;
-        }
-        
-        if (imageUrl) {
-          // Ensure the URL is complete and valid
-          let finalImageUrl = imageUrl;
-          if (imageUrl.startsWith('/')) {
-            // If it's a relative path, you might need to prepend your base URL
-            // finalImageUrl = `YOUR_BASE_URL${imageUrl}`;
-          }
-          
-          console.log("Setting profile image URL:", finalImageUrl);
-          setProfileImage(finalImageUrl);
-          
-          // Test if the image loads
-          Image.getSize(finalImageUrl, 
-            (width, height) => {
-              console.log("Image loaded successfully:", width, height);
-            },
-            (error) => {
-              console.log("Image load test failed:", error);
-              setImageError(true);
-            }
-          );
-        } else {
-          console.log("No profile image found in response");
-          setProfileImage(null);
-          setImageError(true);
-        }
-      } else {
-        console.log("Empty response for profile image");
-        setProfileImage(null);
-        setImageError(true);
-      }
-    } catch (error: any) {
-      console.error("Error fetching profile image:", error);
-      console.error("Error details:", error.response?.data);
-      setProfileImage(null);
+const fetchProfileImage = async () => {
+  try {
+    if (!userId) {
+      console.log("No user ID available for profile image");
       setImageError(true);
-    } finally {
-      setImageLoading(false);
+      return;
     }
-  };
+
+    setImageLoading(true);
+    setImageError(false);
+
+    console.log("Fetching profile image for user:", userId);
+
+    // Request image as binary
+    const response = await apiClient.post(
+      "maintenance/upsert-item/profile_image",
+      { id: userId, user_id: userId },
+      { responseType: "arraybuffer" } // very important
+    );
+
+    // Convert binary → base64
+    const base64 = Buffer.from(response.data, "binary").toString("base64");
+
+    // Use content-type header from API, default to PNG
+    const contentType = response.headers["content-type"] || "image/png";
+
+    // Build a data URI for <Image /> in React Native
+    const finalImageUrl = `data:${contentType};base64,${base64}`;
+
+    console.log("Setting profile image URI:", finalImageUrl.substring(0, 50) + "...");
+
+    setProfileImage(finalImageUrl);
+
+    // Optional: verify the image loads
+    Image.getSize(
+      finalImageUrl,
+      (width, height) => {
+        console.log("Image loaded successfully:", width, height);
+      },
+      (error) => {
+        console.log("Image load test failed:", error);
+        setImageError(true);
+      }
+    );
+  } catch (error: any) {
+    console.error("Error fetching profile image:", error);
+    console.error("Error details:", error.response?.data);
+    setProfileImage(null);
+    setImageError(true);
+  } finally {
+    setImageLoading(false);
+  }
+};
+
 
   const fetchUserDetails = async (isRefresh = false) => {
     try {
@@ -434,15 +407,9 @@ const AccountScreen: React.FC = () => {
           </View>
 
           <Text style={styles.fullName}>{userData.fullName}</Text>
-          <Text style={styles.username}>@{userData.username}</Text>
-          <Text style={styles.employeeId}>EID: {userData.employeeId}</Text>
+          <Text style={styles.employeeId}>EmpID: {userData.employeeId}</Text>
           
-          {/* Debug info - remove in production */}
-          <Text style={styles.debugText}>
-            Image: {profileImage ? "Available" : "Not available"} | 
-            Error: {imageError ? "Yes" : "No"} | 
-            Loading: {imageLoading ? "Yes" : "No"}
-          </Text>
+
         </View>
 
         {/* Department Card */}
