@@ -213,7 +213,7 @@ const handleBarCodeScanned = async ({ type, data }: { type: string; data: string
       if (!machineId) throw new Error("No machine_id in QR");
 
       // ✅ Replace localhost with LAN IP
-      const backendUrl = `http://192.168.0.2:8000/api/maintenance/fetch-item/get_machine_by_id?machine_id=${machineId}`;
+      const backendUrl = `http://192.168.0.30:8000/api/maintenance/fetch-item/get_machine_by_id?machine_id=${machineId}`;
       console.log("Fetching:", backendUrl);
 
       const res = await fetch(backendUrl);

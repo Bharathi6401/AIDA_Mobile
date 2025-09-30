@@ -2,7 +2,7 @@ import axios from 'axios';
 import { refreshAccessToken } from './authUtils';
 
 const apiClient = axios.create({
-  baseURL: 'http://192.168.0.24:8000/api/',
+  baseURL: 'http://192.168.0.30:8000/api/',
 });
 
 apiClient.interceptors.request.use(

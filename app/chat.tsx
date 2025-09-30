@@ -234,7 +234,7 @@ export default function ChatScreen() {
   const sendMessageToAPI = async (message: string) => {
     try {
       const response = await apiClient.post(
-        "http://192.168.0.5:8000/api/ai_chat/v1/chat/ask",
+        "http://192.168.0.30:8000/api/ai_chat/v1/chat/ask",
         {
           message: message,
           user_id:userData?.id,
