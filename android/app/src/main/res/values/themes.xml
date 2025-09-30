@@ -1,0 +1,12 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Your app's main theme -->
+    <style name="Theme.EdgeToEdge" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Transparent system bars -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- Dark icons for light background -->
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+</resources>
