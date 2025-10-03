@@ -32,6 +32,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import * as Speech from "expo-speech";
 import apiClient from "@/lib/apiClient";
 
+
 interface FixStep {
   id: string;
   description: string;
