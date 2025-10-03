@@ -55,7 +55,7 @@ const TaskItem = ({ item }: { item: Task }) => {
 
   const handleStart = () => {
     router.push({
-      pathname: '/(tabs)/scanner',
+      pathname: '/scan-result',
       params: {
         taskId: item.task_id.toString(),
         machineId: item.machine_name,
