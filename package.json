@@ -25,7 +25,8 @@
     "@react-three/fiber": "^9.2.0",
     "axios": "^1.10.0",
     "base64-arraybuffer": "^1.0.2",
-    "expo": "54.0.12",
+    "buffer": "^6.0.3",
+    "expo": "^54.0.12",
     "expo-audio": "~1.0.13",
     "expo-av": "~16.0.7",
     "expo-blur": "~15.0.7",
@@ -68,6 +69,7 @@
   "devDependencies": {
     "@babel/core": "^7.25.2",
     "@expo/metro-runtime": "^6.1.2",
+    "@types/expo__vector-icons": "^9.0.1",
     "@types/jwt-decode": "^2.2.1",
     "@types/react": "~19.1.10",
     "babel-plugin-module-resolver": "^5.0.2",
