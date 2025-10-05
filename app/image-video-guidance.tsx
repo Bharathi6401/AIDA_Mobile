@@ -19,58 +19,8 @@ export default function MachineFilesScreen() {
   const [machineData, setMachineData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  // type Status = "viewed" | "completed";
-  // const [seenKeys, setSeenKeys] = useState<Record<string, Status>>({});
-  // type StatusMap = Record<string, Status>;
-  // const [lastOpenedKey, setLastOpenedKey] = useState<string | null>(null); // Track last opened key
   const router = useRouter();
   const params = useLocalSearchParams();
-
-  // console.log(machineData,'machineData');
-  
-  // const STORAGE_KEY = "seen_keys";
-
-  // const resetSeenKeys = async () => {
-  //   try {
-  //     await AsyncStorage.removeItem(STORAGE_KEY);
-  //     setSeenKeys({});
-  //   } catch (error) {
-  //     console.error("Failed to reset seen keys", error);
-  //   }
-  // };
-
-//   const loadSeenKeys = async () => {
-//   try {
-//     const saved = await AsyncStorage.getItem(STORAGE_KEY);
-//     if (saved) {
-//       setSeenKeys(JSON.parse(saved));
-//     } else {
-//       setSeenKeys({});
-//     }
-//   } catch (e) {
-//     console.error("Failed to load seen keys", e);
-//   }
-// };
-
-// const saveSeenKeys = async (keys: Record<string, Status>) => {
-//   try {
-//     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(keys));
-//   } catch (e) {
-//     console.error("Failed to save seen keys", e);
-//   }
-// };
-//     const markKeyAsSeen = async (key: string) => {
-//       if (seenKeys[key] === "completed") return; // don't downgrade
-//       const updated = { ...seenKeys, [key]: "viewed" as Status };
-//       setSeenKeys(updated);
-//       await saveSeenKeys(updated);
-//     };
-
-//     const markKeyAsCompleted = async (key: string) => {
-//       const updated = { ...seenKeys, [key]: "completed" as Status };
-//       setSeenKeys(updated);
-//       await saveSeenKeys(updated);
-//     };
   const fetchMachineFiles = async () => {
     try {
       const res = await apiClient.post("/maintenance/fetch-item/getfiles", {
@@ -90,26 +40,15 @@ export default function MachineFilesScreen() {
 
 useEffect(() => {
   fetchMachineFiles();
-  // loadSeenKeys();  // load stored seen keys on mount
 }, [params.assetMasterId]);
   useFocusEffect(
     useCallback(()=>{
       fetchMachineFiles();
     },[])
-    
-    // useCallback(() => {
-    //   if (lastOpenedKey) {
-    //     markKeyAsSeen(lastOpenedKey);
-    //     setLastOpenedKey(null);
-    //   }
-    //   loadSeenKeys();
-    //   fetchMachineFiles();
-    // }, [lastOpenedKey])
   );
 
 const onRefresh = useCallback(() => {
   setRefreshing(true);
-  // resetSeenKeys();  // clear seen keys only on manual refresh
   fetchMachineFiles();
 }, []);
 
@@ -122,8 +61,6 @@ const onRefresh = useCallback(() => {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Image Video Guidance</Text>
       </View>
-
-      {/* Scrollable content with pull-to-refresh */}
       <ScrollView
   contentContainerStyle={styles.container}
   refreshControl={
@@ -138,8 +75,6 @@ const onRefresh = useCallback(() => {
     </View>
   ) : (
     machineData.map((item: any, index: number) => {
-      // const isSeen = seenKeys.includes(item.key);
-      // const status = seenKeys[item.key]; // 'viewed' | 'completed' | undefined
       return (
         <TouchableOpacity
           key={index}
@@ -160,12 +95,8 @@ const onRefresh = useCallback(() => {
         >
           <View style={styles.tileBox}>
             <View style={styles.keyRow}>
-              <Text style={styles.tileKey} numberOfLines={1}          // or 2 if you want 2 lines
+              <Text style={styles.tileKey} numberOfLines={1}          
     ellipsizeMode="tail">Step {index + 1} : {item.key}</Text>
-              {/* <Text style={[styles.viewedText, !isSeen && styles.viewText]}>
-                {isSeen ? "Viewed" : "View"}
-              </Text> */}
-
               <Text
                 style={[
                   styles.viewedText, item.is_completed ? {color : "green"} :{color : "blue"}
@@ -211,7 +142,6 @@ const styles = StyleSheet.create({
   alignItems: "center",
   justifyContent: "center",
   paddingVertical: verticalScale(40),
-  // paddingTop:verticalScale(300),
 },
 emptyText: {
   fontSize: moderateScale(16),
