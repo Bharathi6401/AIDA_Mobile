@@ -17,7 +17,7 @@ export default function SilverManufacturingApp() {
   const { token } = useAuthStore();
   const [statsData, setStatsData] = useState({
     completed: 0,
-    pending_regular_maintenance: 0,
+    pending: 0,
     total_machine_count: 0,
   });
   const [loading, setLoading] = useState(true);
@@ -35,8 +35,8 @@ export default function SilverManufacturingApp() {
       
       setStatsData({
         completed: taskRes.data?.completed ?? 0,
-        pending_regular_maintenance:
-          taskRes.data?.pending_regular_maintanence ?? 0,
+        pending:
+          taskRes.data?.pending ?? 0,
         total_machine_count: machineRes.data?.total_machine_count ?? 0,
       });
     } catch (err) {
@@ -71,7 +71,7 @@ export default function SilverManufacturingApp() {
     },
     {
       label: "Pending & Regular Maintenance",
-      value: (statsData.pending_regular_maintenance ?? 0).toString(),
+      value: (statsData.pending?? 0).toString(),
       color: "#F59E0B",
     },
     {
