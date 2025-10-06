@@ -70,7 +70,7 @@ export default function SilverManufacturingApp() {
       color: "#10B981",
     },
     {
-      label: "Pending & Regular Maintenance",
+      label: "Pending Tasks",
       value: (statsData.pending?? 0).toString(),
       color: "#F59E0B",
     },
