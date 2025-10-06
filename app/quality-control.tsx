@@ -141,7 +141,7 @@ const QualityControlPage = () => {
     case 4:
       return XCircle;
     default:
-      return CircleCheck; // fallback
+      return CheckCircle; // fallback
   }
 };
 
