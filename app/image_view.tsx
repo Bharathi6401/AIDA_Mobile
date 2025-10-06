@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -13,23 +12,24 @@ import {
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { VideoView, useVideoPlayer } from "expo-video";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import apiClient from "@/lib/apiClient";
 import { Ionicons } from "@expo/vector-icons";
 import ImageViewing from "react-native-image-viewing";
 
-import { scale, verticalScale, moderateScale } from '../src/utils/responsive';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { scale, verticalScale, moderateScale } from "../src/utils/responsive";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const { width } = Dimensions.get("window");
 const horizontalPadding = 20;
 const containerWidth = width - horizontalPadding * 2;
 
 export default function ImageViewerScreen() {
-  const { files, keyName, Description,stepNumber,referenceId} = useLocalSearchParams();
+  const { files, keyName, Description, stepNumber, referenceId } =
+    useLocalSearchParams();
   const fileList = JSON.parse(files);
   const router = useRouter();
-  
+
   const [currentIndex, setCurrentIndex] = useState(0);
   const [mediaUri, setMediaUri] = useState<string | null>(null);
   const [mediaType, setMediaType] = useState<"image" | "video" | null>(null);
@@ -37,17 +37,12 @@ export default function ImageViewerScreen() {
   const [completing, setCompleting] = useState(false);
   const [isViewerVisible, setViewerVisible] = useState(false);
 
-
   const STORAGE_KEY = "seen_keys";
-
-  // Only create video player when we have a valid video URI
   const player = useVideoPlayer(
-    mediaType === "video" && mediaUri ? mediaUri : "", 
+    mediaType === "video" && mediaUri ? mediaUri : "",
     (player) => {
       if (mediaType === "video" && mediaUri) {
         player.loop = false;
-        // Don't auto-play, let user control playback
-        // player.play();
       }
     }
   );
@@ -63,53 +58,51 @@ export default function ImageViewerScreen() {
       setCurrentIndex((prev) => prev - 1);
     }
   };
-   const handleComplete = async () => {
-  try {
-    setCompleting(true);
-    
-    // console.log("Reference ID:", referenceId);
-    // console.log("Key Name:", keyName);
+  const handleComplete = async () => {
+    try {
+      setCompleting(true);
 
-    if (!referenceId) {
-      throw new Error("Reference ID is missing");
-    }
-    const requestData = {
-      id: Number(referenceId), // Convert to number
-      is_completed: true // Use exact parameter name from your API
-    };
-
-    // console.log("Sending request data:", requestData);
-
-    // ✅ USE THE CORRECT ENDPOINT
-    const response = await apiClient.post("maintenance/upsert-item/updatekey_status", requestData);
-
-    // console.log("API Response:", response.data);
-    
-    if (response.data.success) {
-      Alert.alert(
-        "Completed", 
-        `✅ Step ${stepNumber}: ${keyName} Completed`,
-        [
-          {
-            text: "OK",
-            onPress: () => {
-              router.back();
-            }
-          }
-        ]
+      if (!referenceId) {
+        throw new Error("Reference ID is missing");
+      }
+      const requestData = {
+        id: Number(referenceId),
+        is_completed: true,
+      };
+      const response = await apiClient.post(
+        "maintenance/upsert-item/updatekey_status",
+        requestData
       );
-    } else {
-      throw new Error("API call failed");
+      if (response.data.success) {
+        Alert.alert(
+          "Completed",
+          `✅ Step ${stepNumber}: ${keyName} Completed`,
+          [
+            {
+              text: "OK",
+              onPress: () => {
+                router.back();
+              },
+            },
+          ]
+        );
+      } else {
+        throw new Error("API call failed");
+      }
+    } catch (error: any) {
+      console.error("Failed to update completion status", error);
+      console.error("Error response data:", error.response?.data);
+
+      Alert.alert(
+        "Error",
+        `Failed to mark as completed: ${
+          error.response?.data?.error || error.message
+        }`
+      );
+    } finally {
+      setCompleting(false);
     }
-  } catch (error: any) {
-    console.error("Failed to update completion status", error);
-    console.error("Error response data:", error.response?.data);
-    
-    Alert.alert("Error", `Failed to mark as completed: ${error.response?.data?.error || error.message}`);
-  } finally {
-    setCompleting(false);
-  }
-};
+  };
 
   const progress = ((currentIndex + 1) / fileList.length) * 100;
 
@@ -128,24 +121,15 @@ export default function ImageViewerScreen() {
       const blob = res.data;
       const contentType = res.headers["content-type"] || "";
 
-      // console.log("Content-Type:", contentType);
-      // console.log("Blob size:", blob.size);
-
       if (contentType.includes("video")) {
-        // Handle video files
         await handleVideoFile(blob, contentType);
       } else if (contentType.includes("image")) {
-        // Handle image files
         await handleImageFile(blob);
       } else if (contentType.includes("json")) {
-        // If we get JSON, try the alternative approach
         await handleJsonResponse();
       } else {
-        // Try to detect based on file signature
         const arrayBuffer = await blob.arrayBuffer();
         const uint8Array = new Uint8Array(arrayBuffer);
-        
-        // Check for video file signatures
         if (isVideoFile(uint8Array)) {
           await handleVideoFile(blob, "video/mp4");
         } else {
@@ -154,21 +138,17 @@ export default function ImageViewerScreen() {
       }
     } catch (error) {
       console.error("Failed to fetch media:", error);
-      // Fallback to JSON approach
       await handleJsonResponse();
     }
   };
 
   const handleJsonResponse = async () => {
     try {
-      const res = await apiClient.post(
-        "/maintenance/fetch-item/imageview",
-        { id: fileList[currentIndex].id }
-      );
-
-      // console.log("JSON Response headers:", res.headers);
+      const res = await apiClient.post("/maintenance/fetch-item/imageview", {
+        id: fileList[currentIndex].id,
+      });
       const { content } = res.data;
-      
+
       if (!content) {
         console.error("No content field in response");
         setMediaUri(null);
@@ -176,19 +156,14 @@ export default function ImageViewerScreen() {
         setLoading(false);
         return;
       }
-
-      // Convert the binary string to a proper base64 string
       const binaryString = content;
       const bytes = new Uint8Array(binaryString.length);
       for (let i = 0; i < binaryString.length; i++) {
         bytes[i] = binaryString.charCodeAt(i);
       }
-
-      // Check if it's a video file based on file signature
       if (isVideoFile(bytes)) {
         await saveVideoFromBytes(bytes);
       } else {
-        // Try as image
         const base64String = btoa(binaryString);
         const base64Uri = `data:image/jpeg;base64,${base64String}`;
         setMediaUri(base64Uri);
@@ -205,7 +180,6 @@ export default function ImageViewerScreen() {
 
   const handleVideoFile = async (blob: Blob, contentType: string) => {
     try {
-      // In React Native, we need to use FileReader to read the blob
       const reader = new FileReader();
       reader.onloadend = async () => {
         const arrayBuffer = reader.result as ArrayBuffer;
@@ -245,18 +219,15 @@ export default function ImageViewerScreen() {
       const fileUri = `${FileSystem.documentDirectory}${fileName}`;
 
       // Convert bytes to base64
-      let binary = '';
+      let binary = "";
       for (let i = 0; i < bytes.length; i++) {
         binary += String.fromCharCode(bytes[i]);
       }
       const base64String = btoa(binary);
-
-      // Write file to filesystem
       await FileSystem.writeAsStringAsync(fileUri, base64String, {
-        encoding: FileSystem.EncodingType.Base64,
+        encoding: "base64",
       });
 
-      // console.log("Video saved to:", fileUri);
       setMediaUri(fileUri);
       setMediaType("video");
     } catch (error) {
@@ -269,10 +240,9 @@ export default function ImageViewerScreen() {
   };
 
   const isVideoFile = (bytes: Uint8Array): boolean => {
-    // Check for common video file signatures
     const signatures = [
       [0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70], // MP4
-      [0x00, 0x00, 0x00, 0x1C, 0x66, 0x74, 0x79, 0x70], // MP4
+      [0x00, 0x00, 0x00, 0x1c, 0x66, 0x74, 0x79, 0x70], // MP4
       [0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70], // MP4
       [0x00, 0x00, 0x00, 0x14, 0x66, 0x74, 0x79, 0x70], // MP4
     ];
@@ -289,17 +259,14 @@ export default function ImageViewerScreen() {
         if (match) return true;
       }
     }
-
-    // Also check for 'ftyp' string which is common in MP4 files
     if (bytes.length >= 8) {
       const ftypString = String.fromCharCode(...bytes.slice(4, 8));
-      return ftypString === 'ftyp';
+      return ftypString === "ftyp";
     }
-    
+
     return false;
   };
 
-  // Cleanup function to remove temporary video files
   const cleanupVideoFile = async (uri: string) => {
     if (uri && uri.startsWith(FileSystem.documentDirectory)) {
       try {
@@ -314,23 +281,19 @@ export default function ImageViewerScreen() {
   };
 
   useEffect(() => {
-    // Cleanup previous video file if it exists
     if (mediaType === "video" && mediaUri) {
       cleanupVideoFile(mediaUri);
     }
-    
+
     getMediaFile();
   }, [currentIndex]);
 
-  // Update video player when mediaUri changes
   useEffect(() => {
     if (mediaType === "video" && mediaUri && player) {
-      // Replace the video source
       player.replace(mediaUri);
     }
   }, [mediaUri, mediaType, player]);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (mediaType === "video" && mediaUri) {
@@ -343,7 +306,10 @@ export default function ImageViewerScreen() {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={styles.backButton}
+          >
             <Ionicons name="arrow-back" size={24} color="#000" />
           </TouchableOpacity>
           <Text style={styles.headerTitle} numberOfLines={1}>
@@ -367,8 +333,6 @@ export default function ImageViewerScreen() {
             />
           </TouchableOpacity>
         )}
-
-        {/* Fullscreen Image Viewer */}
         <ImageViewing
           images={[{ uri: mediaUri ?? "" }]}
           imageIndex={0}
@@ -396,10 +360,10 @@ export default function ImageViewerScreen() {
                   }
                 }}
               >
-                <Ionicons 
-                  name={player.playing ? "pause" : "play"} 
-                  size={24} 
-                  color="#fff" 
+                <Ionicons
+                  name={player.playing ? "pause" : "play"}
+                  size={24}
+                  color="#fff"
                 />
               </TouchableOpacity>
             </View>
@@ -444,13 +408,9 @@ export default function ImageViewerScreen() {
           {currentIndex + 1} / {fileList.length}
         </Text>
 
-
-{currentIndex === fileList.length - 1 && (
-          <TouchableOpacity 
-            style={[
-              styles.completeButton, 
-              completing && styles.completeButton
-            ]} 
+        {currentIndex === fileList.length - 1 && (
+          <TouchableOpacity
+            style={[styles.completeButton, completing && styles.completeButton]}
             onPress={handleComplete}
             disabled={completing}
           >
@@ -461,7 +421,6 @@ export default function ImageViewerScreen() {
             )}
           </TouchableOpacity>
         )}
-
       </ScrollView>
     </View>
   );
@@ -569,20 +528,19 @@ const styles = StyleSheet.create({
   },
 
   completeButton: {
-  marginTop: 12,
-  alignSelf: 'center',
-  backgroundColor: '#16a34a',
-  paddingVertical: 12,
-  paddingHorizontal: 24,
-  borderRadius: 10,
-  elevation: 2,
-},
-completeButtonText: {
-  color: '#fff',
-  fontWeight: '700',
-  fontSize: 16,
-},
-
+    marginTop: 12,
+    alignSelf: "center",
+    backgroundColor: "#16a34a",
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 10,
+    elevation: 2,
+  },
+  completeButtonText: {
+    color: "#fff",
+    fontWeight: "700",
+    fontSize: 16,
+  },
 
   disabled: {
     backgroundColor: "#aaa",
