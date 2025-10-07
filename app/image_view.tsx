@@ -27,7 +27,7 @@ const containerWidth = width - horizontalPadding * 2;
 export default function ImageViewerScreen() {
   const { files, keyName, Description, stepNumber, referenceId } =
     useLocalSearchParams();
-  const fileList = JSON.parse(files);
+  const fileList = JSON.parse(files as any);
   const router = useRouter();
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -76,7 +76,7 @@ export default function ImageViewerScreen() {
       if (response.data.success) {
         Alert.alert(
           "Completed",
-          `✅ Step ${stepNumber}: ${keyName} Completed`,
+          `Step ${stepNumber}: ${keyName} Completed`,
           [
             {
               text: "OK",
@@ -268,7 +268,7 @@ export default function ImageViewerScreen() {
   };
 
   const cleanupVideoFile = async (uri: string) => {
-    if (uri && uri.startsWith(FileSystem.documentDirectory)) {
+    if (uri && uri.startsWith(FileSystem.documentDirectory as any)) {
       try {
         const fileInfo = await FileSystem.getInfoAsync(uri);
         if (fileInfo.exists) {

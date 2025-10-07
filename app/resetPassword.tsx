@@ -16,6 +16,8 @@ import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
 import apiClient from "@/lib/apiClient";
 import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
+import { Stack } from "expo-router";
+
 
 export default function ResetPasswordScreen() {
   const { email, verifiedOtp } = useLocalSearchParams();
@@ -125,15 +127,17 @@ export default function ResetPasswordScreen() {
   };
 
   return (
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
     <ImageBackground
       source={require("../assets/images/test2_img.jpg")}
       style={styles.background}
       resizeMode="cover"
     >
-      <KeyboardAvoidingView
+      {/* <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
+      > */}
         <ScrollView
           contentContainerStyle={styles.scrollContainer}
           showsVerticalScrollIndicator={false}
@@ -141,9 +145,9 @@ export default function ResetPasswordScreen() {
           <View style={styles.overlay}>
             <BlurView intensity={70} tint="light" style={styles.card}>
               <Text style={styles.title}>Reset Password</Text>
-              <Text style={styles.subtitle}>
-                Create a new password for {email}
-              </Text>
+              {/* <Text style={styles.subtitle}>
+                New password for {email}
+              </Text> */}
 
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>New Password</Text>
@@ -193,7 +197,7 @@ export default function ResetPasswordScreen() {
                   </TouchableOpacity>
                 </View>
               </View>
-              <View style={styles.requirementsContainer}>
+              {/* <View style={styles.requirementsContainer}>
                 <Text style={styles.requirementsTitle}>
                   Password Requirements:
                 </Text>
@@ -210,7 +214,7 @@ export default function ResetPasswordScreen() {
                 <Text style={styles.requirementText}>
                   • One special character
                 </Text>
-              </View>
+              </View> */}
               <TouchableOpacity
                 style={[styles.button, isLoading && styles.buttonDisabled]}
                 onPress={handleResetPassword}
@@ -226,7 +230,7 @@ export default function ResetPasswordScreen() {
             </BlurView>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+     
       <Toast
         config={{
           success: (props) => (
@@ -248,6 +252,7 @@ export default function ResetPasswordScreen() {
         }}
       />
     </ImageBackground>
+    </>
   );
 }
 
