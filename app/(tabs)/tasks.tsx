@@ -289,7 +289,7 @@ const Tasks = () => {
             />
           }
           contentStyle={{
-            backgroundColor: "#4f4f4f",
+            backgroundColor: "#ffffff",
             borderRadius: 12,
             paddingVertical: 4,
             elevation: 6, // Android shadow
@@ -299,54 +299,44 @@ const Tasks = () => {
             shadowRadius: 6,
           }}
         >
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("all");
-            }}
-            title="All"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("pending");
-            }}
-            title="Pending"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("inprogress");
-            }}
-            title="In Progress"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("Yet to approved");
-            }}
-            title="Yet to be approved"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("Rejected");
-            }}
-            title="Rejected"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("completed");
-            }}
-            title="Completed"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
+           {[
+           { key: "all", label: "All" },
+           { key: "pending", label: "Pending" },
+           { key: "inprogress", label: "In Progress" },
+           { key: "Yet to approved", label: "Yet to be approved" },
+           { key: "Rejected", label: "Rejected" },
+           { key: "completed", label: "Completed" },
+         ].map((item) => {
+           const isSelected = filter === item.key;
+           return (
+             <View
+               key={item.key}
+               style={{
+                 backgroundColor: isSelected ? "#4e46e531" : "transparent", // your purple-blue
+                 borderRadius: 0,
+                 marginVertical: 4,
+           
+               }}
+             >
+               <Menu.Item
+                 onPress={() => {
+                   setMenuVisible(false);
+                   setFilter(item.key as any);
+                 }}
+                 title={item.label}
+                 titleStyle={{
+                   fontSize: 14,
+                   fontWeight: isSelected ? "700" : "500",
+                   color: isSelected ? "#4F46E5" : "#000", // white text on your color
+                 }}
+                 style={{
+                   borderRadius: 6,
+                 }}
+               />
+             </View>
+           );
+         })}
+         
         </Menu>
       </View>
 
