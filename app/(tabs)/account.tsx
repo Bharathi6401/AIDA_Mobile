@@ -155,23 +155,17 @@ const AccountScreen: React.FC = () => {
       if (response.data && Array.isArray(response.data)) {
         setGenderOptions(response.data);
       } else {
-        console.warn("Unexpected gender options response structure:", response.data);
         setGenderOptions([
           { gender_id: 1, gender: "Male" },
           { gender_id: 6, gender: "Female" }
         ]);
       }
     } catch (error: any) {
-      console.error("Error fetching gender options:", error);
       setGenderOptions([
         { gender_id: 1, gender: "Male" },
         { gender_id: 6, gender: "Female" }
       ]);
-      
-      if (error.response) {
-        console.error("Response status:", error.response.status);
-        console.error("Response data:", error.response.data);
-      }
+
     } finally {
       setLoadingGenders(false);
     }
@@ -309,18 +303,12 @@ const AccountScreen: React.FC = () => {
           throw new Error("Invalid response structure");
         }
       }
-    } catch (error: any) {
-      console.error("Error fetching user details:", error);
-      
+    } catch (error: any) {      
       if (error.response) {
-        console.error("Response status:", error.response.status);
-        console.error("Response data:", error.response.data);
         Alert.alert("Error", `Server error: ${error.response.status} - ${error.response.data?.message || 'Unknown error'}`);
       } else if (error.request) {
-        console.error("No response received:", error.request);
         Alert.alert("Error", "Cannot connect to server. Please check your connection.");
       } else {
-        console.error("Error message:", error.message);
         Alert.alert("Error", `Failed to fetch user details: ${error.message}`);
       }
     } finally {
@@ -403,12 +391,9 @@ const AccountScreen: React.FC = () => {
         throw new Error(response.data.message || "Failed to update profile");
       }
     } catch (error: any) {
-      console.error("Error updating profile:", error);
       let errorMessage = "Failed to update profile";
       
       if (error.response) {
-        console.error("Response status:", error.response.status);
-        console.error("Response data:", error.response.data);
         errorMessage = error.response.data?.message || errorMessage;
       } else if (error.request) {
         errorMessage = "Cannot connect to server. Please check your connection.";
@@ -468,12 +453,9 @@ const AccountScreen: React.FC = () => {
         throw new Error(response.data.message || "Failed to change password");
       }
     } catch (error: any) {
-      console.error("Error changing password:", error);
       let errorMessage = "Failed to change password";
       
       if (error.response) {
-        console.error("Response status:", error.response.status);
-        console.error("Response data:", error.response.data);
         errorMessage = error.response.data?.message || errorMessage;
         
         if (error.response.status === 400) {
@@ -513,7 +495,6 @@ const AccountScreen: React.FC = () => {
         await uploadProfileImage(selectedImage.uri);
       }
     } catch (error) {
-      console.error('Error picking image:', error);
       Alert.alert('Error', 'Failed to pick image. Please try again.');
     }
   };
@@ -564,12 +545,9 @@ const AccountScreen: React.FC = () => {
         throw new Error(response.data.message || 'Failed to upload profile image');
       }
     } catch (error: any) {
-      console.error('Error uploading profile image:', error);
       let errorMessage = 'Failed to upload profile image';
       
       if (error.response) {
-        console.error('Response status:', error.response.status);
-        console.error('Response data:', error.response.data);
         errorMessage = error.response.data?.message || errorMessage;
       } else if (error.request) {
         errorMessage = 'Cannot connect to server. Please check your connection.';
