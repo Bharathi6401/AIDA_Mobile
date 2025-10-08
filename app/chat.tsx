@@ -85,10 +85,12 @@ export default function ChatScreen() {
   const typingAnimation = useRef(new Animated.Value(0)).current;
   const recordingAnimation = useRef(new Animated.Value(0)).current;
   const [currentProblem, setCurrentProblem] = useState<any>(null);
+  const [recordedTranscript, setRecordedTranscript] = useState<string>("");
 
   // Speech Recognition Event Handlers
   useSpeechRecognitionEvent("start", () => {
     setRecognizing(true);
+    setRecordedTranscript("");
     console.log("Speech recognition started");
   });
 
@@ -96,12 +98,18 @@ export default function ChatScreen() {
     setRecognizing(false);
     setIsRecording(false);
     console.log("Speech recognition ended");
+
+    // Automatically send the recorded transcript when speech ends
+    if (recordedTranscript.trim()) {
+      sendSpeechMessage(recordedTranscript.trim());
+      setRecordedTranscript("");
+    }
   });
 
   useSpeechRecognitionEvent("result", (event) => {
     const transcript = event.results[0]?.transcript;
     if (transcript) {
-      setInputText((prev) => prev + (prev ? " " : "") + transcript);
+      setRecordedTranscript(transcript);
     }
   });
 
@@ -109,6 +117,7 @@ export default function ChatScreen() {
     console.error("Speech recognition error:", event.error);
     setIsRecording(false);
     setRecognizing(false);
+    setRecordedTranscript("");
     Alert.alert("Speech Recognition Error", event.error || "Unable to recognize speech");
   });
 
@@ -426,6 +435,78 @@ export default function ChatScreen() {
           {
             id: (Date.now() + 1).toString(),
             text: "I apologize, but I encountered an issue processing your request. Please try again.",
+            isUser: false,
+            timestamp: new Date(),
+            language: "English",
+            languageCode: "en",
+          },
+        ]);
+      });
+  };
+
+  const sendSpeechMessage = (transcript: string) => {
+    if (!transcript.trim()) return;
+
+    // Add user message to chat
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      text: transcript.trim(),
+      isUser: true,
+      timestamp: new Date(),
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
+
+    // Send message to API
+    simulateTyping();
+
+    sendMessageToAPI(transcript.trim())
+      .then((apiResponse) => {
+        setIsTyping(false);
+
+        let botMessageText = "No maintenance instructions found.";
+        let detectedLanguage = "English";
+        let detectedLanguageCode = "en";
+
+        if (
+          apiResponse?.results &&
+          Array.isArray(apiResponse.results) &&
+          apiResponse.results.length > 0
+        ) {
+          const firstResult = apiResponse.results[0];
+          botMessageText = `**${firstResult.title}**\n\n${
+            firstResult.description
+          }\n\n**Steps:**\n${firstResult.steps
+            .map((step: string, index: number) => `${index + 1}. ${step}`)
+            .join("\n")}`;
+        }
+
+        if (apiResponse?.language) {
+          detectedLanguage = apiResponse.language;
+        }
+        if (apiResponse?.detected_language_code) {
+          detectedLanguageCode = apiResponse.detected_language_code;
+        }
+
+        const botResponse: Message = {
+          id: (Date.now() + 1).toString(),
+          text: botMessageText,
+          isUser: false,
+          timestamp: new Date(),
+          language: detectedLanguage,
+          languageCode: detectedLanguageCode,
+        };
+
+        setMessages((prev) => [...prev, botResponse]);
+      })
+      .catch((error) => {
+        console.error("Error sending speech message to API:", error);
+        setIsTyping(false);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: (Date.now() + 1).toString(),
+            text: "I apologize, but I encountered an issue processing your voice message. Please try again.",
             isUser: false,
             timestamp: new Date(),
             language: "English",
@@ -780,7 +861,9 @@ export default function ChatScreen() {
               ]}
             />
             <Mic size={14} color="#EF4444" strokeWidth={2} />
-            <Text style={styles.recordingText}>Listening...</Text>
+            <Text style={styles.recordingText}>
+              {recordedTranscript ? recordedTranscript : "Listening..."}
+            </Text>
           </View>
         )}
 
