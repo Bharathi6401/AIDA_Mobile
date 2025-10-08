@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: '#1E293B',
-    letterSpacing: -0.3,
+    letterSpacing: 1.5,
   },
   headerSubtitle: {
     fontSize: 12,
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#1E293B',
     marginBottom: 8,
-    letterSpacing: -0.3,
+    letterSpacing: 1.5,
   },
   sectionSubtitle: {
     fontSize: 13,

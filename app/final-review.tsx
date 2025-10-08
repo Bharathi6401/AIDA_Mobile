@@ -614,7 +614,7 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(18),
     fontWeight: '700',
     color: '#1E293B',
-    letterSpacing: scale(-0.3),
+    letterSpacing: scale(1.5),
   },
   headerSubtitle: {
     fontSize: moderateScale(12),
@@ -648,7 +648,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#1E293B',
     marginBottom: verticalScale(16),
-    letterSpacing: scale(-0.3),
+    letterSpacing: scale(1.5),
   },
   sectionLabel: {
     fontSize: moderateScale(12),

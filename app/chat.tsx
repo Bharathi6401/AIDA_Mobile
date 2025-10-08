@@ -235,7 +235,7 @@ export default function ChatScreen() {
   const sendMessageToAPI = async (message: string) => {
     try {
       const response = await apiClient.post(
-        "http://192.168.0.30:8000/api/ai_chat/v1/chat/ask",
+        "http://192.168.1.131:8000/api/ai_chat/v1/chat/ask",
         {
           message: message,
           user_id:userData?.id,
@@ -330,11 +330,14 @@ export default function ChatScreen() {
   };
 
   const handleInventoryAccess = () => {
+    const scannedDataString = Array.isArray(scannedData) ? scannedData[0] : scannedData;
+    const machineId = scannedDataString?.split("Machine ID: ")[1]?.split(",")[0] || "Unknown";
+    const taskId = scannedDataString?.split("Task ID: ")[1] || "maintenance-chat";
     router.push({
       pathname: "/inventory-management",
       params: {
-        machineId: scannedData || "Unknown",
-        taskId: "maintenance-chat",
+        machineId: machineId,
+        taskId: taskId,
         action: "select",
       },
     });
