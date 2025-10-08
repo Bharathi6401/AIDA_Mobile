@@ -15,7 +15,7 @@ import {
   Platform
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { ArrowLeft, Eye, EyeOff } from "lucide-react-native";
+import { ArrowLeft, Eye, EyeOff, ChevronDown, ChevronUp } from "lucide-react-native";
 import { router } from "expo-router";
 import apiClient from "@/lib/apiClient";
 import { moderateScale } from "@/utils/responsive";
@@ -40,14 +40,18 @@ interface UserData {
   contact: string;
 }
 
-// Gender options mapping
-const GENDER_OPTIONS = {
-  '1': 'Male',
-  '2': 'Female',
-  '3': 'Other'
-};
+interface GenderOption {
+  gender_id: number;
+  gender: string;
+}
 
-// Default profile image
+interface ExpandableSection {
+  department: boolean;
+  plant: boolean;
+  area: boolean;
+  line: boolean;
+}
+
 const DEFAULT_PROFILE_IMAGE = "https://via.placeholder.com/160/cccccc/969696?text=No+Image";
 
 const AccountScreen: React.FC = () => {
@@ -60,12 +64,21 @@ const AccountScreen: React.FC = () => {
   const [imageLoading, setImageLoading] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [genderOptions, setGenderOptions] = useState<GenderOption[]>([]);
+  const [genderDropdownVisible, setGenderDropdownVisible] = useState(false);
+  const [loadingGenders, setLoadingGenders] = useState(false);
   const { logout } = useAuthStore();
 
-  // Password visibility states
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const [expandedSections, setExpandedSections] = useState<ExpandableSection>({
+    department: false,
+    plant: false,
+    area: false,
+    line: false,
+  });
 
   const { userData: authUserData, token } = useAuthStore();
   const userId = authUserData?.id;
@@ -86,7 +99,6 @@ const AccountScreen: React.FC = () => {
     contact: "",
   });
 
-  // Form state for editing
   const [editFormData, setEditFormData] = useState({
     username: "",
     email: "",
@@ -96,17 +108,79 @@ const AccountScreen: React.FC = () => {
     gender: "",
   });
 
-  // Password form state
   const [passwordFormData, setPasswordFormData] = useState({
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   });
 
+  const parseMultipleItems = (data: string | string[]): string[] => {
+    if (Array.isArray(data)) {
+      return data;
+    }
+    if (typeof data === 'string' && data.includes(',')) {
+      return data.split(',').map(item => item.trim()).filter(item => item);
+    }
+    return data ? [data] : [];
+  };
+
+  const hasMultipleItems = (data: string | string[]): boolean => {
+    const items = parseMultipleItems(data);
+    return items.length > 1;
+  };
+
+  const getDisplayText = (data: string | string[], expanded: boolean): string => {
+    const items = parseMultipleItems(data);
+    if (items.length === 0) return "N/A";
+    if (items.length === 1) return items[0];
+    if (expanded) return items.join(', ');
+    return `${items[0]} +${items.length - 1} more`;
+  };
+
+  const toggleSection = (section: keyof ExpandableSection) => {
+    setExpandedSections(prev => ({
+      ...prev,
+      [section]: !prev[section]
+    }));
+  };
+
+  const fetchGenderOptions = async () => {
+    try {
+      setLoadingGenders(true);
+      
+      const response = await apiClient.get(
+        "maintenance/fetch-item/gender"
+      );
+
+      if (response.data && Array.isArray(response.data)) {
+        setGenderOptions(response.data);
+      } else {
+        console.warn("Unexpected gender options response structure:", response.data);
+        setGenderOptions([
+          { gender_id: 1, gender: "Male" },
+          { gender_id: 6, gender: "Female" }
+        ]);
+      }
+    } catch (error: any) {
+      console.error("Error fetching gender options:", error);
+      setGenderOptions([
+        { gender_id: 1, gender: "Male" },
+        { gender_id: 6, gender: "Female" }
+      ]);
+      
+      if (error.response) {
+        console.error("Response status:", error.response.status);
+        console.error("Response data:", error.response.data);
+      }
+    } finally {
+      setLoadingGenders(false);
+    }
+  };
+
   const fetchProfileImage = async () => {
     try {
       if (!userId) {
-        console.log("No user ID available for profile image");
+      
         setImageError(true);
         return;
       }
@@ -114,42 +188,29 @@ const AccountScreen: React.FC = () => {
       setImageLoading(true);
       setImageError(false);
 
-      console.log("Fetching profile image for user:", userId);
 
-      // Request image as binary
       const response = await apiClient.post(
         "maintenance/upsert-item/profile_image",
         { id: userId, user_id: userId },
-        { responseType: "arraybuffer" } // very important
+        { responseType: "arraybuffer" } 
       );
 
-      // Convert binary → base64
       const base64 = Buffer.from(response.data, "binary").toString("base64");
-
-      // Use content-type header from API, default to PNG
       const contentType = response.headers["content-type"] || "image/png";
-
-      // Build a data URI for <Image /> in React Native
       const finalImageUrl = `data:${contentType};base64,${base64}`;
 
-      console.log("Setting profile image URI:", finalImageUrl.substring(0, 50) + "...");
 
       setProfileImage(finalImageUrl);
 
-      // Optional: verify the image loads
       Image.getSize(
         finalImageUrl,
         (width, height) => {
-          console.log("Image loaded successfully:", width, height);
         },
         (error) => {
-          console.log("Image load test failed:", error);
           setImageError(true);
         }
       );
     } catch (error: any) {
-      console.error("Error fetching profile image:", error);
-      console.error("Error details:", error.response?.data);
       setProfileImage(null);
       setImageError(true);
     } finally {
@@ -166,7 +227,6 @@ const AccountScreen: React.FC = () => {
         return;
       }
 
-      console.log("Fetching user details for ID:", userId);
       
       const response = await apiClient.post(
         "maintenance/upsert-item/getuserdetails",
@@ -175,8 +235,6 @@ const AccountScreen: React.FC = () => {
           user_id: userId 
         }
       );
-
-      console.log("API Response:", response.data);
 
       if (response.data && response.data.user) {
         const user = response.data.user;
@@ -198,7 +256,7 @@ const AccountScreen: React.FC = () => {
             ? user.line_names.filter(Boolean).join(", ") 
             : user.line_names || user.line || "",
           dob: user.dob || user.date_of_birth || "",
-          gender: user.gender_name || user.gender || "",
+          gender: user.gender_id?.toString() || user.gender_name || user.gender || "",
           designation: user.designation_name || user.designation || user.role || "",
           address: user.address || "",
           email: user.email || "",
@@ -207,7 +265,6 @@ const AccountScreen: React.FC = () => {
 
         setUserData(updatedUserData);
         
-        // Initialize edit form data
         setEditFormData({
           username: user.username || "",
           email: user.email || "",
@@ -217,10 +274,8 @@ const AccountScreen: React.FC = () => {
           gender: user.gender || "",
         });
         
-        // Fetch profile image after user details are loaded
         await fetchProfileImage();
       } else {
-        // Try alternative response structure
         if (response.data) {
           const user = response.data;
           const updatedUserData: UserData = {
@@ -240,7 +295,6 @@ const AccountScreen: React.FC = () => {
           };
           setUserData(updatedUserData);
           
-          // Initialize edit form data
           setEditFormData({
             username: user.username || "",
             email: user.email || "",
@@ -277,6 +331,7 @@ const AccountScreen: React.FC = () => {
 
   useEffect(() => {
     fetchUserDetails();
+    fetchGenderOptions();
   }, [userId]);
 
   const handleEditProfile = () => {
@@ -291,7 +346,6 @@ const AccountScreen: React.FC = () => {
       newPassword: "",
       confirmPassword: "",
     });
-    // Reset password visibility states
     setShowCurrentPassword(false);
     setShowNewPassword(false);
     setShowConfirmPassword(false);
@@ -320,13 +374,11 @@ const AccountScreen: React.FC = () => {
         return;
       }
 
-      // Validate required fields
       if (!editFormData.email || !editFormData.contact) {
         Alert.alert("Error", "Email and Contact are required fields");
         return;
       }
 
-      // Prepare update data according to API requirements
       const updateData = {
         id: parseInt(userId),
         username: editFormData.username,
@@ -337,20 +389,15 @@ const AccountScreen: React.FC = () => {
         gender: editFormData.gender ? parseInt(editFormData.gender) : undefined,
       };
 
-      console.log("Updating profile with data:", updateData);
 
-      // Use PUT request as per your API specification
       const response = await apiClient.put(
         "maintenance/upsert-item/getuserdetails",
         updateData
       );
 
-      console.log("Update response:", response.data);
-
       if (response.data.success || response.data.message) {
         Alert.alert("Success", "Profile updated successfully");
         setEditModalVisible(false);
-        // Refresh user details
         await fetchUserDetails();
       } else {
         throw new Error(response.data.message || "Failed to update profile");
@@ -382,7 +429,6 @@ const AccountScreen: React.FC = () => {
 
       const { currentPassword, newPassword, confirmPassword } = passwordFormData;
 
-      // Validate passwords
       if (!currentPassword || !newPassword || !confirmPassword) {
         Alert.alert("Error", "All password fields are required");
         return;
@@ -398,7 +444,6 @@ const AccountScreen: React.FC = () => {
         return;
       }
 
-      // Prepare password change data according to your API endpoint
       const passwordData = {
         id: parseInt(userId),
         current_password: currentPassword,
@@ -406,15 +451,10 @@ const AccountScreen: React.FC = () => {
         confirm_password: confirmPassword,
       };
 
-      console.log("Changing password with data:", passwordData);
-
-      // Use POST request to the correct endpoint
       const response = await apiClient.post(
         "maintenance/upsert-item/change_password",
         passwordData
       );
-
-      console.log("Password change response:", response.data);
 
       if (response.data.success || response.data.message) {
         Alert.alert("Success", "Password changed successfully");
@@ -436,7 +476,6 @@ const AccountScreen: React.FC = () => {
         console.error("Response data:", error.response.data);
         errorMessage = error.response.data?.message || errorMessage;
         
-        // Handle specific error cases
         if (error.response.status === 400) {
           errorMessage = error.response.data?.message || "Invalid current password";
         } else if (error.response.status === 401) {
@@ -454,7 +493,6 @@ const AccountScreen: React.FC = () => {
 
   const handleUpdateProfileImage = async () => {
     try {
-      // Request permission to access media library
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       
       if (status !== 'granted') {
@@ -462,7 +500,6 @@ const AccountScreen: React.FC = () => {
         return;
       }
 
-      // Launch image picker
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
@@ -490,13 +527,10 @@ const AccountScreen: React.FC = () => {
 
       setUploadingImage(true);
 
-      // Create form data
       const formData = new FormData();
       
-      // Add user_id to form data
       formData.append('user_id', userId);
 
-      // Add image file to form data
       const filename = imageUri.split('/').pop();
       const match = /\.(\w+)$/.exec(filename || '');
       const type = match ? `image/${match[1]}` : 'image/jpeg';
@@ -507,14 +541,6 @@ const AccountScreen: React.FC = () => {
         name: filename || 'profile_image.jpg',
       } as any);
 
-      console.log('Uploading profile image with form data:', {
-        user_id: userId,
-        image_uri: imageUri,
-        type,
-        filename
-      });
-
-      // Make API call to upload profile image
       const response = await apiClient.post(
         'maintenance/upsert-item/upload_profile',
         formData,
@@ -528,15 +554,11 @@ const AccountScreen: React.FC = () => {
         }
       );
 
-      console.log('Profile image upload response:', response.data);
-
       if (response.data.success || response.data.message) {
         Alert.alert('Success', 'Profile image updated successfully');
         
-        // Refresh the profile image
         await fetchProfileImage();
         
-        // Also refresh user details to get any updated information
         await fetchUserDetails();
       } else {
         throw new Error(response.data.message || 'Failed to upload profile image');
@@ -566,7 +588,6 @@ const AccountScreen: React.FC = () => {
   };
 
   const getProfileImageSource = () => {
-    // If image is loading or there's an error, show default image
     if (imageLoading || imageError || !profileImage) {
       return { uri: DEFAULT_PROFILE_IMAGE };
     }
@@ -574,29 +595,46 @@ const AccountScreen: React.FC = () => {
   };
 
   const handleImageError = () => {
-    console.log("Error loading profile image, using default");
     setImageError(true);
   };
 
   const handleImageLoadStart = () => {
-    console.log("Image load started");
     setImageLoading(true);
   };
 
   const handleImageLoadEnd = () => {
-    console.log("Image load ended");
     setImageLoading(false);
   };
 
-  // Format date for display
   const formatDateForDisplay = (dateString: string) => {
     if (!dateString) return "N/A";
     try {
       const date = new Date(dateString);
-      return date.toISOString().split('T')[0]; // YYYY-MM-DD format
+      return date.toISOString().split('T')[0];
     } catch (error) {
       return dateString;
     }
+  };
+
+  const getGenderDisplayText = (genderValue: string | number) => {
+    if (!genderValue && genderValue !== 0) return "N/A";
+    
+    const genderId = typeof genderValue === 'string' ? parseInt(genderValue) : genderValue;
+    
+    if (isNaN(genderId)) {
+      const gender = genderOptions.find(g => 
+        g.gender.toLowerCase() === String(genderValue).toLowerCase()
+      );
+      return gender ? gender.gender : "N/A";
+    }
+    
+    const gender = genderOptions.find(g => g.gender_id === genderId);
+    return gender ? gender.gender : "N/A";
+  };
+
+  const handleGenderSelect = (gender: GenderOption) => {
+    setEditFormData({ ...editFormData, gender: gender.gender_id.toString() });
+    setGenderDropdownVisible(false);
   };
 
   if (loading) {
@@ -631,7 +669,6 @@ const AccountScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
 
-      {/* Profile Details */}
       <ScrollView 
         style={styles.content} 
         showsVerticalScrollIndicator={false}
@@ -661,7 +698,6 @@ const AccountScreen: React.FC = () => {
                 onLoadStart={handleImageLoadStart}
                 onLoadEnd={handleImageLoadEnd}
                 onLoad={() => {
-                  console.log("Image loaded successfully");
                   setImageLoading(false);
                   setImageError(false);
                 }}
@@ -686,27 +722,88 @@ const AccountScreen: React.FC = () => {
           <Text style={styles.employeeId}>EmpID: {userData.employeeId}</Text>
         </View>
 
-        {/* Department Card */}
         <View style={styles.card}>
-          <View style={styles.cardRow}>
-            <Text style={styles.cardLabel}>Department:</Text>
-            <Text style={styles.cardValue}>{userData.department || "N/A"}</Text>
-          </View>
-          <View style={styles.cardRow}>
-            <Text style={styles.cardLabel}>Plant:</Text>
-            <Text style={styles.cardValue}>{userData.plant || "N/A"}</Text>
-          </View>
-          <View style={styles.cardRow}>
-            <Text style={styles.cardLabel}>Area:</Text>
-            <Text style={styles.cardValue}>{userData.area || "N/A"}</Text>
-          </View>
-          <View style={styles.cardRow}>
-            <Text style={styles.cardLabel}>Line:</Text>
-            <Text style={styles.cardValue}>{userData.line || "N/A"}</Text>
-          </View>
+          <TouchableOpacity
+            style={styles.expandableRow}
+            onPress={() => toggleSection('department')}
+            disabled={!hasMultipleItems(userData.department)}
+          >
+            <View style={styles.rowContent}>
+              <Text style={styles.cardLabel}>Department:</Text>
+              <Text style={styles.cardValue}>
+                {getDisplayText(userData.department, expandedSections.department)}
+              </Text>
+            </View>
+            {hasMultipleItems(userData.department) && (
+              expandedSections.department ? (
+                <ChevronUp size={20} color="#666" />
+              ) : (
+                <ChevronDown size={20} color="#666" />
+              )
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.expandableRow}
+            onPress={() => toggleSection('plant')}
+            disabled={!hasMultipleItems(userData.plant)}
+          >
+            <View style={styles.rowContent}>
+              <Text style={styles.cardLabel}>Plant:</Text>
+              <Text style={styles.cardValue}>
+                {getDisplayText(userData.plant, expandedSections.plant)}
+              </Text>
+            </View>
+            {hasMultipleItems(userData.plant) && (
+              expandedSections.plant ? (
+                <ChevronUp size={20} color="#666" />
+              ) : (
+                <ChevronDown size={20} color="#666" />
+              )
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.expandableRow}
+            onPress={() => toggleSection('area')}
+            disabled={!hasMultipleItems(userData.area)}
+          >
+            <View style={styles.rowContent}>
+              <Text style={styles.cardLabel}>Area:</Text>
+              <Text style={styles.cardValue}>
+                {getDisplayText(userData.area, expandedSections.area)}
+              </Text>
+            </View>
+            {hasMultipleItems(userData.area) && (
+              expandedSections.area ? (
+                <ChevronUp size={20} color="#666" />
+              ) : (
+                <ChevronDown size={20} color="#666" />
+              )
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.expandableRow}
+            onPress={() => toggleSection('line')}
+            disabled={!hasMultipleItems(userData.line)}
+          >
+            <View style={styles.rowContent}>
+              <Text style={styles.cardLabel}>Line:</Text>
+              <Text style={styles.cardValue}>
+                {getDisplayText(userData.line, expandedSections.line)}
+              </Text>
+            </View>
+            {hasMultipleItems(userData.line) && (
+              expandedSections.line ? (
+                <ChevronUp size={20} color="#666" />
+              ) : (
+                <ChevronDown size={20} color="#666" />
+              )
+            )}
+          </TouchableOpacity>
         </View>
 
-        {/* Personal Details */}
         <View style={styles.detailSection}>
           <Text style={styles.sectionTitle}>Personal Details</Text>
 
@@ -717,7 +814,7 @@ const AccountScreen: React.FC = () => {
 
           <View style={styles.detailItem}>
             <Text style={styles.detailLabel}>GENDER</Text>
-            <Text style={styles.detailValue}>{userData.gender || "N/A"}</Text>
+            <Text style={styles.detailValue}>{getGenderDisplayText(userData.gender) || "N/A"}</Text>
           </View>
 
           <View style={styles.detailItem}>
@@ -742,7 +839,6 @@ const AccountScreen: React.FC = () => {
         </View>
       </ScrollView>
 
-      {/* Options Menu Modal */}
       <Modal
         visible={menuVisible}
         transparent={true}
@@ -782,7 +878,6 @@ const AccountScreen: React.FC = () => {
         </TouchableOpacity>
       </Modal>
 
-      {/* Edit Profile Modal */}
       <Modal
         visible={editModalVisible}
         animationType="slide"
@@ -843,13 +938,48 @@ const AccountScreen: React.FC = () => {
             
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Gender</Text>
-              <TextInput
-                style={styles.input}
-                value={editFormData.gender}
-                placeholder="1=Male, 2=Female, 3=Other"
-                keyboardType="numeric"
-                onChangeText={(text) => setEditFormData({...editFormData, gender: text})}
-              />
+              <TouchableOpacity 
+                style={styles.dropdownButton}
+                onPress={() => setGenderDropdownVisible(!genderDropdownVisible)}
+              >
+                <Text style={[
+                  styles.dropdownButtonText,
+                  !editFormData.gender && styles.dropdownPlaceholder
+                ]}>
+                  {editFormData.gender 
+                    ? getGenderDisplayText(editFormData.gender)
+                    : "Select Gender"
+                  }
+                </Text>
+                <ChevronDown size={20} color="#666" />
+              </TouchableOpacity>
+              
+              {genderDropdownVisible && (
+                <View style={styles.dropdownContainer}>
+                  {loadingGenders ? (
+                    <View style={styles.dropdownLoading}>
+                      <ActivityIndicator size="small" color="#000" />
+                      <Text style={styles.dropdownLoadingText}>Loading genders...</Text>
+                    </View>
+                  ) : (
+                    genderOptions.map((gender) => (
+                      <TouchableOpacity
+                        key={gender.gender_id}
+                        style={[
+                          styles.dropdownItem,
+                          editFormData.gender === gender.gender_id.toString() && styles.dropdownItemSelected
+                        ]}
+                        onPress={() => handleGenderSelect(gender)}
+                      >
+                        <Text style={styles.dropdownItemText}>{gender.gender}</Text>
+                        {editFormData.gender === gender.gender_id.toString() && (
+                          <Ionicons name="checkmark" size={16} color="#4A90E2" />
+                        )}
+                      </TouchableOpacity>
+                    ))
+                  )}
+                </View>
+              )}
             </View>
             
             <View style={styles.inputGroup}>
@@ -883,7 +1013,6 @@ const AccountScreen: React.FC = () => {
         </View>
       </Modal>
 
-      {/* Change Password Modal */}
       <Modal
         visible={passwordModalVisible}
         animationType="slide"
@@ -1085,21 +1214,10 @@ const styles = StyleSheet.create({
     color: '#333',
     marginBottom: 5,
   },
-  username: {
-    fontSize: 16,
-    color: '#666',
-    marginBottom: 5,
-  },
   employeeId: {
     fontSize: 14,
     color: '#999',
     marginBottom: 8,
-  },
-  debugText: {
-    fontSize: 10,
-    color: '#999',
-    textAlign: 'center',
-    marginTop: 8,
   },
   card: {
     backgroundColor: '#FFFFFF',
@@ -1113,26 +1231,32 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
     elevation: 2,
   },
-  cardRow: {
+  expandableRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 8,
+    justifyContent: 'space-between',
+    paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
   },
+  rowContent: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
   cardLabel: {
     fontSize: 14,
-    color: '#666',
     fontWeight: '500',
+    color: '#666',
+    width: 100,
+    marginRight: 12,
   },
   cardValue: {
     fontSize: 14,
     color: '#333',
     fontWeight: '600',
-    textAlign: 'right',
     flex: 1,
-    marginLeft: 10,
+    textAlign: 'left',
   },
   detailSection: {
     backgroundColor: '#FFFFFF',
@@ -1307,7 +1431,7 @@ const styles = StyleSheet.create({
     borderColor: '#E5E5E5',
   },
   saveButton: {
-    backgroundColor: '#4A90E2',
+    backgroundColor: '#4F46E5',
   },
   cancelButtonText: {
     fontSize: 16,
@@ -1316,8 +1440,71 @@ const styles = StyleSheet.create({
   },
   saveButtonText: {
     fontSize: 16,
-    color: '#FFFFFF',
+    color: '#ffffffff',
     fontWeight: '600',
+  },
+  dropdownButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#E5E5E5',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  dropdownButtonText: {
+    fontSize: 14,
+    color: '#333',
+  },
+  dropdownPlaceholder: {
+    color: '#999',
+  },
+  dropdownContainer: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E5E5',
+    borderRadius: 8,
+    marginTop: 4,
+    maxHeight: 200,
+    zIndex: 1000,
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+  },
+  dropdownLoading: {
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dropdownLoadingText: {
+    marginLeft: 8,
+    fontSize: 14,
+    color: '#666',
+  },
+  dropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+  },
+  dropdownItemSelected: {
+    backgroundColor: '#F8F9FA',
+  },
+  dropdownItemText: {
+    fontSize: 14,
+    color: '#333',
   },
 });
 
