@@ -235,6 +235,28 @@ export default function ChatScreen() {
     }
   };
 
+  // Get language name from code
+  const getLanguageName = (code: string): string => {
+    const languageNames: { [key: string]: string } = {
+      "en-US": "English",
+      "hi-IN": "Hindi",
+      "ta-IN": "Tamil",
+      "te-IN": "Telugu",
+      "kn-IN": "Kannada",
+      "ml-IN": "Malayalam",
+      "bn-IN": "Bengali",
+      "gu-IN": "Gujarati",
+      "mr-IN": "Marathi",
+      "es-ES": "Spanish",
+      "fr-FR": "French",
+      "ar-SA": "Arabic",
+      "zh-CN": "Chinese",
+      "ja-JP": "Japanese",
+      "ko-KR": "Korean",
+    };
+    return languageNames[code] || code;
+  };
+
   // Get supported languages for auto-detection
   const getSupportedLanguages = (): string[] => {
     return [
@@ -983,7 +1005,7 @@ export default function ChatScreen() {
         >
           <Globe size={14} color="#3B82F6" strokeWidth={2} />
           <Text style={styles.currentLanguageText}>
-            {currentLanguage}
+            {getLanguageName(currentLanguage)}
           </Text>
           <ChevronDown size={14} color="#3B82F6" strokeWidth={2} />
         </TouchableOpacity>
@@ -1020,7 +1042,7 @@ export default function ChatScreen() {
                       currentLanguage === lang && styles.languageOptionTextSelected,
                     ]}
                   >
-                    {lang}
+                    {getLanguageName(lang)}
                   </Text>
                 </TouchableOpacity>
               ))}
