@@ -24,6 +24,7 @@ import {
   Plus,
   FileText,
 } from "lucide-react-native";
+
 import axios from "axios";
 import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 import apiClient from "@/lib/apiClient";
@@ -76,10 +77,8 @@ const QualityControlPage = () => {
       setTasks(filtered);
 
       // Calculate stats
-      const completed = filtered.filter(
-        (task: Task) => task.status === 1
-      ).length;
-      const pending = filtered.filter((task: Task) => task.status === 0).length;
+      const completed = filtered.filter((task: Task) => task.status === 3).length;
+      const pending = filtered.filter((task: Task) => task.status === 1).length;
       const total = filtered.length;
       const passRate = total > 0 ? (completed / total) * 100 : 0;
 
@@ -117,16 +116,53 @@ const QualityControlPage = () => {
   };
 
   const getStatusColor = (status: number) => {
-    return status === 1 ? "#10B981" : "#F59E0B";
-  };
+  switch (status) {
+    case 1:
+      return "#F59E0B"; // In Progress
+    case 2:
+      return "#BC77C9"; // Pending Approval
+    case 3:
+      return "#10B981"; // Completed
+    case 4:
+      return "#EF4444"; // Rejected
+    default:
+      return "#6B7280"; // fallback gray
+  }
+};
 
   const getStatusIcon = (status: number) => {
-    return status === 1 ? CheckCircle : Clock;
-  };
+  switch (status) {
+    case 1:
+      return Clock;
+    case 2:
+      return AlertTriangle; // or another icon for pending approval
+    case 3:
+      return CheckCircle;
+    case 4:
+      return XCircle;
+    default:
+      return CheckCircle; // fallback
+  }
+};
+
+
 
   const getStatusText = (status: number) => {
-    return status === 1 ? "Completed" : "In Progress";
-  };
+  switch (status) {
+    case 1:
+      return "In Progress";
+    case 2:
+      return "Pending Approval";
+    case 3:
+      return "Completed";
+    case 4:
+      return "Rejected";
+    default:
+      return ""; // should never happen
+  }
+};
+
+
 
   const getPriorityColor = (description: string) => {
     if (

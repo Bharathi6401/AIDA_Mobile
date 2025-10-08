@@ -82,10 +82,13 @@ const TaskItem = ({
       onStatusUpdate(item.task_id, 1);
 
       Toast.show({
-        type: "success",
-        text1: "Task Started",
-        text2: "Task status changed to In Progress",
-      });
+      type: "success",
+      text1: item.status === 4 ? "Task Restarted" : "Task Started",
+      text2:
+        item.status === 4
+          ? "Rejected task has been restarted and is now In Progress"
+          : "Task status changed to In Progress",
+    });
 
       router.push({
         pathname: "/scan-result",
@@ -104,6 +107,21 @@ const TaskItem = ({
       });
     }
   };
+  // const handleStartAgain =async ()=>{
+  //   try {
+  //     await apiClient.post("maintenance/upsert-item/starttask",{
+  //       task_id: item.task_id,
+          //  user_id:item.assigned_to
+  //     })
+  //   }catch {
+  //     Toast.show({
+  //       type: "error",
+  //       text1: "Failed to Start Task",
+  //       text2: "Please try again later.",
+  //     });
+  // }
+
+  
 
   const statusInfo = getStatusInfo();
 
@@ -154,17 +172,24 @@ const TaskItem = ({
             <Text style={styles.detailValue}>{item.machine_name}</Text>
           </View>
 
-          {item.status <= 1 && (
+ {(item.status === 0 || item.status === 1 || item.status === 4) && (
             <TouchableOpacity
               style={styles.startButton}
               onPress={handleStart}
               activeOpacity={0.8}
             >
               <Text style={styles.startButtonText}>
-                {item.status === 0 ? "Start Task" : "Resume Task"}
+                {item.status === 0
+                  ? "Start Task"
+                  : item.status === 1
+                  ? "Resume Task"
+                  : "Start Again"}
               </Text>
             </TouchableOpacity>
           )}
+
+
+          
         </View>
       )}
 
@@ -264,7 +289,7 @@ const Tasks = () => {
             />
           }
           contentStyle={{
-            backgroundColor: "#4f4f4f",
+            backgroundColor: "#ffffff",
             borderRadius: 12,
             paddingVertical: 4,
             elevation: 6, // Android shadow
@@ -274,54 +299,44 @@ const Tasks = () => {
             shadowRadius: 6,
           }}
         >
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("all");
-            }}
-            title="All"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("pending");
-            }}
-            title="Pending"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("inprogress");
-            }}
-            title="In Progress"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("Yet to approved");
-            }}
-            title="Yet to be approved"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("Rejected");
-            }}
-            title="Rejected"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
-          <Menu.Item
-            onPress={() => {
-              setMenuVisible(false);
-              setFilter("completed");
-            }}
-            title="Completed"
-            titleStyle={{ fontSize: 14, fontWeight: "500" }}
-          />
+           {[
+           { key: "all", label: "All" },
+           { key: "pending", label: "Pending" },
+           { key: "inprogress", label: "In Progress" },
+           { key: "Yet to approved", label: "Yet to be approved" },
+           { key: "Rejected", label: "Rejected" },
+           { key: "completed", label: "Completed" },
+         ].map((item) => {
+           const isSelected = filter === item.key;
+           return (
+             <View
+               key={item.key}
+               style={{
+                 backgroundColor: isSelected ? "#4e46e531" : "transparent", // your purple-blue
+                 borderRadius: 0,
+                 marginVertical: 4,
+           
+               }}
+             >
+               <Menu.Item
+                 onPress={() => {
+                   setMenuVisible(false);
+                   setFilter(item.key as any);
+                 }}
+                 title={item.label}
+                 titleStyle={{
+                   fontSize: 14,
+                   fontWeight: isSelected ? "700" : "500",
+                   color: isSelected ? "#4F46E5" : "#000", // white text on your color
+                 }}
+                 style={{
+                   borderRadius: 6,
+                 }}
+               />
+             </View>
+           );
+         })}
+         
         </Menu>
       </View>
 
@@ -532,6 +547,13 @@ const styles = StyleSheet.create({
   },
 
   startButton: {
+    marginTop: verticalScale(15),
+    backgroundColor: "#1E90FF",
+    paddingVertical: verticalScale(10),
+    borderRadius: moderateScale(8),
+    alignItems: "center",
+  },
+  startAgainButton: {
     marginTop: verticalScale(15),
     backgroundColor: "#1E90FF",
     paddingVertical: verticalScale(10),

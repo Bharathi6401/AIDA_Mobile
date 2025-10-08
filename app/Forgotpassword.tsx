@@ -12,12 +12,15 @@ import { useRouter } from "expo-router";
 import { BlurView } from "expo-blur";
 import apiClient from "@/lib/apiClient";
 import { useAuthStore } from "@/store/useAuthStore";
+import { Stack } from "expo-router";
+
 
 export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [navigateToOtp, setNavigateToOtp] = useState(false);
   const router = useRouter();
+  
 
 useEffect(() => {
   if (navigateToOtp && email) {
@@ -66,6 +69,9 @@ useEffect(() => {
   };
 
   return (
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+    
     <ImageBackground
       source={require("../assets/images/test2_img.jpg")}
       style={styles.background}
@@ -73,7 +79,7 @@ useEffect(() => {
     >
       <View style={styles.overlay}>
         <BlurView intensity={70} tint="light" style={styles.card}>
-          <Text style={styles.title}>Forgot Password</Text>
+          {/* <Text style={styles.title}>Forgot Password</Text> */}
 
           <Text style={styles.label}>Enter your Email</Text>
           <TextInput
@@ -103,6 +109,7 @@ useEffect(() => {
         </BlurView>
       </View>
     </ImageBackground>
+    </>
   );
 }
 

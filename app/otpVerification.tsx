@@ -3,17 +3,19 @@ import {
   View,
   Text,
   TextInput,
-  StyleSheet,
   TouchableOpacity,
+  StyleSheet,
+  ImageBackground,
   Alert,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import apiClient from "@/lib/apiClient";
 import { useAuthStore } from "@/store/useAuthStore";
+import { BlurView } from "expo-blur";
 
 export default function OtpVerificationScreen() {
   const { email } = useLocalSearchParams();
-  const [otp, setOtp] = useState("");
+  const [otp, setOtp] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
@@ -62,112 +64,101 @@ export default function OtpVerificationScreen() {
     }
   };
 
-  // const handleResendOtp = async () => {
-  //   setIsLoading(true);
-
-  //   try {
-  //     const response = await apiClient.post(
-  //       "maintenance/upsert-item/getotp",
-  //       {
-  //         email,
-  //       },
-
-  //     );
-  //     console.log("Email param from route:", email);
-  //     console.log("Sending OTP verification with", { email, otp });
-  //     Alert.alert("Success", "OTP resent successfully!");
-  //   } catch (error) {
-  //     console.error("Failed to resend OTP:", error);
-  //     Alert.alert("Error", "Failed to resend OTP. Please try again.");
-  //   } finally {
-  //     setIsLoading(false);
-  //   }
-  // };
-
   const handleBackToForgotPassword = () => {
     router.back();
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>OTP Verification</Text>
-      <Text style={styles.subtitle}>Enter the OTP sent to {email}</Text>
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
 
-      <TextInput
-        style={styles.input}
-        placeholder="Enter OTP"
-        value={otp}
-        onChangeText={setOtp}
-        keyboardType="numeric"
-        maxLength={6}
-        editable={!isLoading}
-      />
-
-      <TouchableOpacity
-        style={[styles.button, isLoading && styles.buttonDisabled]}
-        onPress={handleVerifyOtp}
-        disabled={isLoading}
+      <ImageBackground
+        source={require("../assets/images/test2_img.jpg")}
+        style={styles.background}
+        resizeMode="cover"
       >
-        <Text style={styles.buttonText}>
-          {isLoading ? "Verifying..." : "Verify OTP"}
-        </Text>
-      </TouchableOpacity>
+        <View style={styles.overlay}>
+          <BlurView intensity={70} tint="light" style={styles.card}>
+            <Text style={styles.label}>Enter OTP sent to {email}</Text>
 
-      {/* <TouchableOpacity
-        style={styles.linkButton}
-        onPress={handleResendOtp}
-        disabled={isLoading}
-      >
-        <Text style={styles.linkText}>Resend OTP</Text>
-      </TouchableOpacity> */}
+            <TextInput
+              style={styles.input}
+              placeholder="Enter OTP"
+              value={otp}
+              onChangeText={setOtp}
+              keyboardType="numeric"
+              maxLength={6}
+              editable={!isLoading}
+            />
 
-      <TouchableOpacity
-        style={styles.linkButton}
-        onPress={handleBackToForgotPassword}
-      >
-        <Text style={styles.linkText}>Back to Forgot Password</Text>
-      </TouchableOpacity>
-    </View>
+            <TouchableOpacity
+              style={[styles.button, isLoading && styles.buttonDisabled]}
+              onPress={handleVerifyOtp}
+              disabled={isLoading}
+            >
+              <Text style={styles.buttonText}>
+                {isLoading ? "Verifying..." : "Verify OTP"}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.link}
+              onPress={handleBackToForgotPassword}
+            >
+              <Text style={styles.linkText}>Back to Forgot Password</Text>
+            </TouchableOpacity>
+          </BlurView>
+        </View>
+      </ImageBackground>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  background: {
     flex: 1,
     justifyContent: "center",
-    padding: 20,
-    backgroundColor: "#f5f5f5",
   },
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    textAlign: "center",
+  overlay: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+  card: {
+    width: "100%",
+    maxWidth: 350,
+    padding: 24,
+    borderRadius: 16,
+    backgroundColor: "rgba(255, 255, 255, 0.67)",
+    borderColor: "rgba(255, 255, 255, 0.99)",
+    borderWidth: 1,
+  },
+  label: {
     marginBottom: 12,
     color: "#333",
-  },
-  subtitle: {
+    fontWeight: "600",
     textAlign: "center",
-    marginBottom: 24,
-    color: "#666",
-    fontSize: 16,
   },
   input: {
     borderWidth: 1,
     borderColor: "#ccc",
-    padding: 12,
-    borderRadius: 8,
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    color: "black",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     marginBottom: 20,
-    backgroundColor: "#fff",
+    borderRadius: 8,
+    textAlign: "left",
     fontSize: 18,
-    textAlign: "center",
     letterSpacing: 2,
   },
   button: {
     backgroundColor: "#6c47ff",
-    padding: 14,
+    paddingVertical: 12,
     borderRadius: 8,
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: 12,
   },
   buttonDisabled: {
     backgroundColor: "#ccc",
@@ -178,14 +169,12 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     fontSize: 16,
   },
-  linkButton: {
+  link: {
     alignItems: "center",
-    padding: 10,
-    marginVertical: 5,
+    marginTop: 8,
   },
   linkText: {
     color: "#6c47ff",
     fontWeight: "600",
-    fontSize: 16,
   },
 });
