@@ -21,6 +21,7 @@ import {
   EyeOff,
   ChevronDown,
   ChevronUp,
+  Calendar,
 } from "lucide-react-native";
 import { router } from "expo-router";
 import apiClient from "@/lib/apiClient";
@@ -29,6 +30,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { Buffer } from "buffer";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system";
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 interface UserData {
   fullName: string;
@@ -58,9 +60,6 @@ interface ExpandableSection {
   line: boolean;
 }
 
-const DEFAULT_PROFILE_IMAGE =
-  "https://via.placeholder.com/160/cccccc/969696?text=No+Image";
-
 const AccountScreen: React.FC = () => {
   const [menuVisible, setMenuVisible] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
@@ -74,6 +73,7 @@ const AccountScreen: React.FC = () => {
   const [genderOptions, setGenderOptions] = useState<GenderOption[]>([]);
   const [genderDropdownVisible, setGenderDropdownVisible] = useState(false);
   const [loadingGenders, setLoadingGenders] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const { logout } = useAuthStore();
 
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -120,6 +120,76 @@ const AccountScreen: React.FC = () => {
     newPassword: "",
     confirmPassword: "",
   });
+
+  const formatDateForDisplay = (dateString: string) => {
+    if (!dateString) return "N/A";
+    try {
+      const date = parseDateString(dateString);
+      
+      if (!date) {
+        return dateString; 
+      }
+      
+      const day = String(date.getDate()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const year = date.getFullYear();
+      
+      return `${day}-${month}-${year}`;
+    } catch (error) {
+      return dateString; 
+    }
+  };
+
+  const parseDateString = (dateString: string): Date | null => {
+    if (!dateString) return null;
+    
+    try {
+      if (dateString.includes('-')) {
+        const parts = dateString.split('-');
+        if (parts.length === 3) {
+          const day = parseInt(parts[0], 10);
+          const month = parseInt(parts[1], 10) - 1;
+          const year = parseInt(parts[2], 10);
+          
+          if (day >= 1 && day <= 31 && month >= 0 && month <= 11 && year > 1900) {
+            const date = new Date(year, month, day);
+            if (date.getDate() === day && date.getMonth() === month && date.getFullYear() === year) {
+              return date;
+            }
+          }
+        }
+      }
+      
+      if (dateString.includes('-') && dateString.length === 10) {
+        const date = new Date(dateString);
+        return isNaN(date.getTime()) ? null : date;
+      }
+      
+      const date = new Date(dateString);
+      return isNaN(date.getTime()) ? null : date;
+    } catch (error) {
+      return null;
+    }
+  };
+
+  const formatDateForBackend = (dateString: string): string => {
+    if (!dateString) return "";
+    
+    const date = parseDateString(dateString);
+    if (!date) return dateString; 
+    
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    
+    return `${year}-${month}-${day}`;
+  };
+
+  const isValidDate = (dateString: string): boolean => {
+    
+    const date = parseDateString(dateString);
+    return date !== null && !isNaN(date.getTime());
+  };
 
   const parseMultipleItems = (data: string | string[]): string[] => {
     if (Array.isArray(data)) {
@@ -209,18 +279,21 @@ const AccountScreen: React.FC = () => {
       const finalImageUrl = `data:${contentType};base64,${base64}`;
 
       setProfileImage(finalImageUrl);
-
+      
       Image.getSize(
         finalImageUrl,
-        (width, height) => {},
+        (width, height) => {
+          setImageError(false);
+          setImageLoading(false);
+        },
         (error) => {
           setImageError(true);
+          setImageLoading(false);
         }
       );
     } catch (error: any) {
       setProfileImage(null);
       setImageError(true);
-    } finally {
       setImageLoading(false);
     }
   };
@@ -379,6 +452,32 @@ const AccountScreen: React.FC = () => {
     ]);
   };
 
+  const getDatePickerValue = () => {
+    if (editFormData.dob) {
+      const parsedDate = parseDateString(editFormData.dob);
+      if (parsedDate) {
+        return parsedDate;
+      }
+    }
+    
+    const defaultDate = new Date();
+    defaultDate.setFullYear(defaultDate.getFullYear() - 18);
+    return defaultDate;
+  };
+
+  const handleDateChange = (event: any, selectedDate?: Date) => {
+    setShowDatePicker(false);
+    
+    if (selectedDate) {
+      const day = String(selectedDate.getDate()).padStart(2, '0');
+      const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+      const year = selectedDate.getFullYear();
+      
+      const formattedDate = `${day}-${month}-${year}`;
+      setEditFormData({ ...editFormData, dob: formattedDate });
+    }
+  };
+
   const handleSaveProfile = async () => {
     try {
       if (!userId) {
@@ -391,13 +490,18 @@ const AccountScreen: React.FC = () => {
         return;
       }
 
+      if (editFormData.dob && !isValidDate(editFormData.dob)) {
+        Alert.alert("Error", "Please enter a valid date in DD-MM-YYYY format");
+        return;
+      }
+
       const updateData = {
         id: parseInt(userId),
         username: editFormData.username,
         email: editFormData.email,
         contact: editFormData.contact,
         address: editFormData.address,
-        dob: editFormData.dob,
+        dob: formatDateForBackend(editFormData.dob), 
         gender: editFormData.gender ? parseInt(editFormData.gender) : undefined,
       };
 
@@ -599,15 +703,9 @@ const AccountScreen: React.FC = () => {
     fetchUserDetails(true);
   };
 
-  const getProfileImageSource = () => {
-    if (imageLoading || imageError || !profileImage) {
-      return { uri: DEFAULT_PROFILE_IMAGE };
-    }
-    return { uri: profileImage };
-  };
-
   const handleImageError = () => {
     setImageError(true);
+    setImageLoading(false);
   };
 
   const handleImageLoadStart = () => {
@@ -616,16 +714,6 @@ const AccountScreen: React.FC = () => {
 
   const handleImageLoadEnd = () => {
     setImageLoading(false);
-  };
-
-  const formatDateForDisplay = (dateString: string) => {
-    if (!dateString) return "N/A";
-    try {
-      const date = new Date(dateString);
-      return date.toISOString().split("T")[0];
-    } catch (error) {
-      return dateString;
-    }
   };
 
   const getGenderDisplayText = (genderValue: string | number) => {
@@ -692,26 +780,33 @@ const AccountScreen: React.FC = () => {
       >
         <View style={styles.profileSection}>
           <View style={styles.avatarWrap}>
-            {imageLoading || uploadingImage ? (
+            {uploadingImage ? (
               <View style={styles.imageLoader}>
                 <ActivityIndicator size="small" color="#000" />
-                <Text style={styles.loadingImageText}>
-                  {uploadingImage ? "Uploading..." : "Loading image..."}
-                </Text>
+                <Text style={styles.loadingImageText}>Uploading...</Text>
               </View>
             ) : (
-              <Image
-                source={getProfileImageSource()}
-                style={styles.avatarImage}
-                onError={handleImageError}
-                onLoadStart={handleImageLoadStart}
-                onLoadEnd={handleImageLoadEnd}
-                onLoad={() => {
-                  setImageLoading(false);
-                  setImageError(false);
-                }}
-                defaultSource={{ uri: DEFAULT_PROFILE_IMAGE }}
-              />
+              <>
+                {profileImage && !imageError ? (
+                  <Image
+                    source={{ uri: profileImage }}
+                    style={styles.avatarImage}
+                    onError={handleImageError}
+                    onLoadStart={handleImageLoadStart}
+                    onLoadEnd={handleImageLoadEnd}
+                    onLoad={() => {
+                      setImageLoading(false);
+                      setImageError(false);
+                    }}
+                  />
+                ) : (
+                  <View style={styles.fallbackAvatar}>
+                    <Text style={styles.avatarInitial}>
+                      {userData.fullName ? userData.fullName.charAt(0).toUpperCase() : 'U'}
+                    </Text>
+                  </View>
+                )}
+              </>
             )}
             <TouchableOpacity
               style={[
@@ -951,14 +1046,28 @@ const AccountScreen: React.FC = () => {
 
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Date of Birth</Text>
-              <TextInput
-                style={styles.input}
-                value={editFormData.dob}
-                placeholder="YYYY-MM-DD"
-                onChangeText={(text) =>
-                  setEditFormData({ ...editFormData, dob: text })
-                }
-              />
+              <TouchableOpacity
+                style={styles.dateInput}
+                onPress={() => setShowDatePicker(true)}
+              >
+                <Text style={[
+                  styles.dateInputText,
+                  !editFormData.dob && styles.placeholderText
+                ]}>
+                  {editFormData.dob ? formatDateForDisplay(editFormData.dob) : 'Select Date (DD-MM-YYYY)'}
+                </Text>
+                <Calendar size={20} color="#666" />
+              </TouchableOpacity>
+
+              {showDatePicker && (
+                <DateTimePicker
+                  value={getDatePickerValue()}
+                  mode="date"
+                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                  onChange={handleDateChange}
+                  maximumDate={new Date()}
+                />
+              )}
             </View>
 
             <View style={styles.inputGroup}>
@@ -1226,6 +1335,26 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "#E5E5E5",
   },
+  fallbackAvatar: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 72,
+    backgroundColor: "#6c63ff",
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  avatarInitial: {
+    color: "#FFFFFF",
+    fontSize: 48,
+    fontWeight: "bold",
+  },
   imageLoader: {
     width: "100%",
     height: "100%",
@@ -1426,6 +1555,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#333",
     backgroundColor: "#FFFFFF",
+  },
+  dateInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#E5E5E5',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  dateInputText: {
+    fontSize: 14,
+    color: '#333',
+  },
+  placeholderText: {
+    color: '#999',
   },
   passwordInputContainer: {
     flexDirection: "row",
