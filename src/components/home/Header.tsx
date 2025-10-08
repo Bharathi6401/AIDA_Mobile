@@ -28,7 +28,8 @@ const { width } = Dimensions.get("window");
 
 export default function Header() {
   const [showDropdown, setShowDropdown] = useState(false);
-  const [showNotificationDropdown, setShowNotificationDropdown] = useState(false);
+  const [showNotificationDropdown, setShowNotificationDropdown] =
+    useState(false);
 
   const { logout, userData } = useAuthStore();
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -38,46 +39,44 @@ export default function Header() {
   const [loadingImage, setLoadingImage] = useState(false);
   const [tasks, setTasks] = useState<any[]>([]);
 
+  const fetchProfileImage = async () => {
+    try {
+      if (!userData?.id) return;
 
-const fetchProfileImage = async () => {
-  try {
-    if (!userData?.id) return; // safety check
+      const response = await apiClient.post(
+        "/maintenance/upsert-item/profile_image",
+        { id: userData.id },
+        { responseType: "arraybuffer" }
+      );
 
-    const response = await apiClient.post(
-      "/maintenance/upsert-item/profile_image",
-      { id: userData.id }, // dynamically use logged-in user’s id
-      { responseType: "arraybuffer" }
-    );
+      const base64 = Buffer.from(response.data, "binary").toString("base64");
+      const contentType = response.headers["content-type"] || "image/png";
 
-    const base64 = Buffer.from(response.data, "binary").toString("base64");
-    const contentType = response.headers["content-type"] || "image/png";
-
-    setProfileImage(`data:${contentType};base64,${base64}`);
-  } catch (error) {
-    Toast.show({
-      type: "error",
-      text1: "Failed to Load Image",
-      text2: "Please try again later.",
-    });
-  }
-};
+      setProfileImage(`data:${contentType};base64,${base64}`);
+    } catch (error) {
+      Toast.show({
+        type: "error",
+        text1: "Failed to Load Image",
+        text2: "Please try again later.",
+      });
+    }
+  };
 
   const fetchTasks = async () => {
-  try {
-    const res = await apiClient.post("/maintenance/upsert-item/task_by_user");
-    const filtered = res.data.filter(
-      (t: any) => t.status === 0 || t.status === 1
-    );
-    setTasks(filtered);
-  } catch (err) {
-    Toast.show({
-      type: "error",
-      text1: "Failed to Load Tasks",
-      text2: "Please try again later.",
-    });
-  }
-};
-
+    try {
+      const res = await apiClient.post("/maintenance/upsert-item/task_by_user");
+      const filtered = res.data.filter(
+        (t: any) => t.status === 0 || t.status === 1
+      );
+      setTasks(filtered);
+    } catch (err) {
+      Toast.show({
+        type: "error",
+        text1: "Failed to Load Tasks",
+        text2: "Please try again later.",
+      });
+    }
+  };
 
   useEffect(() => {
     if (userData) {
@@ -89,13 +88,30 @@ const fetchProfileImage = async () => {
   useEffect(() => {
     if (showDropdown) {
       Animated.parallel([
-        Animated.timing(fadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
-        Animated.spring(scaleAnim, { toValue: 1, tension: 100, friction: 8, useNativeDriver: true }),
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.spring(scaleAnim, {
+          toValue: 1,
+          tension: 100,
+          friction: 8,
+          useNativeDriver: true,
+        }),
       ]).start();
     } else {
       Animated.parallel([
-        Animated.timing(fadeAnim, { toValue: 0, duration: 150, useNativeDriver: true }),
-        Animated.timing(scaleAnim, { toValue: 0.8, duration: 150, useNativeDriver: true }),
+        Animated.timing(fadeAnim, {
+          toValue: 0,
+          duration: 150,
+          useNativeDriver: true,
+        }),
+        Animated.timing(scaleAnim, {
+          toValue: 0.8,
+          duration: 150,
+          useNativeDriver: true,
+        }),
       ]).start();
     }
   }, [showDropdown]);
@@ -116,8 +132,6 @@ const fetchProfileImage = async () => {
     logout();
     router.replace("/LoginScreen");
   };
-  
-  
 
   const handleDropdownItemPress = (action: string) => {
     setShowDropdown(false);
@@ -131,13 +145,6 @@ const fetchProfileImage = async () => {
       icon: Settings,
       action: "Profile",
     },
-    // {
-    //   id: "help",
-    //   title: "Help & Support",
-    //   subtitle: "Get assistance",
-    //   icon: HelpCircle,
-    //   action: "help",
-    // },
     {
       id: "logout",
       title: "Logout",
@@ -163,18 +170,27 @@ const fetchProfileImage = async () => {
 
         <View style={styles.headerRight}>
           {/* Notification Button */}
-          <TouchableOpacity style={styles.notificationButton} onPress={handleNotificationPress}>
+          <TouchableOpacity
+            style={styles.notificationButton}
+            onPress={handleNotificationPress}
+          >
             <Bell size={22} color="#64748B" strokeWidth={2} />
             {tasks.length > 0 && <View style={styles.notificationDot} />}
           </TouchableOpacity>
 
           {/* Profile */}
           <TouchableOpacity
-            style={[styles.headerButton, showDropdown && styles.headerButtonActive]}
+            style={[
+              styles.headerButton,
+              showDropdown && styles.headerButtonActive,
+            ]}
             onPress={handleMenuPress}
           >
             {profileImage ? (
-              <Image source={{ uri: profileImage }} style={styles.profileImage} />
+              <Image
+                source={{ uri: profileImage }}
+                style={styles.profileImage}
+              />
             ) : (
               <View style={styles.fallbackAvatar}>
                 <Text style={styles.initial}>{initial}</Text>
@@ -212,17 +228,22 @@ const fetchProfileImage = async () => {
                     <ActivityIndicator color="#FFFFFF" />
                   </View>
                 ) : profileImage ? (
-                  <Image source={{ uri: profileImage }} style={styles.userAvatarImage} />
+                  <Image
+                    source={{ uri: profileImage }}
+                    style={styles.userAvatarImage}
+                  />
                 ) : (
                   <View style={styles.userAvatar}>
-                    <Text style={styles.userAvatarText}>
-                      {initial}
-                    </Text>
+                    <Text style={styles.userAvatarText}>{initial}</Text>
                   </View>
                 )}
                 <View style={styles.userInfo}>
-                  <Text style={styles.userName}>{userData?.username || "User"}</Text>
-                  <Text style={styles.userEmail}>{userData?.email || "user@example.com"}</Text>
+                  <Text style={styles.userName}>
+                    {userData?.username || "User"}
+                  </Text>
+                  <Text style={styles.userEmail}>
+                    {userData?.email || "user@example.com"}
+                  </Text>
                 </View>
               </View>
 
@@ -234,22 +255,28 @@ const fetchProfileImage = async () => {
                       key={item.id}
                       style={[
                         styles.dropdownItem,
-                        index === dropdownItems.length - 1 && styles.lastDropdownItem,
+                        index === dropdownItems.length - 1 &&
+                          styles.lastDropdownItem,
                         item.danger && styles.dangerItem,
                       ]}
-                     onPress={() => {
-                            if (item.action === "logout") {
-                              handleLogout();
-                            } else if (item.action === "Profile") {
-                              setShowDropdown(false);
-                              router.push("/account"); 
-                            } else {
-                              handleDropdownItemPress(item.action);
-                            }
-                          }}
+                      onPress={() => {
+                        if (item.action === "logout") {
+                          handleLogout();
+                        } else if (item.action === "Profile") {
+                          setShowDropdown(false);
+                          router.push("/account");
+                        } else {
+                          handleDropdownItemPress(item.action);
+                        }
+                      }}
                       activeOpacity={0.7}
                     >
-                      <View style={[styles.dropdownItemIcon, item.danger && styles.dangerIcon]}>
+                      <View
+                        style={[
+                          styles.dropdownItemIcon,
+                          item.danger && styles.dangerIcon,
+                        ]}
+                      >
                         <Icon
                           size={20}
                           color={item.danger ? "#EF4444" : "#64748B"}
@@ -258,12 +285,18 @@ const fetchProfileImage = async () => {
                       </View>
                       <View style={styles.dropdownItemContent}>
                         <Text
-                          style={[styles.dropdownItemTitle, item.danger && styles.dangerText]}
+                          style={[
+                            styles.dropdownItemTitle,
+                            item.danger && styles.dangerText,
+                          ]}
                         >
                           {item.title}
                         </Text>
                         <Text
-                          style={[styles.dropdownItemSubtitle, item.danger && styles.dangerSubtext]}
+                          style={[
+                            styles.dropdownItemSubtitle,
+                            item.danger && styles.dangerSubtext,
+                          ]}
                         >
                           {item.subtitle}
                         </Text>
@@ -294,37 +327,43 @@ const fetchProfileImage = async () => {
             <Text style={styles.dropdownHeaderText}>Assigned Tasks</Text>
             <View style={{ maxHeight: verticalScale(200) }}>
               {tasks.length === 0 ? (
-                <Text style={styles.emptyText}>No pending or in-progress tasks.</Text>
+                <Text style={styles.emptyText}>
+                  No pending or in-progress tasks.
+                </Text>
               ) : (
-                tasks .slice(0, 2).map((task) => {
-  const statusLabel =
-    task.status === 0 ? "Pending" :
-    task.status === 1 ? "In Progress" : "Completed";
+                tasks.slice(0, 2).map((task) => {
+                  const statusLabel =
+                    task.status === 0
+                      ? "Pending"
+                      : task.status === 1
+                      ? "In Progress"
+                      : "Completed";
 
-  return (
-    <View key={task.task_id} style={styles.taskItem}>
-      <Text style={styles.taskTitle}>{task.machine_name}</Text>
-      <Text style={styles.taskStatus}>
-        {task.description.split(" ").slice(0, 4).join(" ")}...
-      </Text>
-      <Text style={styles.taskStatus}>{statusLabel}</Text>
-    </View>
-  );
-})
-
+                  return (
+                    <View key={task.task_id} style={styles.taskItem}>
+                      <Text style={styles.taskTitle}>{task.machine_name}</Text>
+                      <Text style={styles.taskStatus}>
+                        {task.description.split(" ").slice(0, 4).join(" ")}...
+                      </Text>
+                      <Text style={styles.taskStatus}>{statusLabel}</Text>
+                    </View>
+                  );
+                })
               )}
             </View>
             <TouchableOpacity
-  style={styles.goToTasksButton}
-  onPress={() => {
-    setShowNotificationDropdown(false);
-    router.push({
-      pathname: "/tasks",
-      params: { showFiltered: "true" },
-    });
-  }}
->
-              <Text style={styles.goToTasksText}>{tasks.length <= 2 ? "Go to My Tasks" : "See More"}</Text>
+              style={styles.goToTasksButton}
+              onPress={() => {
+                setShowNotificationDropdown(false);
+                router.push({
+                  pathname: "/tasks",
+                  params: { showFiltered: "true" },
+                });
+              }}
+            >
+              <Text style={styles.goToTasksText}>
+                {tasks.length <= 2 ? "Go to My Tasks" : "See More"}
+              </Text>
             </TouchableOpacity>
           </View>
         </TouchableOpacity>
@@ -364,7 +403,11 @@ const styles = StyleSheet.create({
     borderBottomColor: "#E2E8F0",
     zIndex: 10,
   },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: scale(10) },
   headerRight: { flexDirection: "row", alignItems: "center" },
   notificationButton: { padding: scale(8), position: "relative" },
@@ -377,9 +420,17 @@ const styles = StyleSheet.create({
     borderRadius: scale(4),
     backgroundColor: "#EF4444",
   },
-  headerButton: { padding: scale(8), marginLeft: scale(12), borderRadius: scale(8) },
+  headerButton: {
+    padding: scale(8),
+    marginLeft: scale(12),
+    borderRadius: scale(8),
+  },
   headerButtonActive: { backgroundColor: "#E0E7FF" },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(135,130,130,0.3)", zIndex: 1 },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(135,130,130,0.3)",
+    zIndex: 1,
+  },
   dropdownContainer: {
     position: "absolute",
     right: scale(20),
@@ -441,7 +492,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: scale(16),
   },
-  userAvatarText: { color: "#FFFFFF", fontSize: moderateScale(18), fontWeight: "700" },
+  userAvatarText: {
+    color: "#FFFFFF",
+    fontSize: moderateScale(18),
+    fontWeight: "700",
+  },
   userInfo: { flex: 1 },
   userName: {
     fontSize: moderateScale(16),
@@ -449,7 +504,11 @@ const styles = StyleSheet.create({
     color: "#1E293B",
     marginBottom: verticalScale(2),
   },
-  userEmail: { fontSize: moderateScale(13), color: "#64748B", fontWeight: "500" },
+  userEmail: {
+    fontSize: moderateScale(13),
+    color: "#64748B",
+    fontWeight: "500",
+  },
   dropdownItems: { paddingVertical: verticalScale(8) },
   dropdownItem: {
     flexDirection: "row",
@@ -478,7 +537,11 @@ const styles = StyleSheet.create({
     color: "#1E293B",
     marginBottom: verticalScale(2),
   },
-  dropdownItemSubtitle: { fontSize: moderateScale(12), color: "#64748B", fontWeight: "500" },
+  dropdownItemSubtitle: {
+    fontSize: moderateScale(12),
+    color: "#64748B",
+    fontWeight: "500",
+  },
   dangerText: { color: "#EF4444" },
   dangerSubtext: { color: "#B91C1C" },
   logoImage: {
@@ -487,11 +550,24 @@ const styles = StyleSheet.create({
     marginRight: scale(8),
     resizeMode: "contain",
   },
-  logoContainer: { flexDirection: "row", alignItems: "center", gap: scale(8), paddingLeft: scale(12) },
-  profileImage: { width: scale(32), height: scale(32), borderRadius: scale(16) },
-  userAvatarImage: { width: scale(48), height: scale(48), borderRadius: scale(24), marginRight: scale(16) },
+  logoContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(8),
+    paddingLeft: scale(12),
+  },
+  profileImage: {
+    width: scale(32),
+    height: scale(32),
+    borderRadius: scale(16),
+  },
+  userAvatarImage: {
+    width: scale(48),
+    height: scale(48),
+    borderRadius: scale(24),
+    marginRight: scale(16),
+  },
 
-  // NEW STYLES for notification dropdown
   notificationDropdown: {
     position: "absolute",
     right: scale(20),
@@ -523,7 +599,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#F1F5F9",
   },
-  taskTitle: { fontSize: moderateScale(14), fontWeight: "600", color: "#1E293B" },
+  taskTitle: {
+    fontSize: moderateScale(14),
+    fontWeight: "600",
+    color: "#1E293B",
+  },
   taskStatus: { fontSize: moderateScale(12), color: "#64748B" },
   goToTasksButton: {
     marginTop: verticalScale(12),
@@ -532,5 +612,9 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(10),
     alignItems: "center",
   },
-  goToTasksText: { color: "#fff", fontWeight: "600", fontSize: moderateScale(14) },
+  goToTasksText: {
+    color: "#fff",
+    fontWeight: "600",
+    fontSize: moderateScale(14),
+  },
 });

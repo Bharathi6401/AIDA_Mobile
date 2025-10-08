@@ -86,6 +86,7 @@ export default function ChatScreen() {
   const recordingAnimation = useRef(new Animated.Value(0)).current;
   const [currentProblem, setCurrentProblem] = useState<any>(null);
   const [recordedTranscript, setRecordedTranscript] = useState<string>("");
+  const [currentLanguage, setCurrentLanguage] = useState<string>("en-US");
 
   // Speech Recognition Event Handlers
   useSpeechRecognitionEvent("start", () => {
@@ -237,9 +238,9 @@ export default function ChatScreen() {
           return;
         }
 
-        // Start recording
+        // Start recording with the current language
         await ExpoSpeechRecognitionModule.start({
-          lang: "en-US",
+          lang: currentLanguage,
           interimResults: true,
           maxAlternatives: 1,
           continuous: false,
@@ -262,6 +263,31 @@ export default function ChatScreen() {
   };
 
   const getLanguageCodeForTTS = (detectedCode: string) => {
+    const languageMap: { [key: string]: string } = {
+      en: "en-US",
+      hi: "hi-IN",
+      es: "es-ES",
+      fr: "fr-FR",
+      de: "de-DE",
+      it: "it-IT",
+      pt: "pt-BR",
+      ru: "ru-RU",
+      ja: "ja-JP",
+      ko: "ko-KR",
+      zh: "zh-CN",
+      ar: "ar-SA",
+      ta: "ta-IN",
+      te: "te-IN",
+      kn: "kn-IN",
+      ml: "ml-IN",
+      bn: "bn-IN",
+      gu: "gu-IN",
+      mr: "mr-IN",
+    };
+    return languageMap[detectedCode] || "en-US";
+  };
+
+  const getLanguageCodeForSTT = (detectedCode: string) => {
     const languageMap: { [key: string]: string } = {
       en: "en-US",
       hi: "hi-IN",
@@ -414,6 +440,9 @@ export default function ChatScreen() {
         }
         if (apiResponse?.detected_language_code) {
           detectedLanguageCode = apiResponse.detected_language_code;
+          // Update current language for speech recognition
+          const sttLanguage = getLanguageCodeForSTT(detectedLanguageCode);
+          setCurrentLanguage(sttLanguage);
         }
 
         const botResponse: Message = {
@@ -486,6 +515,9 @@ export default function ChatScreen() {
         }
         if (apiResponse?.detected_language_code) {
           detectedLanguageCode = apiResponse.detected_language_code;
+          // Update current language for speech recognition
+          const sttLanguage = getLanguageCodeForSTT(detectedLanguageCode);
+          setCurrentLanguage(sttLanguage);
         }
 
         const botResponse: Message = {
@@ -850,6 +882,13 @@ export default function ChatScreen() {
           </Text>
           <ShoppingCart size={14} color="#059669" strokeWidth={2} />
         </TouchableOpacity>
+
+        {/* Language Indicator */}
+        <View style={styles.languageIndicatorContainer}>
+          <Text style={styles.currentLanguageText}>
+            Voice Language: {currentLanguage}
+          </Text>
+        </View>
 
         {/* Recording Indicator */}
         {isRecording && (
@@ -1222,6 +1261,21 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#059669",
     marginHorizontal: 8,
+  },
+  languageIndicatorContainer: {
+    alignItems: "center",
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    backgroundColor: "#EFF6FF",
+    borderRadius: 8,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: "#3B82F6",
+  },
+  currentLanguageText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#3B82F6",
   },
   recordingIndicator: {
     flexDirection: "row",
