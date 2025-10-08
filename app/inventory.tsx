@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#1E293B",
     marginBottom: 16,
-    letterSpacing: -0.3,
+    letterSpacing: 0.9,
   },
 
   itemCard: {
@@ -563,7 +563,7 @@ const styles = StyleSheet.create({
   },
   itemName: {
     fontSize: 18,
-    fontWeight: "700",
+    fontWeight: "500",
     color: "#1E293B",
     marginBottom: 4,
   },
@@ -592,12 +592,12 @@ const styles = StyleSheet.create({
   },
   quantityValue: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "500",
   },
   reorderValue: {
     fontSize: 16,
     color: "#1E293B",
-    fontWeight: "700",
+    fontWeight: "500",
   },
 
   // Reorder Button Styles

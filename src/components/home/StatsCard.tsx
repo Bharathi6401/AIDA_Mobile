@@ -47,9 +47,9 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   statLabel: {
-    fontSize: 9,
+    fontSize: 10,
     color: '#64748B',
-    fontWeight: '600',
+    fontWeight: '700',
     textAlign: 'center',
     letterSpacing: 0.2,
     lineHeight: 12,

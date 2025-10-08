@@ -152,11 +152,11 @@ const styles = StyleSheet.create({
   },
 
   moduleTitle: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '900',
     color: '#1E293B',
     marginBottom: 2,
-    letterSpacing: -0.3,
+    letterSpacing: 0.3,
     // lineHeight: 18,
   },
 
