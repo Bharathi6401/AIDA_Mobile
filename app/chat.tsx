@@ -28,7 +28,9 @@ import {
   Pause,
   Mic,
   MicOff,
-  Languages,
+  Globe,
+  ChevronDown,
+  X,
 } from "lucide-react-native";
 import { useAuthStore } from "@/store/useAuthStore";
 import * as Speech from "expo-speech";
@@ -88,7 +90,9 @@ export default function ChatScreen() {
   const [currentProblem, setCurrentProblem] = useState<any>(null);
   const [recordedTranscript, setRecordedTranscript] = useState<string>("");
   const [currentLanguage, setCurrentLanguage] = useState<string>("en-US");
-  const [detectedLanguageName, setDetectedLanguageName] = useState<string>("English");
+  const [autoDetectLanguage, setAutoDetectLanguage] = useState<boolean>(true);
+  const [languageAttempts, setLanguageAttempts] = useState<string[]>([]);
+  const [showLanguageSelector, setShowLanguageSelector] = useState(false);
 
   // Speech Recognition Event Handlers
   useSpeechRecognitionEvent("start", () => {
@@ -231,33 +235,28 @@ export default function ChatScreen() {
     }
   };
 
-  // Get language name from code
-  const getLanguageName = (langCode: string): string => {
-    const languageNames: { [key: string]: string } = {
-      "en-US": "English",
-      "hi-IN": "Hindi",
-      "ta-IN": "Tamil",
-      "te-IN": "Telugu",
-      "kn-IN": "Kannada",
-      "ml-IN": "Malayalam",
-      "bn-IN": "Bengali",
-      "gu-IN": "Gujarati",
-      "mr-IN": "Marathi",
-      "es-ES": "Spanish",
-      "fr-FR": "French",
-      "ar-SA": "Arabic",
-      "zh-CN": "Chinese",
-      "ja-JP": "Japanese",
-      "ko-KR": "Korean",
-      "de-DE": "German",
-      "it-IT": "Italian",
-      "pt-BR": "Portuguese",
-      "ru-RU": "Russian",
-    };
-    return languageNames[langCode] || "English";
+  // Get supported languages for auto-detection
+  const getSupportedLanguages = (): string[] => {
+    return [
+      "en-US", // English
+      "hi-IN", // Hindi
+      "ta-IN", // Tamil
+      "te-IN", // Telugu
+      "kn-IN", // Kannada
+      "ml-IN", // Malayalam
+      "bn-IN", // Bengali
+      "gu-IN", // Gujarati
+      "mr-IN", // Marathi
+      "es-ES", // Spanish
+      "fr-FR", // French
+      "ar-SA", // Arabic
+      "zh-CN", // Chinese
+      "ja-JP", // Japanese
+      "ko-KR", // Korean
+    ];
   };
 
-  // Toggle speech recognition with multi-language support
+  // Toggle speech recognition
   const toggleSpeechRecognition = async () => {
     try {
       if (isRecording) {
@@ -275,7 +274,9 @@ export default function ChatScreen() {
           return;
         }
 
-        // Start with current language (automatically detected from previous interactions)
+        // Start recording with the current language
+        // If auto-detect is enabled, we'll try to recognize in current language
+        // and the transcript will be analyzed for language detection
         await ExpoSpeechRecognitionModule.start({
           lang: currentLanguage,
           interimResults: true,
@@ -458,7 +459,7 @@ export default function ChatScreen() {
       }
 
       const response = await apiClient.post(
-        "http://192.168.1.131:8000/api/ai_chat/v1/chat/ask",
+        "http://14.96.233.131:8000/api/ai_chat/v1/chat/ask",
         payload,
         {
           headers: {
@@ -492,9 +493,8 @@ export default function ChatScreen() {
     const detectedLang = detectLanguageFromText(userInput);
     const sttLanguage = getLanguageCodeForSTT(detectedLang);
 
-    // Update current language and language name
+    // Update current language
     setCurrentLanguage(sttLanguage);
-    setDetectedLanguageName(getLanguageName(sttLanguage));
 
     // Send message to API
     simulateTyping();
@@ -528,7 +528,6 @@ export default function ChatScreen() {
           // Update current language for speech recognition
           const sttLanguage = getLanguageCodeForSTT(detectedLanguageCode);
           setCurrentLanguage(sttLanguage);
-          setDetectedLanguageName(getLanguageName(sttLanguage));
         }
 
         const botResponse: Message = {
@@ -566,9 +565,8 @@ export default function ChatScreen() {
     const detectedLang = detectLanguageFromText(transcript.trim());
     const sttLanguage = getLanguageCodeForSTT(detectedLang);
 
-    // Update current language and language name immediately
+    // Update current language immediately
     setCurrentLanguage(sttLanguage);
-    setDetectedLanguageName(getLanguageName(sttLanguage));
 
     // Add user message to chat
     const userMessage: Message = {
@@ -612,7 +610,6 @@ export default function ChatScreen() {
           // Update current language for speech recognition
           const sttLanguage = getLanguageCodeForSTT(detectedLanguageCode);
           setCurrentLanguage(sttLanguage);
-          setDetectedLanguageName(getLanguageName(sttLanguage));
         }
 
         const botResponse: Message = {
@@ -978,13 +975,58 @@ export default function ChatScreen() {
           <ShoppingCart size={14} color="#059669" strokeWidth={2} />
         </TouchableOpacity>
 
-        {/* Auto-detected Language Indicator */}
-        <View style={styles.languageIndicatorContainer}>
-          <Languages size={14} color="#10B981" strokeWidth={2} />
+        {/* Language Selector */}
+        <TouchableOpacity
+          style={styles.languageIndicatorContainer}
+          onPress={() => setShowLanguageSelector(!showLanguageSelector)}
+          activeOpacity={0.7}
+        >
+          <Globe size={14} color="#3B82F6" strokeWidth={2} />
           <Text style={styles.currentLanguageText}>
-            Speaking in: {detectedLanguageName}
+            {currentLanguage}
           </Text>
-        </View>
+          <ChevronDown size={14} color="#3B82F6" strokeWidth={2} />
+        </TouchableOpacity>
+
+        {/* Language Selector Modal */}
+        {showLanguageSelector && (
+          <View style={styles.languageSelectorModal}>
+            <View style={styles.languageSelectorHeader}>
+              <Text style={styles.languageSelectorTitle}>Select Voice Language</Text>
+              <TouchableOpacity
+                onPress={() => setShowLanguageSelector(false)}
+                style={styles.closeButton}
+              >
+                <X size={16} color="#64748B" strokeWidth={2} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.languageList} showsVerticalScrollIndicator={false}>
+              {getSupportedLanguages().map((lang) => (
+                <TouchableOpacity
+                  key={lang}
+                  style={[
+                    styles.languageOption,
+                    currentLanguage === lang && styles.languageOptionSelected,
+                  ]}
+                  onPress={() => {
+                    setCurrentLanguage(lang);
+                    setShowLanguageSelector(false);
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text
+                    style={[
+                      styles.languageOptionText,
+                      currentLanguage === lang && styles.languageOptionTextSelected,
+                    ]}
+                  >
+                    {lang}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
 
         {/* Recording Indicator */}
         {isRecording && (
@@ -1364,17 +1406,68 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: 8,
     paddingHorizontal: 12,
-    backgroundColor: "#F0FDF4",
+    backgroundColor: "#EFF6FF",
     borderRadius: 8,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: "#10B981",
+    borderColor: "#3B82F6",
     gap: 6,
   },
   currentLanguageText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#10B981",
+    color: "#3B82F6",
+  },
+  languageSelectorModal: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    maxHeight: 200,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  languageSelectorHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E2E8F0",
+  },
+  languageSelectorTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#1E293B",
+  },
+  closeButton: {
+    padding: 4,
+  },
+  languageList: {
+    maxHeight: 150,
+  },
+  languageOption: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F1F5F9",
+  },
+  languageOptionSelected: {
+    backgroundColor: "#EFF6FF",
+  },
+  languageOptionText: {
+    fontSize: 13,
+    color: "#64748B",
+    fontWeight: "500",
+  },
+  languageOptionTextSelected: {
+    color: "#3B82F6",
+    fontWeight: "700",
   },
   recordingIndicator: {
     flexDirection: "row",
