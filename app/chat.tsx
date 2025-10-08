@@ -25,13 +25,17 @@ import {
   ShoppingCart,
   Volume2,
   VolumeX,
-  Play,
   Pause,
+  Mic,
+  MicOff,
 } from "lucide-react-native";
 import { useAuthStore } from "@/store/useAuthStore";
 import * as Speech from "expo-speech";
+import {
+  useSpeechRecognitionEvent,
+  ExpoSpeechRecognitionModule,
+} from "expo-speech-recognition";
 import apiClient from "@/lib/apiClient";
-
 
 interface FixStep {
   id: string;
@@ -61,7 +65,6 @@ interface CompletedWork {
 export default function ChatScreen() {
   const { scannedData, taskName } = useLocalSearchParams();
   const { userData } = useAuthStore();
-  // console.log(scannedData, taskName,userData)
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState("");
@@ -76,9 +79,38 @@ export default function ChatScreen() {
     rate: 0.8,
     pitch: 1.0,
   });
+  const [isRecording, setIsRecording] = useState(false);
+  const [recognizing, setRecognizing] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
   const typingAnimation = useRef(new Animated.Value(0)).current;
+  const recordingAnimation = useRef(new Animated.Value(0)).current;
   const [currentProblem, setCurrentProblem] = useState<any>(null);
+
+  // Speech Recognition Event Handlers
+  useSpeechRecognitionEvent("start", () => {
+    setRecognizing(true);
+    console.log("Speech recognition started");
+  });
+
+  useSpeechRecognitionEvent("end", () => {
+    setRecognizing(false);
+    setIsRecording(false);
+    console.log("Speech recognition ended");
+  });
+
+  useSpeechRecognitionEvent("result", (event) => {
+    const transcript = event.results[0]?.transcript;
+    if (transcript) {
+      setInputText((prev) => prev + (prev ? " " : "") + transcript);
+    }
+  });
+
+  useSpeechRecognitionEvent("error", (event) => {
+    console.error("Speech recognition error:", event.error);
+    setIsRecording(false);
+    setRecognizing(false);
+    Alert.alert("Speech Recognition Error", event.error || "Unable to recognize speech");
+  });
 
   // Generate session ID
   const generateSessionId = () => {
@@ -100,6 +132,9 @@ export default function ChatScreen() {
       languageCode: "en",
     };
     setMessages([initialMessage]);
+
+    // Request speech recognition permissions
+    requestSpeechRecognitionPermissions();
   }, [scannedData]);
 
   useEffect(() => {
@@ -124,6 +159,27 @@ export default function ChatScreen() {
   }, [isTyping]);
 
   useEffect(() => {
+    if (isRecording) {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(recordingAnimation, {
+            toValue: 1,
+            duration: 500,
+            useNativeDriver: true,
+          }),
+          Animated.timing(recordingAnimation, {
+            toValue: 0,
+            duration: 500,
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+    } else {
+      recordingAnimation.setValue(0);
+    }
+  }, [isRecording]);
+
+  useEffect(() => {
     if (fixSteps.length > 0) {
       const allCompleted = fixSteps.every((step) => step.completed);
       if (allCompleted && !showSummaryInput) {
@@ -138,6 +194,59 @@ export default function ChatScreen() {
       }
     }
   }, [fixSteps, currentProblem, showSummaryInput]);
+
+  // Request speech recognition permissions
+  const requestSpeechRecognitionPermissions = async () => {
+    try {
+      const result = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+      if (!result.granted) {
+        Alert.alert(
+          "Permission Required",
+          "Microphone permission is required for speech recognition. Please enable it in settings."
+        );
+      }
+    } catch (error) {
+      console.error("Error requesting permissions:", error);
+    }
+  };
+
+  // Toggle speech recognition
+  const toggleSpeechRecognition = async () => {
+    try {
+      if (isRecording) {
+        // Stop recording
+        await ExpoSpeechRecognitionModule.stop();
+        setIsRecording(false);
+      } else {
+        // Check permissions first
+        const result = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+        if (!result.granted) {
+          Alert.alert(
+            "Permission Required",
+            "Microphone permission is required for speech recognition."
+          );
+          return;
+        }
+
+        // Start recording
+        await ExpoSpeechRecognitionModule.start({
+          lang: "en-US",
+          interimResults: true,
+          maxAlternatives: 1,
+          continuous: false,
+          requiresOnDeviceRecognition: false,
+        });
+        setIsRecording(true);
+      }
+    } catch (error) {
+      console.error("Speech recognition error:", error);
+      setIsRecording(false);
+      Alert.alert(
+        "Speech Recognition Error",
+        "Unable to start speech recognition. Please try again."
+      );
+    }
+  };
 
   const simulateTyping = () => {
     setIsTyping(true);
@@ -185,11 +294,11 @@ export default function ChatScreen() {
 
       // Clean text for speech (remove markdown formatting)
       const cleanText = text
-        .replace(/\*\*(.*?)\*\*/g, "$1") // Remove bold markdown
-        .replace(/\*(.*?)\*/g, "$1") // Remove italic markdown
-        .replace(/#{1,6}\s/g, "") // Remove headers
-        .replace(/`(.*?)`/g, "$1") // Remove code blocks
-        .replace(/\[(.*?)\]\(.*?\)/g, "$1") // Remove links
+        .replace(/\*\*(.*?)\*\*/g, "$1")
+        .replace(/\*(.*?)\*/g, "$1")
+        .replace(/#{1,6}\s/g, "")
+        .replace(/`(.*?)`/g, "$1")
+        .replace(/\[(.*?)\]\(.*?\)/g, "$1")
         .trim();
 
       setIsSpeaking((prev) => ({ ...prev, [messageId]: true }));
@@ -206,8 +315,7 @@ export default function ChatScreen() {
         onStopped: () => {
           setIsSpeaking((prev) => ({ ...prev, [messageId]: false }));
         },
-        onError: (error) => {
-          // console.log("TTS Error:", error);
+        onError: (error: any) => {
           setIsSpeaking((prev) => ({ ...prev, [messageId]: false }));
           Alert.alert(
             "Speech Error",
@@ -225,7 +333,6 @@ export default function ChatScreen() {
     }
   };
 
-  // Stop all speech
   const stopAllSpeech = () => {
     Speech.stop();
     setIsSpeaking({});
@@ -235,11 +342,11 @@ export default function ChatScreen() {
   const sendMessageToAPI = async (message: string) => {
     try {
       const response = await apiClient.post(
-        "http://192.168.0.30:8000/api/ai_chat/v1/chat/ask",
+        "http://192.168.1.131:8000/api/ai_chat/v1/chat/ask",
         {
           message: message,
-          user_id:userData?.id,
-          task_message:taskName
+          user_id: userData?.id,
+          task_message: taskName,
         },
         {
           headers: {
@@ -293,7 +400,6 @@ export default function ChatScreen() {
             .join("\n")}`;
         }
 
-        // Extract language information from API response
         if (apiResponse?.language) {
           detectedLanguage = apiResponse.language;
         }
@@ -522,7 +628,6 @@ export default function ChatScreen() {
         <Text style={styles.senderName}>
           {message.isUser ? "You" : "Maintenance Assistant"}
         </Text>
-        {/* Language indicator for bot messages */}
         {!message.isUser && message.language && (
           <Text style={styles.languageIndicator}>({message.language})</Text>
         )}
@@ -544,7 +649,6 @@ export default function ChatScreen() {
 
         {message.fixSteps && renderFixSteps(fixSteps)}
 
-        {/* Text-to-Speech button for bot messages */}
         {!message.isUser && (
           <View style={styles.messageActions}>
             <TouchableOpacity
@@ -648,7 +752,6 @@ export default function ChatScreen() {
         {messages.map(renderMessage)}
         {isTyping && renderTypingIndicator()}
 
-        {/* Summary Input Section */}
         {showSummaryInput && renderSummaryInput()}
       </ScrollView>
 
@@ -666,16 +769,48 @@ export default function ChatScreen() {
           </Text>
           <ShoppingCart size={14} color="#059669" strokeWidth={2} />
         </TouchableOpacity>
+
+        {/* Recording Indicator */}
+        {isRecording && (
+          <View style={styles.recordingIndicator}>
+            <Animated.View
+              style={[
+                styles.recordingPulse,
+                { opacity: recordingAnimation },
+              ]}
+            />
+            <Mic size={14} color="#EF4444" strokeWidth={2} />
+            <Text style={styles.recordingText}>Listening...</Text>
+          </View>
+        )}
+
         <View style={styles.inputWrapper}>
           <TextInput
             style={styles.textInput}
             value={inputText}
             onChangeText={setInputText}
-            placeholder="Describe your maintenance issue or select a number..."
+            placeholder="Describe your maintenance issue or speak..."
             placeholderTextColor="#94A3B8"
             multiline
             maxLength={500}
           />
+
+          {/* Microphone Button */}
+          <TouchableOpacity
+            style={[
+              styles.micButton,
+              isRecording ? styles.micButtonActive : styles.micButtonInactive,
+            ]}
+            onPress={toggleSpeechRecognition}
+            activeOpacity={0.8}
+          >
+            {isRecording ? (
+              <MicOff size={20} color="#FFFFFF" strokeWidth={2} />
+            ) : (
+              <Mic size={20} color="#059669" strokeWidth={2} />
+            )}
+          </TouchableOpacity>
+
           <TouchableOpacity
             style={[
               styles.sendButton,
@@ -721,11 +856,13 @@ const styles = StyleSheet.create({
   backButton: {
     padding: 8,
     marginRight: 12,
+    paddingTop: 30,
   },
   headerInfo: {
     flex: 1,
   },
   headerTitle: {
+    paddingTop: 30,
     fontSize: 18,
     fontWeight: "700",
     color: "#1E293B",
@@ -738,6 +875,7 @@ const styles = StyleSheet.create({
   stopSpeechButton: {
     padding: 8,
     marginRight: 12,
+    paddingTop: 30,
   },
   statusIndicator: {
     width: 8,
@@ -848,8 +986,6 @@ const styles = StyleSheet.create({
   speakButtonTextActive: {
     color: "#FFFFFF",
   },
-
-  // Fix Steps Styles
   fixStepsContainer: {
     marginTop: 16,
     padding: 16,
@@ -914,8 +1050,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#10B981",
     borderRadius: 3,
   },
-
-  // Summary Input Styles
   summaryContainer: {
     marginTop: 20,
     padding: 20,
@@ -977,7 +1111,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginLeft: 8,
   },
-
   typingContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -989,8 +1122,6 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: "#94A3B8",
   },
-
-  // Inventory Access Button
   inventoryAccessButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -1009,7 +1140,31 @@ const styles = StyleSheet.create({
     color: "#059669",
     marginHorizontal: 8,
   },
-
+  recordingIndicator: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FEF2F2",
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: "#EF4444",
+  },
+  recordingPulse: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#EF4444",
+    marginRight: 8,
+  },
+  recordingText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#EF4444",
+    marginLeft: 6,
+  },
   inputContainer: {
     paddingHorizontal: 20,
     paddingVertical: 16,
@@ -1032,6 +1187,23 @@ const styles = StyleSheet.create({
     color: "#1E293B",
     maxHeight: 100,
     paddingVertical: 8,
+  },
+  micButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: "center",
+    alignItems: "center",
+    marginLeft: 8,
+    borderWidth: 1,
+  },
+  micButtonInactive: {
+    backgroundColor: "#F0FDF4",
+    borderColor: "#059669",
+  },
+  micButtonActive: {
+    backgroundColor: "#EF4444",
+    borderColor: "#EF4444",
   },
   sendButton: {
     width: 36,
