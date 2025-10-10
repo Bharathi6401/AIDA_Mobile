@@ -88,24 +88,24 @@ const styles = StyleSheet.create({
   moduleCard: {
   flexBasis: (width - 60) / 2, // adjusts automatically for device width
   height: width * 0.35, // proportional height
-  backgroundColor: '#FFFFFF',
-  borderRadius: 16,
+  // backgroundColor: '#FFFFFF',
+  // borderRadius: 16,
   marginBottom: 20,
-  overflow: 'hidden',
-  shadowColor: '#000000',
-  shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 0.12,
-  shadowRadius: 16,
-  elevation: 8,
-  borderWidth: 1,
-  borderColor: '#d3d2d2ff',
+  // overflow: 'hidden',
+  // shadowColor: '#000000',
+  // shadowOffset: { width: 0, height: 8 },
+  // shadowOpacity: 0.12,
+  // shadowRadius: 16,
+  // elevation: 8,
+  // borderWidth: 1,
+  // borderColor: '#d3d2d2ff',
 },
 
   // Image Section
   imageContainer: {
     height: '70%',
     position: 'relative',
-    overflow: 'hidden',
+    // overflow: 'hidden',
   },
 
   moduleImage: {
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(112, 110, 110, 0.25)',
+    // backgroundColor: 'rgba(112, 110, 110, 0.25)',
   },
 
   iconBadge: {

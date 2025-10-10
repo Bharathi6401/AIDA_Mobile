@@ -36,6 +36,8 @@ interface Task {
   status: number;
   username: string;
   service_name: string;
+  user_type?: string;
+  notes?: string[]; // ✅ Add notes
 }
 
 const formatDate = (dateString: string) => {
@@ -54,6 +56,7 @@ const TaskItem = ({
   onStatusUpdate: (id: number, status: number) => void;
 }) => {
   const [expanded, setExpanded] = useState(false);
+  const [showNotes, setShowNotes] = useState(false);
 
   const getStatusInfo = () => {
     switch (item.status) {
@@ -171,6 +174,28 @@ const TaskItem = ({
             <Text style={styles.detailLabel}>Model:</Text>
             <Text style={styles.detailValue}>{item.machine_name}</Text>
           </View>
+          {item.notes && item.notes.length > 0 && (
+            <View style={{ marginTop: 10 }}>
+              <TouchableOpacity
+                onPress={() => setShowNotes(!showNotes)}
+                style={styles.notesButton}
+              >
+                <Text style={styles.notesButtonText}>
+                  {showNotes ? "Hide details" : "Task details"}
+                </Text>
+              </TouchableOpacity>
+
+              {showNotes && (
+                <View style={styles.notesContainer}>
+                  {item.notes.map((note, index) => (
+                    <Text key={index} style={styles.noteText}>
+                      • {note}
+                    </Text>
+                  ))}
+                </View>
+              )}
+            </View>
+          )}
 
  {(item.status === 0 || item.status === 1 || item.status === 4) && (
             <TouchableOpacity
@@ -577,4 +602,29 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontWeight: "500",
   },
+  notesButton: {
+  marginTop: verticalScale(10),
+  paddingVertical: verticalScale(6),
+  paddingHorizontal: scale(10),
+  backgroundColor: "#F1F5F9",
+  borderRadius: moderateScale(6),
+  alignSelf: "flex-start",
+},
+notesButtonText: {
+  fontSize: moderateScale(13),
+  fontWeight: "600",
+  color: "#1E293B",
+},
+notesContainer: {
+  marginTop: verticalScale(8),
+  backgroundColor: "#F8FAFC",
+  padding: scale(10),
+  borderRadius: moderateScale(6),
+},
+noteText: {
+  fontSize: moderateScale(13),
+  color: "#374151",
+  marginBottom: verticalScale(4),
+},
+
 });
