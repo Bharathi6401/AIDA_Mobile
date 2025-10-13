@@ -248,7 +248,9 @@ const Tasks = () => {
   );
 
   const fetchTasks = async () => {
+
     try {
+      setLoading(true); 
       const res = await apiClient.post("maintenance/fetch-item/task_by_user", {
         user_id: userData?.id,
         range: filterRange 
@@ -273,7 +275,11 @@ const Tasks = () => {
   };
 
   useEffect(() => {
-    if (userData?.id) fetchTasks();
+    if (userData?.id){
+      setLoading(true);
+      fetchTasks();
+
+    }
   }, [userData?.id,filterRange]);
 
   const filteredTasks = tasks.filter((task) => {
@@ -398,36 +404,36 @@ const Tasks = () => {
       </View>
 
 
-      <FlatList
-        data={filteredTasks}
-        renderItem={({ item }) => (
-          <TaskItem
-            item={item}
-            onStatusUpdate={(id, status) => {
-              setTasks((prev) =>
-                prev.map((t) => (t.task_id === id ? { ...t, status } : t))
-              );
-            }}
-          />
-        )}
-        keyExtractor={(item) => item.task_id.toString()}
-        contentContainerStyle={[styles.listContainer, { flexGrow: 1 }]}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              fetchTasks();
-            }}
-          />
-        }
-        ListEmptyComponent={
-          loading ? (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color="#1E90FF" />
-              <Text style={styles.loadingText}>Loading your tasks...</Text>
-            </View>
-          ) : (
+      {loading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#1E90FF" />
+          <Text style={styles.loadingText}>Loading your tasks...</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredTasks}
+          renderItem={({ item }) => (
+            <TaskItem
+              item={item}
+              onStatusUpdate={(id, status) => {
+                setTasks((prev) =>
+                  prev.map((t) => (t.task_id === id ? { ...t, status } : t))
+                );
+              }}
+            />
+          )}
+          keyExtractor={(item) => item.task_id.toString()}
+          contentContainerStyle={[styles.listContainer, { flexGrow: 1 }]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                fetchTasks();
+              }}
+            />
+          }
+          ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <ClipboardList
                 size={moderateScale(60)}
@@ -435,24 +441,13 @@ const Tasks = () => {
                 strokeWidth={1.5}
               />
               <Text style={styles.emptyText}>
-                {showFiltered === "true"
-                  ? "No pending or in-progress tasks"
-                  : filter === "pending"
-                  ? "No pending tasks"
-                  : filter === "inprogress"
-                  ? "No tasks in progress"
-                  : filter === "Yet to approved"
-                  ? "No tasks to approve"
-                  : filter === "Rejected"
-                  ? "No rejected tasks"
-                  : filter === "completed"
-                  ? "No completed tasks"
-                  : "No tasks assigned to you"}
+                No tasks found for the selected filter.
               </Text>
             </View>
-          )
-        }
-      />
+          }
+        />
+      )}
+
 
       
 
