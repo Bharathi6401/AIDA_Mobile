@@ -41,7 +41,8 @@ export default function ModuleCard({ module }: ModuleCardProps) {
     <TouchableOpacity 
       style={styles.moduleCard}
       onPress={handlePress}
-      activeOpacity={0.95}
+      activeOpacity={0.7}
+      delayPressIn={0} 
     >
       {/* Image Container */}
       <View style={styles.imageContainer}>
@@ -231,8 +232,8 @@ const styles = StyleSheet.create({
  badge: {
     position: "absolute",
     top: 1,
-    right: 10,
-    backgroundColor: "#78e78aff",
+    right: 35,
+    backgroundColor: "#ce2121ff",
     borderRadius: 12,
     minWidth: 24,
     height: 24,

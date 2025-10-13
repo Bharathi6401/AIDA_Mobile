@@ -750,7 +750,6 @@ const AccountScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <StatusBar backgroundColor="#fff" barStyle="dark-content" />
-
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
