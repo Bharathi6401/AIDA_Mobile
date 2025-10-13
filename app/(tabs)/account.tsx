@@ -1309,7 +1309,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
     borderBottomColor: "#E5E5E5",
-    paddingTop: 45,
+    paddingTop: 50,
   },
   content: {
     flex: 1,
