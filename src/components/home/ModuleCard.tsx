@@ -41,7 +41,8 @@ export default function ModuleCard({ module }: ModuleCardProps) {
     <TouchableOpacity 
       style={styles.moduleCard}
       onPress={handlePress}
-      activeOpacity={0.95}
+      activeOpacity={0.7}
+      delayPressIn={0} 
     >
       {/* Image Container */}
       <View style={styles.imageContainer}>
@@ -52,6 +53,13 @@ export default function ModuleCard({ module }: ModuleCardProps) {
         />
         {/* Gradient Overlay */}
         <View style={styles.imageOverlay} />
+         {module.badgeCount !== undefined && module.badgeCount > 0 && (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>
+            {module.badgeCount > 99 ? '99+' : module.badgeCount}
+          </Text>
+        </View>
+      )}
         
         {/* Icon Badge */}
         {/* <View style={[styles.iconBadge, { backgroundColor: module.iconColor }]}>
@@ -220,5 +228,24 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 3,
+  },
+ badge: {
+    position: "absolute",
+    top: 1,
+    right: 35,
+    backgroundColor: "#ce2121ff",
+    borderRadius: 12,
+    minWidth: 24,
+    height: 24,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+    zIndex: 10,
+  },
+  badgeText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "bold",
   },
 });

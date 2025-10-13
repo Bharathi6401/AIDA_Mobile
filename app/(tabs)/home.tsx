@@ -45,6 +45,7 @@ export default function SilverManufacturingApp() {
       setLoading(false);
     }
   };
+  
 
   useEffect(() => {
     if (token) {
@@ -62,6 +63,16 @@ export default function SilverManufacturingApp() {
   if (token === null) {
     return <Redirect href="/LoginScreen" />;
   }
+
+  const modulesWithBadge = modules.map(module => {
+  if (module.title === "My Tasks") {
+    return {
+      ...module,
+      badgeCount: statsData.pending > 0 ? statsData.pending : undefined
+    };
+  }
+  return module;
+});
 
   const dynamicStats = [
     {
@@ -116,9 +127,9 @@ export default function SilverManufacturingApp() {
 
           <View style={styles.modulesSection}>
             <View style={styles.modulesGrid}>
-              {modules.map((module) => (
-                <ModuleCard key={module.id} module={module} />
-              ))}
+              {modulesWithBadge.map((module) => (
+        <ModuleCard key={module.id} module={module} />
+      ))}
             </View>
           </View>
         </View>
