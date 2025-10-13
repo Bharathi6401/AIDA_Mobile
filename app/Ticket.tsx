@@ -208,33 +208,33 @@ const UserActivityLog = () => {
           />
         </View>
 
+        {/* 🔹 Date Range Filter Tabs */}
         <View style={styles.filterTabs}>
-          {["today", "last7", "last30", "all"].map((range) => (
-            <TouchableOpacity
-              key={range}
-              style={[
-                styles.filterButton,
-                filterRange === range && styles.activeFilter,
-              ]}
-              onPress={() => setFilterRange(range as any)}
-            >
-              <Text
-                style={[
-                  styles.filterText,
-                  filterRange === range && styles.activeFilterText,
-                ]}
+          {["today", "last7", "last30", "all"].map((range) => {
+            const isActive = filterRange === range;
+            return (
+              <TouchableOpacity
+                key={range}
+                style={[styles.filterButton, isActive && styles.activeFilter]}
+                onPress={() => setFilterRange(range as any)}
+                activeOpacity={0.8}
               >
-                {range === "today"
-                  ? "Today"
-                  : range === "last7"
-                  ? "Last 7 Days"
-                  : range === "last30"
-                  ? "Last 30 Days"
-                  : "All"}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Text
+                  style={[styles.filterText, isActive && styles.activeFilterText]}
+                >
+                  {range === "today"
+                    ? "Today"
+                    : range === "last7"
+                    ? "Last 7 Days"
+                    : range === "last30"
+                    ? "Last 30 Days"
+                    : "All"}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
+
       </View>
 
       {loading ? (
