@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: 30,
+    paddingTop: 45,
     paddingHorizontal: 16,
     paddingVertical: 14,
     backgroundColor: "#fff",

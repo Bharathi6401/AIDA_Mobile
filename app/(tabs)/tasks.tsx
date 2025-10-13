@@ -454,22 +454,7 @@ const Tasks = () => {
         }
       />
 
-      {/* <View style={styles.filters}>
-        {["pending", "inprogress/Yet to approved", "Reject/completed"].map((type) => (
-          <TouchableOpacity
-            key={type}
-            style={[
-              styles.filterButton,
-              filter === type && styles.activeFilter,
-            ]}
-            onPress={() => setFilter(type as typeof filter)}
-          >
-            <Text style={{ fontSize: moderateScale(12) }}>
-              {type.charAt(0).toUpperCase() + type.slice(1)}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View> */}
+      
 
       <Toast
         config={{
@@ -502,7 +487,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: verticalScale(30),
+    paddingTop: verticalScale(40),
     paddingHorizontal: scale(16),
     paddingVertical: verticalScale(14),
     backgroundColor: "#fff",
