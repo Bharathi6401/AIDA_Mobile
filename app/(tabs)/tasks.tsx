@@ -233,6 +233,8 @@ const Tasks = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
+  const [filterRange, setFilterRange] = useState<"today" | "last7" | "last30" | "all">("all");
+
   const [filter, setFilter] = useState<
     "all" | "pending" | "inprogress" | "Yet to approved" | "completed" | "Rejected"
   >("all");
@@ -249,7 +251,9 @@ const Tasks = () => {
     try {
       const res = await apiClient.post("maintenance/fetch-item/task_by_user", {
         user_id: userData?.id,
+        range: filterRange 
       });
+
       setTasks(res.data);
       Toast.show({
         type: "success",
@@ -270,7 +274,7 @@ const Tasks = () => {
 
   useEffect(() => {
     if (userData?.id) fetchTasks();
-  }, [userData?.id]);
+  }, [userData?.id,filterRange]);
 
   const filteredTasks = tasks.filter((task) => {
     if (showFiltered === "true") {
@@ -364,6 +368,35 @@ const Tasks = () => {
          
         </Menu>
       </View>
+
+
+      {/* 🔹 Date Range Filter Tabs */}
+      <View style={styles.filterTabs}>
+        {["today", "last7", "last30", "all"].map((range) => {
+          const isActive = filterRange === range;
+          return (
+            <TouchableOpacity
+              key={range}
+              style={[styles.filterButton1, isActive && styles.activeFilter1]}
+              onPress={() => setFilterRange(range as any)}
+              activeOpacity={0.8}
+            >
+              <Text
+                style={[styles.filterText, isActive && styles.activeFilterText]}
+              >
+                {range === "today"
+                  ? "Today"
+                  : range === "last7"
+                  ? "Last 7 Days"
+                  : range === "last30"
+                  ? "Last 30 Days"
+                  : "All"}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
 
       <FlatList
         data={filteredTasks}
@@ -476,6 +509,39 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#e0e0e0",
   },
+
+
+  filterTabs: {
+  flexDirection: "row",
+  justifyContent: "space-around",
+  paddingVertical: 10,
+  backgroundColor: "#fff",
+},
+
+
+filterButton1: {
+  paddingVertical: 8,
+  paddingHorizontal: 12,
+  borderRadius: 8,
+  borderWidth: 1,
+  borderColor: "#CBD5E1",
+},
+
+
+activeFilter1: {
+  backgroundColor: "#1E90FF",
+  borderColor: "#1E90FF",
+},
+filterText: {
+  color: "#1E293B",
+  fontWeight: "500",
+  fontSize: 14,
+},
+activeFilterText: {
+  color: "#fff",
+},
+
+
   backButton: { padding: scale(4) },
   headerCenter: { flex: 1, marginLeft: scale(8) },
   headerTitle: {
