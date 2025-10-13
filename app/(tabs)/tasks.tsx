@@ -249,6 +249,7 @@ const Tasks = () => {
     try {
       const res = await apiClient.post("maintenance/fetch-item/task_by_user", {
         user_id: userData?.id,
+        usertype:userData?.usertype
       });
       setTasks(res.data);
       Toast.show({

@@ -69,11 +69,18 @@ const QualityControlPage = () => {
       const res = await apiClient.post(
         "maintenance/upsert-item/task_by_breakdown"
       );
-      const filtered = res.data.filter(
-        (task: Task) =>
-          task.maintanence_type === "Breakdown" &&
-          task.assigned_to_id === userData.id
-      );
+      const filtered = res.data.filter((task: Task) => {
+  // If user is admin (type 1) or supervisor (type 4), show all breakdowns
+  if (userData.usertype === 1 || userData.usertype === 4) {
+    return task.maintanence_type === "Breakdown";
+  }
+  // Otherwise, show only their assigned breakdowns
+  return (
+    task.maintanence_type === "Breakdown" &&
+    task.assigned_to_id === userData.id
+  );
+});
+
       setTasks(filtered);
 
       // Calculate stats
@@ -117,6 +124,8 @@ const QualityControlPage = () => {
 
   const getStatusColor = (status: number) => {
   switch (status) {
+        case 0:
+      return "#2C68E0";
     case 1:
       return "#F59E0B"; // In Progress
     case 2:
@@ -132,6 +141,8 @@ const QualityControlPage = () => {
 
   const getStatusIcon = (status: number) => {
   switch (status) {
+    case 0:
+      return Clock; 
     case 1:
       return Clock;
     case 2:
@@ -140,6 +151,7 @@ const QualityControlPage = () => {
       return CheckCircle;
     case 4:
       return XCircle;
+
     default:
       return CheckCircle; // fallback
   }
@@ -149,6 +161,8 @@ const QualityControlPage = () => {
 
   const getStatusText = (status: number) => {
   switch (status) {
+    case 0:
+      return "Pending";
     case 1:
       return "In Progress";
     case 2:
