@@ -18,6 +18,7 @@ export default function SilverManufacturingApp() {
   const [statsData, setStatsData] = useState({
     completed: 0,
     pending: 0,
+    pending_task:0,
     total_machine_count: 0,
   });
   const [loading, setLoading] = useState(true);
@@ -41,6 +42,7 @@ export default function SilverManufacturingApp() {
     setStatsData({
       completed: taskRes.data?.completed ?? 0,
       pending: taskRes.data?.pending ?? 0,
+      pending_task: taskRes.data?.pending_task ?? 0,
       total_machine_count: machineRes.data?.total_machine_count ?? 0,
     });
   } catch (err) {
@@ -72,7 +74,7 @@ export default function SilverManufacturingApp() {
   if (module.title === "My Tasks") {
     return {
       ...module,
-      badgeCount: statsData.pending > 0 ? statsData.pending : undefined
+      badgeCount: statsData.pending_task > 0 ? statsData.pending_task  : undefined
     };
   }
   return module;

@@ -37,7 +37,7 @@ interface Task {
   username: string;
   service_name: string;
   user_type?: string;
-  notes?: string[]; // ✅ Add notes
+  notes?: string[]; 
 }
 
 const formatDate = (dateString: string) => {
@@ -483,37 +483,35 @@ const styles = StyleSheet.create({
     borderBottomColor: "#e0e0e0",
   },
   filterTabs: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    paddingVertical: 10,
-    backgroundColor: "#fff",
-  },
-  filterButton1: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#CBD5E1",
-  },
-  activeFilter1: {
-    backgroundColor: "#1E90FF",
-    borderColor: "#1E90FF",
-  },
-  filterText: {
-    color: "#1E293B",
-    fontWeight: "500",
-    fontSize: 14,
-  },
-  activeFilterText: {
-    color: "#fff",
-  },
-  backButton: { 
-    padding: scale(4) 
-  },
-  headerCenter: { 
-    flex: 1, 
-    marginLeft: scale(8) 
-  },
+  flexDirection: "row",
+  justifyContent: "space-around",
+  paddingVertical: 10,
+  backgroundColor: "#fff",
+},
+
+
+filterButton1: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 20,
+    backgroundColor: "#E2E8F0",
+},
+
+activeFilter1: {
+  backgroundColor: "#1E40AF",
+},
+filterText: {
+  color: "#1E293B",
+  fontWeight: "500",
+  fontSize: 14,
+},
+activeFilterText: {
+  color: "#fff",
+},
+
+
+  backButton: { padding: scale(4) },
+  headerCenter: { flex: 1, marginLeft: scale(8) },
   headerTitle: {
     fontSize: moderateScale(20),
     fontWeight: "bold",
