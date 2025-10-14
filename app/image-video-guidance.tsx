@@ -248,27 +248,32 @@ export default function MachineFilesScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
+  container: { 
+    flex: 1, 
+    backgroundColor: "#f5f5f5" 
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: verticalScale(10),
+    paddingTop: 0,
     paddingHorizontal: scale(16),
     paddingVertical: verticalScale(14),
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#e0e0e0",
-    marginTop:verticalScale(-5),
-   
   },
-  backButton: { padding: scale(4) },
-  headerCenter: { flex: 1, marginLeft: scale(8) },
+  backButton: { 
+    padding: scale(4) 
+  },
+  headerCenter: { 
+    flex: 1, 
+    marginLeft: scale(8) 
+  },
   headerTitle: {
     fontSize: moderateScale(20),
     fontWeight: "bold",
     color: "#333",
   },
-
   headerSubtitle: {
     fontSize: moderateScale(12),
     color: "#666",

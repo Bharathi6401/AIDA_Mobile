@@ -8,16 +8,15 @@ import {
   StatusBar,
   ActivityIndicator,
   SafeAreaView,
-  RefreshControl, 
+  RefreshControl,
 } from "react-native";
 import React, { useEffect, useState, useCallback } from "react";
 import { useLocalSearchParams, router } from "expo-router";
 import apiClient from "@/lib/apiClient";
-import { ArrowLeft, Search } from "lucide-react-native";
+import { ArrowLeft, Search, ClipboardList } from "lucide-react-native";
 import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 import type { AxiosError } from "axios";
-import { scale, verticalScale, moderateScale } from "@/utils/responsive";
-
+import { moderateScale, verticalScale, scale } from "@/utils/responsive";
 
 interface InventoryItem {
   inventory_id: number;
@@ -57,7 +56,7 @@ const UserActivityLog = () => {
   const [tasks, setTasks] = useState<TaskSummary[]>([]);
   const [filteredTasks, setFilteredTasks] = useState<TaskSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false); 
+  const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
   const [filterRange, setFilterRange] = useState<
     "today" | "last7" | "last30" | "all"
@@ -236,33 +235,54 @@ const UserActivityLog = () => {
             );
           })}
         </View>
-
       </View>
 
-      {loading ? (
-        <ActivityIndicator size="large" style={{ marginTop: 20 }} />
-      ) : filteredTasks.length > 0 ? (
-        <FlatList
-          data={filteredTasks}
-          keyExtractor={(item) => item.task_id.toString()}
-          contentContainerStyle={styles.list}
-          renderItem={renderItem}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => {
-                setRefreshing(true);
-                fetchTasks(false);
-              }}
-              colors={["#1E40AF"]}
-            />
-          }
-        />
-      ) : (
-        <View style={styles.noDataContainer}>
-          <Text style={styles.noDataText}>No activity available</Text>
-        </View>
-      )}
+      <FlatList
+        data={filteredTasks}
+        keyExtractor={(item) => item.task_id.toString()}
+        contentContainerStyle={[
+          styles.list,
+          filteredTasks.length === 0 && { flex: 1 },
+        ]}
+        renderItem={renderItem}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              fetchTasks(false);
+            }}
+            colors={["#1E40AF"]}
+          />
+        }
+        ListEmptyComponent={
+          loading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#1E40AF" />
+              <Text style={styles.loadingText}>Loading activity logs...</Text>
+            </View>
+          ) : (
+            <View style={styles.emptyContainer}>
+              <ClipboardList
+                size={moderateScale(60)}
+                color="#94A3B8"
+                strokeWidth={1.5}
+              />
+              <Text style={styles.emptyText}>
+                {search.trim()
+                  ? "No activities found for your search"
+                  : filterRange === "today"
+                  ? "No activities today"
+                  : filterRange === "last7"
+                  ? "No activities in last 7 days"
+                  : filterRange === "last30"
+                  ? "No activities in last 30 days"
+                  : "No activity records available"}
+              </Text>
+            </View>
+          )
+        }
+      />
 
       <Toast
         config={{
@@ -289,7 +309,6 @@ const UserActivityLog = () => {
 };
 
 export default UserActivityLog;
-
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#f5f5f5" },
@@ -427,15 +446,29 @@ const styles = StyleSheet.create({
     flex: 1,
     color: "#475569",
   },
-  noDataContainer: {
+  loadingContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 50,
+    backgroundColor: "#F8FAFC",
   },
-  noDataText: {
-    color: "#94A3B8",
-    fontSize: 16,
-    fontStyle: "italic",
+  loadingText: {
+    marginTop: verticalScale(16),
+    fontSize: moderateScale(16),
+    color: "#64748B",
+    fontWeight: "500",
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: verticalScale(50),
+  },
+  emptyText: {
+    marginTop: verticalScale(16),
+    fontSize: moderateScale(16),
+    color: "#64748B",
+    textAlign: "center",
+    paddingHorizontal: 20,
   },
 });
