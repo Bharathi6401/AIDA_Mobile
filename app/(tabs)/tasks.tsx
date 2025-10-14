@@ -37,7 +37,7 @@ interface Task {
   username: string;
   service_name: string;
   user_type?: string;
-  notes?: string[]; // ✅ Add notes
+  notes?: string[]; 
 }
 
 const formatDate = (dateString: string) => {
@@ -501,17 +501,14 @@ const styles = StyleSheet.create({
 
 
 filterButton1: {
-  paddingVertical: 8,
-  paddingHorizontal: 12,
-  borderRadius: 8,
-  borderWidth: 1,
-  borderColor: "#CBD5E1",
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 20,
+    backgroundColor: "#E2E8F0",
 },
 
-
 activeFilter1: {
-  backgroundColor: "#1E90FF",
-  borderColor: "#1E90FF",
+  backgroundColor: "#1E40AF",
 },
 filterText: {
   color: "#1E293B",

@@ -16,6 +16,8 @@ import apiClient from "@/lib/apiClient";
 import { ArrowLeft, Search } from "lucide-react-native";
 import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 import type { AxiosError } from "axios";
+import { scale, verticalScale, moderateScale } from "@/utils/responsive";
+
 
 interface InventoryItem {
   inventory_id: number;
@@ -290,16 +292,13 @@ export default UserActivityLog;
 
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F1F5F9",
-  },
-   header: {
+  container: { flex: 1, backgroundColor: "#f5f5f5" },
+  header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: 45,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingTop: verticalScale(40),
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(14),
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#e0e0e0",
@@ -367,17 +366,26 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   list: {
-    padding: 12,
+    backgroundColor: "#f0f0f0ff",
+        borderRadius: moderateScale(10),
+        padding: scale(15),
+        marginBottom: verticalScale(15),
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 5},
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 2,
   },
   card: {
     backgroundColor: "#fff",
-    padding: 14,
-    borderRadius: 10,
-    marginBottom: 10,
+    borderRadius: moderateScale(10),
+    padding: scale(15),
+    marginBottom: verticalScale(15),
     shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
   },
   rowBetween: {
     flexDirection: "row",
