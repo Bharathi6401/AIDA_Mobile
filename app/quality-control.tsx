@@ -71,11 +71,9 @@ const QualityControlPage = () => {
         "maintenance/upsert-item/task_by_breakdown"
       );
       const filtered = res.data.filter((task: Task) => {
-        // If user is admin (type 1) or supervisor (type 4), show all breakdowns
         if (userData.usertype === 1 || userData.usertype === 4) {
           return task.maintanence_type === "Breakdown";
         }
-        // Otherwise, show only their assigned breakdowns
         return (
           task.maintanence_type === "Breakdown" &&
           task.assigned_to_id === userData.id
@@ -84,7 +82,6 @@ const QualityControlPage = () => {
 
       setTasks(filtered);
 
-      // Calculate stats
       const completed = filtered.filter((task: Task) => task.status === 3).length;
       const pending = filtered.filter((task: Task) => task.status === 1).length;
       const total = filtered.length;
@@ -374,12 +371,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8FAFC",
   },
 
-  // Loading
   loadingContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#F8FAFC", 
   },
   loadingText: {
     marginTop: 16,
@@ -422,12 +418,10 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
 
-  // Content
   content: {
     flex: 1,
   },
 
-  // Stats Section
   statsSection: {
     paddingHorizontal: 20,
     paddingTop: 24,
@@ -487,7 +481,6 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
 
-  // Actions Section
   actionsSection: {
     paddingHorizontal: 20,
     paddingBottom: 32,
@@ -524,7 +517,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
-  // Tasks Section
   tasksSection: {
     paddingHorizontal: 20,
     paddingBottom: 32,
@@ -542,7 +534,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-  // Task Card
   taskCard: {
     backgroundColor: "#FFFFFF",
     padding: 20,
@@ -636,7 +627,6 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
 
-  // Empty State
   emptyContainer: {
     flex: 1,
     justifyContent: "center",
