@@ -1,11 +1,12 @@
+import './global';
 import React from 'react';
-import { SafeAreaView } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import LoginScreen from './app/LoginScreen';
 
 export default function App() {
-    return (
-        <SafeAreaView style={{ flex: 1 }}>
-            <LoginScreen />
-        </SafeAreaView>
-    );
+  return (
+    <SafeAreaProvider style={{ flex: 1 }}>
+      <LoginScreen />
+    </SafeAreaProvider>
+  );
 }

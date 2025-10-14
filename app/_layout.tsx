@@ -1,29 +1,24 @@
 // app/_layout.tsx
-import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { DarkTheme, DefaultTheme } from '@react-navigation/native';
-import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import { useColorScheme } from '@/components/useColorScheme';
-import 'react-native-reanimated';
-import { ThemeProvider } from '@/context/ThemeContext';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { useAuthStore } from '@/store/useAuthStore';
-import { useRouter } from 'expo-router';
-// import { InventoryProvider } from '../src/context/InventoryContext';
-
-export { ErrorBoundary } from 'expo-router';
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import { useFonts } from "expo-font";
+import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect } from "react";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { ThemeProvider } from "@/context/ThemeContext";
+import { useAuthStore } from "@/store/useAuthStore";
+import { useRouter } from "expo-router";
+import { useColorScheme } from "@/components/useColorScheme";
 
 export const unstable_settings = {
-  initialRouteName: '(tabs)',
+  initialRouteName: "VersionCheckScreen", // ✅ start from version check
 };
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+    SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
     ...FontAwesome.font,
   });
 
@@ -32,14 +27,10 @@ export default function RootLayout() {
   }, [error]);
 
   useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
-    }
+    if (loaded) SplashScreen.hideAsync();
   }, [loaded]);
 
-  if (!loaded) {
-    return null;
-  }
+  if (!loaded) return null;
 
   return <RootLayoutNav />;
 }
@@ -49,26 +40,31 @@ function RootLayoutNav() {
   const { token, hasInitialized, initialize } = useAuthStore();
   const router = useRouter();
 
-  // ✅ Ensure store is initialized
+  // ✅ Initialize auth store on mount
   useEffect(() => {
     initialize();
   }, []);
 
-  // ✅ Wait for hydration before redirecting
+  // ✅ Wait for store hydration before routing
   useEffect(() => {
     if (!hasInitialized) return;
-    if (!token) {
-      router.replace('/LoginScreen');
-    }
+
+    // ⚠️ DO NOT redirect here yet — VersionCheckScreen will handle it
+    // The version check screen will decide whether to go to Login or Home
   }, [token, hasInitialized]);
 
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-       
-          <Stack>
+        <Stack>
+          {/* 👇 Version check always first */}
+          <Stack.Screen
+            name="VersionCheckScreen"
+            options={{ headerShown: false }}
+          />
+
+          {/* ✅ Auth and app screens */}
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          {/* <Stack.Screen name="LoaderScreen" options={{ headerShown: false }} /> */}
           <Stack.Screen name="LoginScreen" options={{ headerShown: false }} />
           <Stack.Screen name="quality-control" options={{ headerShown: false }} />
           <Stack.Screen name="guided_maintenance" options={{ headerShown: false }} />
@@ -82,23 +78,8 @@ function RootLayoutNav() {
           <Stack.Screen name="add-activity" options={{ headerShown: false }} />
           <Stack.Screen name="machine_tasks" options={{ headerShown: false }} />
           <Stack.Screen name="image_view" options={{ headerShown: false }} />
-
         </Stack>
-
-        
-        
       </ThemeProvider>
     </SafeAreaProvider>
   );
 }
-
-
-// export default function Layout() {
-//   return (
-//     <InventoryProvider>
-//       <Stack />
-//     </InventoryProvider>
-//   );
-// }
-
-
