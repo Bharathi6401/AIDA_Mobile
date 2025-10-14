@@ -25,26 +25,31 @@ export default function SilverManufacturingApp() {
 
   // Fetch stats function
   const fetchStats = async () => {
-    try {
-      const [taskRes, machineRes] = await Promise.all([
-        apiClient.get("maintenance/fetch-item/completed_pending_task_count"),
-        apiClient.get("maintenance/fetch-item/total_machine_count"),
-      ]);
+  try {
+    const { userData } = useAuthStore.getState();
+    
+    const [taskRes, machineRes] = await Promise.all([
+      apiClient.get("maintenance/fetch-item/completed_pending_task_count", {
+        params: {
+          user_id: userData?.id,
+          usertype: userData?.usertype
+        }
+      }),
+      apiClient.get("maintenance/fetch-item/total_machine_count"),
+    ]);
 
-      // console.log(taskRes.data,'taskRes.data--------');
-      
-      setStatsData({
-        completed: taskRes.data?.completed ?? 0,
-        pending:
-          taskRes.data?.pending ?? 0,
-        total_machine_count: machineRes.data?.total_machine_count ?? 0,
-      });
-    } catch (err) {
-      console.error("Failed to fetch stats", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    setStatsData({
+      completed: taskRes.data?.completed ?? 0,
+      pending: taskRes.data?.pending ?? 0,
+      total_machine_count: machineRes.data?.total_machine_count ?? 0,
+    });
+  } catch (err) {
+    console.error("Failed to fetch stats", err);
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   useEffect(() => {
     if (token) {
@@ -62,6 +67,16 @@ export default function SilverManufacturingApp() {
   if (token === null) {
     return <Redirect href="/LoginScreen" />;
   }
+
+  const modulesWithBadge = modules.map(module => {
+  if (module.title === "My Tasks") {
+    return {
+      ...module,
+      badgeCount: statsData.pending > 0 ? statsData.pending : undefined
+    };
+  }
+  return module;
+});
 
   const dynamicStats = [
     {
@@ -116,9 +131,9 @@ export default function SilverManufacturingApp() {
 
           <View style={styles.modulesSection}>
             <View style={styles.modulesGrid}>
-              {modules.map((module) => (
-                <ModuleCard key={module.id} module={module} />
-              ))}
+              {modulesWithBadge.map((module) => (
+        <ModuleCard key={module.id} module={module} />
+      ))}
             </View>
           </View>
         </View>

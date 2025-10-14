@@ -100,105 +100,7 @@ export default function GuidedMaintenance() {
     }
   }, [machineData, showChat]);
 
-  // const handleBarCodeScanned = async ({ type, data }: { type: string; data: string }) => {
-
-  //   console.log(data,'data-------');
-    
-  //   setScanned(true);
-
-  //   try {
-
-  //     console.log(data,'data-------111');
-
-
-
-  //     if (!data || typeof data !== 'string' || !data.trim()) {
-  //       throw new Error("Empty or invalid QR code data");
-  //     }
-
-  //     let parsedData;
-  //     let machineId;
-
-  //     console.log('lllllllllll');
-      
-  //     try {
-  //       parsedData = JSON.parse(data);
-
-  //       console.log("First parse:", parsedData);
-
-  //       if (typeof parsedData === "string") {
-  //         parsedData = JSON.parse(parsedData);
-  //         console.log("Second parse:", parsedData);
-  //       }
-        
-  //       if (typeof parsedData !== 'object' || parsedData === null) {
-  //         throw new Error("Invalid JSON structure");
-  //       }
-
-  //       console.log('kjhgfdsa');
-        
-  //       if (!parsedData.id && !parsedData.machineId) {
-  //         throw new Error("No machine ID found in scanned data");
-  //       }
-
-  //       console.log('ggggggggggggggg');
-        
-
-  //       machineId = parsedData.id || parsedData.machineId;
-
-
-  //       console.log(machineId,'machineId---------');
-        
-  //     } catch (parseError) {
-  //       if (data.trim().length < 3) {
-  //         throw new Error("Machine ID too short");
-  //       }
-  //       machineId = data.trim();
-  //       parsedData = { id: machineId };
-  //     }
-
-  //     if (!/^[a-zA-Z0-9\-_]+$/.test(machineId)) {
-  //       throw new Error("Invalid machine ID format");
-  //     }
-  //     setMachineData(parsedData);
-  //     setShowScanner(false);
-
-  //     console.log('ppppppppppp');
-      
-
-  //     router.push({
-  //       pathname: "/machine_tasks",
-  //       params: {
-  //         scannedData: data,
-  //         machineId: machineId,
-  //         machineData: JSON.stringify(parsedData)
-  //       }
-  //     });
-
-  //     console.log('llllllllllll');
-      
-
-  //   } catch (error) {
-  //     Alert.alert(
-  //       "Invalid QR Code",
-  //       "The scanned QR code is not valid, Please scan valid QR",
-  //       [
-  //         {
-  //           text: 'OK',
-  //           onPress: () => {
-  //             setScanned(false);
-  //           }
-  //         }
-  //       ]
-  //     );
-  //   }
-  // };
-
-
-
-
-const handleBarCodeScanned = async ({ type, data }: { type: string; data: string }) => {
-  console.log("Scanned:", data);
+  const handleBarCodeScanned = async ({ type, data }: { type: string; data: string }) => {
   setScanned(true);
 
   try {
@@ -206,20 +108,15 @@ const handleBarCodeScanned = async ({ type, data }: { type: string; data: string
     let parsedData: any = {};
 
     if (data.startsWith("http")) {
-      // Parse as URL
       const urlObj = new URL(data);
       machineId = urlObj.searchParams.get("machine_id");
 
       if (!machineId) throw new Error("No machine_id in QR");
 
-      // ✅ Replace localhost with LAN IP
-      const backendUrl = `http://192.168.1.113:8000/api/maintenance/fetch-item/get_machine_by_id?machine_id=${machineId}`;
-      console.log("Fetching:", backendUrl);
-
+      const backendUrl = `http://192.168.1.122:8000/api/maintenance/fetch-item/get_machine_by_id?machine_id=${machineId}`;
       const res = await fetch(backendUrl);
       parsedData = await res.json();
     } else {
-      // Parse JSON or fallback
       try {
         parsedData = JSON.parse(data);
         machineId = parsedData.id || parsedData.machineId;
@@ -243,7 +140,6 @@ const handleBarCodeScanned = async ({ type, data }: { type: string; data: string
     });
 
   } catch (err) {
-    console.error("❌ Error in handleBarCodeScanned:", err);
     Alert.alert(
       "Invalid QR Code",
       "The scanned QR code is not valid, Please scan valid QR",

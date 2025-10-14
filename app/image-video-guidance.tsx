@@ -1,28 +1,43 @@
-
 import React, { useEffect, useState, useCallback } from "react";
 import {
-  ScrollView,
-  ActivityIndicator,
-  Text,
-  TouchableOpacity,
-  View,
   StyleSheet,
+  Text,
+  View,
+  FlatList,
+  TouchableOpacity,
+  StatusBar,
+  ActivityIndicator,
   RefreshControl,
 } from "react-native";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { ArrowLeft, ClipboardList } from "lucide-react-native";
+import { IconButton, Menu } from "react-native-paper";
 import apiClient from "@/lib/apiClient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { scale, verticalScale, moderateScale } from ".././src/utils/responsive";
 
+interface MachineFile {
+  id: number;
+  key: string;
+  description: string;
+  files: any[];
+  is_completed: boolean;
+}
+
 export default function MachineFilesScreen() {
-  const [machineData, setMachineData] = useState<any[]>([]);
+  const [machineData, setMachineData] = useState<MachineFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [filter, setFilter] = useState<"all" | "completed" | "pending">("all");
   const router = useRouter();
   const params = useLocalSearchParams();
-  const fetchMachineFiles = async () => {
+
+  const fetchMachineFiles = async (isRefresh = false) => {
     try {
+      if (!isRefresh) setLoading(true);
+      
       const res = await apiClient.post("/maintenance/fetch-item/getfiles", {
         id: params.assetMasterId,
       });
@@ -38,212 +53,304 @@ export default function MachineFilesScreen() {
     }
   };
 
-useEffect(() => {
-  fetchMachineFiles();
-}, [params.assetMasterId]);
+  useEffect(() => {
+    fetchMachineFiles();
+  }, [params.assetMasterId]);
+
   useFocusEffect(
-    useCallback(()=>{
+    useCallback(() => {
       fetchMachineFiles();
-    },[])
+    }, [])
   );
 
-const onRefresh = useCallback(() => {
-  setRefreshing(true);
-  fetchMachineFiles();
-}, []);
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    fetchMachineFiles(true);
+  }, []);
+
+  const filteredData = machineData.filter((item) => {
+    if (filter === "all") return true;
+    if (filter === "completed") return item.is_completed;
+    if (filter === "pending") return !item.is_completed;
+    return true;
+  });
+
+  const FileItem = ({ item, index }: { item: MachineFile; index: number }) => {
+    return (
+      <TouchableOpacity
+        style={styles.taskItem}
+        onPress={() => {
+          router.push({
+            pathname: "/image_view",
+            params: {
+              files: JSON.stringify(item.files),
+              keyName: item.key,
+              stepNumber: index + 1,
+              referenceId: item.id.toString(),
+            },
+          });
+        }}
+        activeOpacity={0.8}
+      >
+        <View style={styles.taskHeader}>
+          <Text style={styles.machineName} numberOfLines={1} ellipsizeMode="tail">
+            Step {index + 1} : {item.key}
+          </Text>
+          <View
+            style={[
+              styles.statusBadge,
+              { 
+                backgroundColor: item.is_completed ? "#32CD32" : "#1E90FF",
+                paddingHorizontal: scale(12),
+                paddingVertical: verticalScale(4),
+              }
+            ]}
+          >
+            <Text style={styles.statusText}>
+              {item.is_completed ? "Completed" : "View"}
+            </Text>
+          </View>
+        </View>
+
+        <Text style={styles.description} numberOfLines={2}>
+          {item.description || "No description provided"}
+        </Text>
+
+        <View style={styles.collapsedFooter}>
+          <Text style={styles.collapsedText}>
+            {item.files?.length || 0} files
+          </Text>
+          <Text style={styles.collapsedText}>
+            Step {index + 1}
+          </Text>
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   return (
-    <View style={{ flex: 1 }}>
+    <SafeAreaView style={styles.container}>
+      <StatusBar backgroundColor="#fff" barStyle="dark-content" />
+      
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#000" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Image Video Guidance</Text>
-      </View>
-      <ScrollView
-  contentContainerStyle={styles.container}
-  refreshControl={
-    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-  }
->
-  {loading && !refreshing ? (
-    <ActivityIndicator size="large" color="#000000ff" />
-  ) : machineData.length === 0 ? (
-    <View style={styles.emptyContainer}>
-      <Text style={styles.emptyText}>No image or video to show</Text>
-    </View>
-  ) : (
-    machineData.map((item: any, index: number) => {
-      return (
         <TouchableOpacity
-          key={index}
-          style={styles.machineInfo}
-          activeOpacity={1}
-          onPress={() => {
-            // setLastOpenedKey(item.key);
-            router.push({
-              pathname: "/image_view",
-              params: {
-                files: JSON.stringify(item.files),
-                keyName: item.key,
-                stepNumber: index + 1,
-                referenceId:item.id.toString(),
-              },
-            });
+          style={styles.backButton}
+          onPress={() => router.back()}
+        >
+          <ArrowLeft size={24} color="#1E293B" strokeWidth={2} />
+        </TouchableOpacity>
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle}>Image Video Guidance</Text>
+          <Text style={styles.headerSubtitle}>
+            {filteredData.length} Steps Available
+          </Text>
+        </View>
+
+        <Menu
+          visible={menuVisible}
+          onDismiss={() => setMenuVisible(false)}
+          anchor={
+            <IconButton
+              icon="filter-variant"
+              size={24}
+              onPress={() => setMenuVisible(true)}
+              iconColor="#1E293B"
+            />
+          }
+          contentStyle={{
+            backgroundColor: "#ffffff",
+            borderRadius: 8,
+            paddingVertical: 4,
+            elevation: 6,
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.15,
+            shadowRadius: 6,
           }}
         >
-          <View style={styles.tileBox}>
-            <View style={styles.keyRow}>
-              <Text style={styles.tileKey} numberOfLines={1}          
-    ellipsizeMode="tail">Step {index + 1} : {item.key}</Text>
-              <Text
-                style={[
-                  styles.viewedText, item.is_completed ? {color : "green"} :{color : "blue"}
-                ]}
+          {[
+            { key: "all", label: "All" },
+            { key: "pending", label: "Pending" },
+            { key: "completed", label: "Completed" },
+          ].map((menuItem) => {
+            const isSelected = filter === menuItem.key;
+            return (
+              <View
+                key={menuItem.key}
+                style={{
+                  backgroundColor: isSelected ? "#4e46e531" : "transparent",
+                  borderRadius: 0,
+                  marginVertical: 4,
+                }}
               >
-                 {item.is_completed ? "Completed" : "View"}
-              </Text>
-               
+                <Menu.Item
+                  onPress={() => {
+                    setMenuVisible(false);
+                    setFilter(menuItem.key as any);
+                  }}
+                  title={menuItem.label}
+                  titleStyle={{
+                    fontSize: 14,
+                    fontWeight: isSelected ? "700" : "500",
+                    color: isSelected ? "#4F46E5" : "#000",
+                  }}
+                  style={{
+                    borderRadius: 6,
+                  }}
+                />
+              </View>
+            );
+          })}
+        </Menu>
+      </View>
+
+      <FlatList
+        data={filteredData}
+        renderItem={({ item, index }) => <FileItem item={item} index={index} />}
+        keyExtractor={(item) => item.id.toString()}
+        contentContainerStyle={[
+          styles.listContainer,
+          filteredData.length === 0 && { flex: 1 },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        }
+        ListEmptyComponent={
+          loading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#1E90FF" />
+              <Text style={styles.loadingText}>Loading files...</Text>
             </View>
-
-            <View style={styles.separator} />
-            <Text style={styles.tileDescription}>{item.description}</Text>
-          </View>
-        </TouchableOpacity>
-      );
-    })
-  )}
-</ScrollView>
-
-    </View>
+          ) : (
+            <View style={styles.emptyContainer}>
+              <ClipboardList
+                size={moderateScale(60)}
+                color="#94A3B8"
+                strokeWidth={1.5}
+              />
+              <Text style={styles.emptyText}>
+                {filter === "completed"
+                  ? "No completed steps"
+                  : filter === "pending"
+                  ? "No pending steps"
+                  : "No image or video guidance available"}
+              </Text>
+            </View>
+          )
+        }
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  container: { 
+    flex: 1, 
+    backgroundColor: "#f5f5f5" 
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: verticalScale(30),
-    justifyContent: "flex-start",
-    paddingHorizontal: scale(12),
+    paddingTop: 0,
+    paddingHorizontal: scale(16),
     paddingVertical: verticalScale(14),
     backgroundColor: "#fff",
-    elevation: 2,
     borderBottomWidth: 1,
-    borderBottomColor: "#ddd",
+    borderBottomColor: "#e0e0e0",
   },
-  backButton: {
-    marginRight: scale(8),
-    padding: scale(4),
+  backButton: { 
+    padding: scale(4) 
   },
-  emptyContainer: {
-  flex: 1,
-  alignItems: "center",
-  justifyContent: "center",
-  paddingVertical: verticalScale(40),
-},
-emptyText: {
-  fontSize: moderateScale(16),
-  color: "#666",
-  fontWeight: "500",
-},
-
-  
-  itemContainer: {
-    marginBottom: 16,
-    backgroundColor: '#fff',
-    padding: 10,
-    borderRadius: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
+  headerCenter: { 
+    flex: 1, 
+    marginLeft: scale(8) 
+  },
+  headerTitle: {
+    fontSize: moderateScale(20),
+    fontWeight: "bold",
+    color: "#333",
+  },
+  headerSubtitle: {
+    fontSize: moderateScale(12),
+    color: "#666",
+  },
+  listContainer: {
+    padding: scale(15),
+  },
+  taskItem: {
+    backgroundColor: "#fff",
+    borderRadius: scale(10),
+    padding: scale(15),
+    marginBottom: verticalScale(15),
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 2,
   },
-  keyText: {
-    fontWeight: 'bold',
-    fontSize: 16,
-    marginBottom: 4,
+  taskHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: verticalScale(8),
   },
-  separator: {
-    height: 1,
-    backgroundColor: '#ccc',
-    marginVertical: 4,
-  },
-  descriptionText: {
-    fontSize: 14,
-    color: '#555',
-  },
-
-  headerTitle: {
-    fontSize: moderateScale(18),
-    fontWeight: "bold",
-    color: "#000",
-  },
-  container: {
-     paddingHorizontal: scale(16),   // keep side space
-  paddingTop: verticalScale(8),   // small top padding
-  paddingBottom: verticalScale(5),
-  },
-  machineInfo: {
-  backgroundColor: "#f1f1f1",
-  padding: scale(5),
-  borderRadius: scale(10),
-  marginBottom: verticalScale(6),  // reduce from 12 → 6
-},
-  tileBox: {
-    backgroundColor: "#fff",
-    borderRadius: scale(8),
-    padding: scale(10),
-    paddingBottom:verticalScale(20),
-    paddingVertical: scale(10),  // keep top/bottom
-    paddingHorizontal: scale(20),
-    borderWidth: 1,
-    borderColor: "#ddd",
-
-    elevation: 1,
-  },
-  tileKey: {
-    fontWeight: "bold",
+  machineName: {
     fontSize: moderateScale(16),
-    marginBottom: verticalScale(5),
-    color: "#000000cc",
-    // backgroundColor: "#8db888cc",
-    paddingHorizontal: scale(10),
-    paddingVertical: verticalScale(4),
-    borderRadius: scale(10),
-    alignSelf: "flex-start",
-    // shadowColor: "#000",
-    // shadowOpacity: 0.2,
-    // shadowRadius: scale(2),
-    // shadowOffset: { width: 0, height: verticalScale(1) },
-    // elevation: 2,
-    letterSpacing: moderateScale(0.5),
-    flex: 1,                   // allow it to shrink
-    maxWidth: '60%', 
+    fontWeight: "600",
+    color: "#333",
+    flex: 1,
+    marginRight: scale(8),
   },
-  tileDescription: {
+  statusBadge: {
+    borderRadius: scale(12),
+  },
+  statusText: {
+    color: "#fff",
+    fontSize: moderateScale(12),
+    fontWeight: "500",
+  },
+  description: {
     fontSize: moderateScale(14),
     color: "#555",
+    marginBottom: verticalScale(12),
     lineHeight: verticalScale(20),
   },
-  viewedText: {
-    color: "#4caf50", 
-    fontWeight: "bold",
-    fontSize: moderateScale(14),
-    alignSelf: "flex-end" 
+  collapsedFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: verticalScale(5),
   },
-  keyRow: {
-  flexDirection: "row",
-  justifyContent: "space-between",
-  alignItems: "center",
+  collapsedText: {
+    fontSize: moderateScale(12),
+    color: "#666",
   },
-  viewText: {
-  color: "#7db1e8ff", // blue for 'View'
-},
-
-
-
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#F8FAFC",
+  },
+  loadingText: {
+    marginTop: verticalScale(16),
+    fontSize: moderateScale(16),
+    color: "#64748B",
+    fontWeight: "500",
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: verticalScale(40),
+  },
+  emptyText: {
+    fontSize: moderateScale(16),
+    color: "#666",
+    fontWeight: "500",
+    marginTop: verticalScale(16),
+    textAlign: "center",
+  },
 });
-

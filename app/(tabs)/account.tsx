@@ -750,7 +750,6 @@ const AccountScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <StatusBar backgroundColor="#fff" barStyle="dark-content" />
-
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
@@ -1310,7 +1309,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
     borderBottomColor: "#E5E5E5",
-    paddingTop: 45,
+    paddingTop: 50,
   },
   content: {
     flex: 1,
