@@ -85,13 +85,13 @@ const TaskItem = ({
       onStatusUpdate(item.task_id, 1);
 
       Toast.show({
-      type: "success",
-      text1: item.status === 4 ? "Task Restarted" : "Task Started",
-      text2:
-        item.status === 4
-          ? "Rejected task has been restarted and is now In Progress"
-          : "Task status changed to In Progress",
-    });
+        type: "success",
+        text1: item.status === 4 ? "Task Restarted" : "Task Started",
+        text2:
+          item.status === 4
+            ? "Rejected task has been restarted and is now In Progress"
+            : "Task status changed to In Progress",
+      });
 
       router.push({
         pathname: "/scan-result",
@@ -110,21 +110,6 @@ const TaskItem = ({
       });
     }
   };
-  // const handleStartAgain =async ()=>{
-  //   try {
-  //     await apiClient.post("maintenance/upsert-item/starttask",{
-  //       task_id: item.task_id,
-          //  user_id:item.assigned_to
-  //     })
-  //   }catch {
-  //     Toast.show({
-  //       type: "error",
-  //       text1: "Failed to Start Task",
-  //       text2: "Please try again later.",
-  //     });
-  // }
-
-  
 
   const statusInfo = getStatusInfo();
 
@@ -197,7 +182,7 @@ const TaskItem = ({
             </View>
           )}
 
- {(item.status === 0 || item.status === 1 || item.status === 4) && (
+          {(item.status === 0 || item.status === 1 || item.status === 4) && (
             <TouchableOpacity
               style={styles.startButton}
               onPress={handleStart}
@@ -212,9 +197,6 @@ const TaskItem = ({
               </Text>
             </TouchableOpacity>
           )}
-
-
-          
         </View>
       )}
 
@@ -248,12 +230,11 @@ const Tasks = () => {
   );
 
   const fetchTasks = async () => {
-
     try {
       setLoading(true); 
       const res = await apiClient.post("maintenance/fetch-item/task_by_user", {
         user_id: userData?.id,
-        usertype:userData?.usertype,
+        usertype: userData?.usertype,
         range: filterRange 
       });
 
@@ -276,12 +257,11 @@ const Tasks = () => {
   };
 
   useEffect(() => {
-    if (userData?.id){
+    if (userData?.id) {
       setLoading(true);
       fetchTasks();
-
     }
-  }, [userData?.id,filterRange]);
+  }, [userData?.id, filterRange]);
 
   const filteredTasks = tasks.filter((task) => {
     if (showFiltered === "true") {
@@ -295,6 +275,7 @@ const Tasks = () => {
     if (filter === "Rejected") return task.status === 4;
     return true;
   });
+
   return (
     <View style={styles.container}>
       <StatusBar backgroundColor="#fff" barStyle="dark-content" />
@@ -328,54 +309,51 @@ const Tasks = () => {
             backgroundColor: "#ffffff",
             borderRadius: 12,
             paddingVertical: 4,
-            elevation: 6, // Android shadow
-            shadowColor: "#000", // iOS shadow
+            elevation: 6,
+            shadowColor: "#000",
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: 0.15,
             shadowRadius: 6,
           }}
         >
-           {[
-           { key: "all", label: "All" },
-           { key: "pending", label: "Pending" },
-           { key: "inprogress", label: "In Progress" },
-           { key: "Yet to approved", label: "Yet to be approved" },
-           { key: "Rejected", label: "Rejected" },
-           { key: "completed", label: "Completed" },
-         ].map((item) => {
-           const isSelected = filter === item.key;
-           return (
-             <View
-               key={item.key}
-               style={{
-                 backgroundColor: isSelected ? "#4e46e531" : "transparent", // your purple-blue
-                 borderRadius: 0,
-                 marginVertical: 4,
-           
-               }}
-             >
-               <Menu.Item
-                 onPress={() => {
-                   setMenuVisible(false);
-                   setFilter(item.key as any);
-                 }}
-                 title={item.label}
-                 titleStyle={{
-                   fontSize: 14,
-                   fontWeight: isSelected ? "700" : "500",
-                   color: isSelected ? "#4F46E5" : "#000", // white text on your color
-                 }}
-                 style={{
-                   borderRadius: 6,
-                 }}
-               />
-             </View>
-           );
-         })}
-         
+          {[
+            { key: "all", label: "All" },
+            { key: "pending", label: "Pending" },
+            { key: "inprogress", label: "In Progress" },
+            { key: "Yet to approved", label: "Yet to be approved" },
+            { key: "Rejected", label: "Rejected" },
+            { key: "completed", label: "Completed" },
+          ].map((item) => {
+            const isSelected = filter === item.key;
+            return (
+              <View
+                key={item.key}
+                style={{
+                  backgroundColor: isSelected ? "#4e46e531" : "transparent",
+                  borderRadius: 0,
+                  marginVertical: 4,
+                }}
+              >
+                <Menu.Item
+                  onPress={() => {
+                    setMenuVisible(false);
+                    setFilter(item.key as any);
+                  }}
+                  title={item.label}
+                  titleStyle={{
+                    fontSize: 14,
+                    fontWeight: isSelected ? "700" : "500",
+                    color: isSelected ? "#4F46E5" : "#000",
+                  }}
+                  style={{
+                    borderRadius: 6,
+                  }}
+                />
+              </View>
+            );
+          })}
         </Menu>
       </View>
-
 
       {/* 🔹 Date Range Filter Tabs */}
       <View style={styles.filterTabs}>
@@ -404,7 +382,6 @@ const Tasks = () => {
         })}
       </View>
 
-
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#1E90FF" />
@@ -424,7 +401,10 @@ const Tasks = () => {
             />
           )}
           keyExtractor={(item) => item.task_id.toString()}
-          contentContainerStyle={[styles.listContainer, { flexGrow: 1 }]}
+          contentContainerStyle={[
+            styles.listContainer,
+            filteredTasks.length === 0 && { flex: 1 },
+          ]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -442,15 +422,24 @@ const Tasks = () => {
                 strokeWidth={1.5}
               />
               <Text style={styles.emptyText}>
-                No tasks found for the selected filter.
+                {showFiltered === "true"
+                  ? "No pending or in-progress tasks"
+                  : filter === "pending"
+                  ? "No pending tasks"
+                  : filter === "inprogress"
+                  ? "No tasks in progress"
+                  : filter === "Yet to approved"
+                  ? "No tasks to approve"
+                  : filter === "Rejected"
+                  ? "No rejected tasks"
+                  : filter === "completed"
+                  ? "No completed tasks"
+                  : "No tasks assigned to you"}
               </Text>
             </View>
           }
         />
       )}
-
-
-      
 
       <Toast
         config={{
@@ -479,7 +468,10 @@ const Tasks = () => {
 export default Tasks;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f5f5f5" },
+  container: { 
+    flex: 1, 
+    backgroundColor: "#f5f5f5" 
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -490,48 +482,50 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#e0e0e0",
   },
-
-
   filterTabs: {
-  flexDirection: "row",
-  justifyContent: "space-around",
-  paddingVertical: 10,
-  backgroundColor: "#fff",
-},
-
-
-filterButton1: {
-  paddingVertical: 8,
-  paddingHorizontal: 12,
-  borderRadius: 8,
-  borderWidth: 1,
-  borderColor: "#CBD5E1",
-},
-
-
-activeFilter1: {
-  backgroundColor: "#1E90FF",
-  borderColor: "#1E90FF",
-},
-filterText: {
-  color: "#1E293B",
-  fontWeight: "500",
-  fontSize: 14,
-},
-activeFilterText: {
-  color: "#fff",
-},
-
-
-  backButton: { padding: scale(4) },
-  headerCenter: { flex: 1, marginLeft: scale(8) },
+    flexDirection: "row",
+    justifyContent: "space-around",
+    paddingVertical: 10,
+    backgroundColor: "#fff",
+  },
+  filterButton1: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+  },
+  activeFilter1: {
+    backgroundColor: "#1E90FF",
+    borderColor: "#1E90FF",
+  },
+  filterText: {
+    color: "#1E293B",
+    fontWeight: "500",
+    fontSize: 14,
+  },
+  activeFilterText: {
+    color: "#fff",
+  },
+  backButton: { 
+    padding: scale(4) 
+  },
+  headerCenter: { 
+    flex: 1, 
+    marginLeft: scale(8) 
+  },
   headerTitle: {
     fontSize: moderateScale(20),
     fontWeight: "bold",
     color: "#333",
   },
-  headerSubtitle: { fontSize: moderateScale(12), color: "#666" },
-  listContainer: { padding: scale(15) },
+  headerSubtitle: { 
+    fontSize: moderateScale(12), 
+    color: "#666" 
+  },
+  listContainer: { 
+    padding: scale(15) 
+  },
   taskItem: {
     backgroundColor: "#fff",
     borderRadius: moderateScale(10),
@@ -543,27 +537,28 @@ activeFilterText: {
     shadowRadius: 4,
     elevation: 2,
   },
-
   taskHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center", // keep them aligned in the same row
+    alignItems: "center",
   },
-
   machineName: {
     fontSize: moderateScale(16),
     fontWeight: "600",
     color: "#333",
-    flex: 1, // let it take available space
-    marginRight: scale(8), // add spacing before the badge
+    flex: 1,
+    marginRight: scale(8),
   },
-
   statusBadge: {
     paddingHorizontal: scale(10),
     paddingVertical: verticalScale(4),
     borderRadius: moderateScale(12),
   },
-  statusText: { color: "#fff", fontSize: moderateScale(12), fontWeight: "500" },
+  statusText: { 
+    color: "#fff", 
+    fontSize: moderateScale(12), 
+    fontWeight: "500" 
+  },
   description: {
     fontSize: moderateScale(14),
     color: "#555",
@@ -575,20 +570,30 @@ activeFilterText: {
     borderTopColor: "#eee",
     paddingTop: verticalScale(10),
   },
-  detailsRow: { flexDirection: "row", marginBottom: verticalScale(5) },
+  detailsRow: { 
+    flexDirection: "row", 
+    marginBottom: verticalScale(5) 
+  },
   detailLabel: {
     fontSize: moderateScale(13),
     color: "#666",
     width: scale(100),
     fontWeight: "500",
   },
-  detailValue: { fontSize: moderateScale(13), color: "#333", flex: 1 },
+  detailValue: { 
+    fontSize: moderateScale(13), 
+    color: "#333", 
+    flex: 1 
+  },
   collapsedFooter: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginTop: verticalScale(5),
   },
-  collapsedText: { fontSize: moderateScale(12), color: "#666" },
+  collapsedText: { 
+    fontSize: moderateScale(12), 
+    color: "#666" 
+  },
   filters: {
     flexDirection: "row",
     justifyContent: "space-around",
@@ -604,7 +609,9 @@ activeFilterText: {
     borderWidth: 1,
     borderColor: "#e0e0e0",
   },
-  activeFilter: { backgroundColor: "#e0e0e0" },
+  activeFilter: { 
+    backgroundColor: "#e0e0e0" 
+  },
   emptyContainer: {
     flex: 1,
     justifyContent: "center",
@@ -617,15 +624,7 @@ activeFilterText: {
     marginTop: verticalScale(12),
     textAlign: "center",
   },
-
   startButton: {
-    marginTop: verticalScale(15),
-    backgroundColor: "#1E90FF",
-    paddingVertical: verticalScale(10),
-    borderRadius: moderateScale(8),
-    alignItems: "center",
-  },
-  startAgainButton: {
     marginTop: verticalScale(15),
     backgroundColor: "#1E90FF",
     paddingVertical: verticalScale(10),
@@ -650,28 +649,27 @@ activeFilterText: {
     fontWeight: "500",
   },
   notesButton: {
-  marginTop: verticalScale(10),
-  paddingVertical: verticalScale(6),
-  paddingHorizontal: scale(10),
-  backgroundColor: "#F1F5F9",
-  borderRadius: moderateScale(6),
-  alignSelf: "flex-start",
-},
-notesButtonText: {
-  fontSize: moderateScale(13),
-  fontWeight: "600",
-  color: "#1E293B",
-},
-notesContainer: {
-  marginTop: verticalScale(8),
-  backgroundColor: "#F8FAFC",
-  padding: scale(10),
-  borderRadius: moderateScale(6),
-},
-noteText: {
-  fontSize: moderateScale(13),
-  color: "#374151",
-  marginBottom: verticalScale(4),
-},
-
+    marginTop: verticalScale(10),
+    paddingVertical: verticalScale(6),
+    paddingHorizontal: scale(10),
+    backgroundColor: "#F1F5F9",
+    borderRadius: moderateScale(6),
+    alignSelf: "flex-start",
+  },
+  notesButtonText: {
+    fontSize: moderateScale(13),
+    fontWeight: "600",
+    color: "#1E293B",
+  },
+  notesContainer: {
+    marginTop: verticalScale(8),
+    backgroundColor: "#F8FAFC",
+    padding: scale(10),
+    borderRadius: moderateScale(6),
+  },
+  noteText: {
+    fontSize: moderateScale(13),
+    color: "#374151",
+    marginBottom: verticalScale(4),
+  },
 });

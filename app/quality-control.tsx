@@ -23,6 +23,7 @@ import {
   Search,
   Plus,
   FileText,
+  ClipboardList,
 } from "lucide-react-native";
 
 import axios from "axios";
@@ -70,16 +71,16 @@ const QualityControlPage = () => {
         "maintenance/upsert-item/task_by_breakdown"
       );
       const filtered = res.data.filter((task: Task) => {
-  // If user is admin (type 1) or supervisor (type 4), show all breakdowns
-  if (userData.usertype === 1 || userData.usertype === 4) {
-    return task.maintanence_type === "Breakdown";
-  }
-  // Otherwise, show only their assigned breakdowns
-  return (
-    task.maintanence_type === "Breakdown" &&
-    task.assigned_to_id === userData.id
-  );
-});
+        // If user is admin (type 1) or supervisor (type 4), show all breakdowns
+        if (userData.usertype === 1 || userData.usertype === 4) {
+          return task.maintanence_type === "Breakdown";
+        }
+        // Otherwise, show only their assigned breakdowns
+        return (
+          task.maintanence_type === "Breakdown" &&
+          task.assigned_to_id === userData.id
+        );
+      });
 
       setTasks(filtered);
 
@@ -123,60 +124,55 @@ const QualityControlPage = () => {
   };
 
   const getStatusColor = (status: number) => {
-  switch (status) {
-        case 0:
-      return "#2C68E0";
-    case 1:
-      return "#F59E0B"; // In Progress
-    case 2:
-      return "#BC77C9"; // Pending Approval
-    case 3:
-      return "#10B981"; // Completed
-    case 4:
-      return "#EF4444"; // Rejected
-    default:
-      return "#6B7280"; // fallback gray
-  }
-};
+    switch (status) {
+      case 0:
+        return "#2C68E0";
+      case 1:
+        return "#F59E0B"; // In Progress
+      case 2:
+        return "#BC77C9"; // Pending Approval
+      case 3:
+        return "#10B981"; // Completed
+      case 4:
+        return "#EF4444"; // Rejected
+      default:
+        return "#6B7280"; // fallback gray
+    }
+  };
 
   const getStatusIcon = (status: number) => {
-  switch (status) {
-    case 0:
-      return Clock; 
-    case 1:
-      return Clock;
-    case 2:
-      return AlertTriangle; // or another icon for pending approval
-    case 3:
-      return CheckCircle;
-    case 4:
-      return XCircle;
-
-    default:
-      return CheckCircle; // fallback
-  }
-};
-
-
+    switch (status) {
+      case 0:
+        return Clock; 
+      case 1:
+        return Clock;
+      case 2:
+        return AlertTriangle;
+      case 3:
+        return CheckCircle;
+      case 4:
+        return XCircle;
+      default:
+        return CheckCircle;
+    }
+  };
 
   const getStatusText = (status: number) => {
-  switch (status) {
-    case 0:
-      return "Pending";
-    case 1:
-      return "In Progress";
-    case 2:
-      return "Pending Approval";
-    case 3:
-      return "Completed";
-    case 4:
-      return "Rejected";
-    default:
-      return ""; // should never happen
-  }
-};
-
-
+    switch (status) {
+      case 0:
+        return "Pending";
+      case 1:
+        return "In Progress";
+      case 2:
+        return "Pending Approval";
+      case 3:
+        return "Completed";
+      case 4:
+        return "Rejected";
+      default:
+        return "";
+    }
+  };
 
   const getPriorityColor = (description: string) => {
     if (
@@ -224,7 +220,6 @@ const QualityControlPage = () => {
             </View>
             <View style={styles.taskInfo}>
               <Text style={styles.taskTitle}>{item.machine_name}</Text>
-              {/* <Text style={styles.taskAssignee}>Assigned to: {item.assigned_to}</Text> */}
             </View>
           </View>
           <View
@@ -249,13 +244,6 @@ const QualityControlPage = () => {
               {new Date(item.date).toLocaleDateString()}
             </Text>
           </View>
-          {/* <View style={[styles.priorityIndicator, { backgroundColor: priorityColor }]} />
-          <View
-            style={[
-              styles.priorityIndicator,
-              { backgroundColor: priorityColor },
-            ]}
-          /> */}
         </View>
       </TouchableOpacity>
     );
@@ -303,26 +291,24 @@ const QualityControlPage = () => {
             <StatCard
               title="Completed"
               value={stats.passed}
-
               color="#10B981"
               icon={CheckCircle}
             />
             <StatCard
               title="In Progress"
               value={stats.pending}
-
               color="#F59E0B"
               icon={Clock}
             />
             <StatCard
               title="Total Tasks"
               value={stats.total}
-
               color="#4F46E5"
               icon={TrendingUp}
             />
           </View>
         </View>
+
         <View style={styles.tasksSection}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Breakdowns</Text>
@@ -338,10 +324,16 @@ const QualityControlPage = () => {
               renderItem={({ item }) => <TaskCard item={item} />}
               scrollEnabled={false}
               showsVerticalScrollIndicator={false}
+              ListEmptyComponent={
+                <View style={styles.emptyContainer}>
+                  <ActivityIndicator size="large" color="#1E90FF" />
+                  <Text style={styles.loadingText}>Loading your tasks...</Text>
+                </View>
+              }
             />
           ) : (
-            <View style={styles.emptyState}>
-              <AlertTriangle size={48} color="#9CA3AF" strokeWidth={1.5} />
+            <View style={styles.emptyContainer}>
+              <ClipboardList size={60} color="#94A3B8" strokeWidth={1.5} />
               <Text style={styles.emptyTitle}>No Tasks Found</Text>
               <Text style={styles.emptySubtitle}>
                 No quality control tasks assigned to you at the moment.
@@ -536,6 +528,7 @@ const styles = StyleSheet.create({
   tasksSection: {
     paddingHorizontal: 20,
     paddingBottom: 32,
+    flex: 1,
   },
   sectionHeader: {
     flexDirection: "row",
@@ -644,7 +637,9 @@ const styles = StyleSheet.create({
   },
 
   // Empty State
-  emptyState: {
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
     alignItems: "center",
     paddingVertical: 48,
   },
