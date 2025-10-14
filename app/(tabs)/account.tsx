@@ -60,7 +60,7 @@ interface ExpandableSection {
   line: boolean;
 }
 
-const AccountScreen: React.FC = () => {
+export default function AccountScreen() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [passwordModalVisible, setPasswordModalVisible] = useState(false);
@@ -125,24 +125,24 @@ const AccountScreen: React.FC = () => {
     if (!dateString) return "N/A";
     try {
       const date = parseDateString(dateString);
-      
+
       if (!date) {
-        return dateString; 
+        return dateString;
       }
-      
+
       const day = String(date.getDate()).padStart(2, '0');
       const month = String(date.getMonth() + 1).padStart(2, '0');
       const year = date.getFullYear();
-      
+
       return `${day}-${month}-${year}`;
     } catch (error) {
-      return dateString; 
+      return dateString;
     }
   };
 
   const parseDateString = (dateString: string): Date | null => {
     if (!dateString) return null;
-    
+
     try {
       if (dateString.includes('-')) {
         const parts = dateString.split('-');
@@ -150,7 +150,7 @@ const AccountScreen: React.FC = () => {
           const day = parseInt(parts[0], 10);
           const month = parseInt(parts[1], 10) - 1;
           const year = parseInt(parts[2], 10);
-          
+
           if (day >= 1 && day <= 31 && month >= 0 && month <= 11 && year > 1900) {
             const date = new Date(year, month, day);
             if (date.getDate() === day && date.getMonth() === month && date.getFullYear() === year) {
@@ -159,12 +159,12 @@ const AccountScreen: React.FC = () => {
           }
         }
       }
-      
+
       if (dateString.includes('-') && dateString.length === 10) {
         const date = new Date(dateString);
         return isNaN(date.getTime()) ? null : date;
       }
-      
+
       const date = new Date(dateString);
       return isNaN(date.getTime()) ? null : date;
     } catch (error) {
@@ -174,19 +174,19 @@ const AccountScreen: React.FC = () => {
 
   const formatDateForBackend = (dateString: string): string => {
     if (!dateString) return "";
-    
+
     const date = parseDateString(dateString);
-    if (!date) return dateString; 
-    
+    if (!date) return dateString;
+
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
-    
+
     return `${year}-${month}-${day}`;
   };
 
   const isValidDate = (dateString: string): boolean => {
-    
+
     const date = parseDateString(dateString);
     return date !== null && !isNaN(date.getTime());
   };
@@ -279,7 +279,7 @@ const AccountScreen: React.FC = () => {
       const finalImageUrl = `data:${contentType};base64,${base64}`;
 
       setProfileImage(finalImageUrl);
-      
+
       Image.getSize(
         finalImageUrl,
         (width, height) => {
@@ -396,8 +396,7 @@ const AccountScreen: React.FC = () => {
       if (error.response) {
         Alert.alert(
           "Error",
-          `Server error: ${error.response.status} - ${
-            error.response.data?.message || "Unknown error"
+          `Server error: ${error.response.status} - ${error.response.data?.message || "Unknown error"
           }`
         );
       } else if (error.request) {
@@ -459,7 +458,7 @@ const AccountScreen: React.FC = () => {
         return parsedDate;
       }
     }
-    
+
     const defaultDate = new Date();
     defaultDate.setFullYear(defaultDate.getFullYear() - 18);
     return defaultDate;
@@ -467,12 +466,12 @@ const AccountScreen: React.FC = () => {
 
   const handleDateChange = (event: any, selectedDate?: Date) => {
     setShowDatePicker(false);
-    
+
     if (selectedDate) {
       const day = String(selectedDate.getDate()).padStart(2, '0');
       const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
       const year = selectedDate.getFullYear();
-      
+
       const formattedDate = `${day}-${month}-${year}`;
       setEditFormData({ ...editFormData, dob: formattedDate });
     }
@@ -501,7 +500,7 @@ const AccountScreen: React.FC = () => {
         email: editFormData.email,
         contact: editFormData.contact,
         address: editFormData.address,
-        dob: formatDateForBackend(editFormData.dob), 
+        dob: formatDateForBackend(editFormData.dob),
         gender: editFormData.gender ? parseInt(editFormData.gender) : undefined,
       };
 
@@ -1104,7 +1103,7 @@ const AccountScreen: React.FC = () => {
                         style={[
                           styles.dropdownItem,
                           editFormData.gender === gender.gender_id.toString() &&
-                            styles.dropdownItemSelected,
+                          styles.dropdownItemSelected,
                         ]}
                         onPress={() => handleGenderSelect(gender)}
                       >
@@ -1113,12 +1112,12 @@ const AccountScreen: React.FC = () => {
                         </Text>
                         {editFormData.gender ===
                           gender.gender_id.toString() && (
-                          <Ionicons
-                            name="checkmark"
-                            size={16}
-                            color="#4A90E2"
-                          />
-                        )}
+                            <Ionicons
+                              name="checkmark"
+                              size={16}
+                              color="#4A90E2"
+                            />
+                          )}
                       </TouchableOpacity>
                     ))
                   )}
@@ -1706,5 +1705,3 @@ const styles = StyleSheet.create({
     color: "#333",
   },
 });
-
-export default AccountScreen;
