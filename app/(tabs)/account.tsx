@@ -22,6 +22,7 @@ import {
   ChevronDown,
   ChevronUp,
   Calendar,
+  X,
 } from "lucide-react-native";
 import { router } from "expo-router";
 import apiClient from "@/lib/apiClient";
@@ -64,6 +65,7 @@ export default function AccountScreen() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [passwordModalVisible, setPasswordModalVisible] = useState(false);
+  const [imageViewerVisible, setImageViewerVisible] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [profileImage, setProfileImage] = useState<string | null>(null);
@@ -737,6 +739,10 @@ export default function AccountScreen() {
     setGenderDropdownVisible(false);
   };
 
+  const handleViewProfileImage = () => {
+    setImageViewerVisible(true);
+  };
+
   if (loading) {
     return (
       <View style={styles.loaderContainer}>
@@ -786,23 +792,27 @@ export default function AccountScreen() {
             ) : (
               <>
                 {profileImage && !imageError ? (
-                  <Image
-                    source={{ uri: profileImage }}
-                    style={styles.avatarImage}
-                    onError={handleImageError}
-                    onLoadStart={handleImageLoadStart}
-                    onLoadEnd={handleImageLoadEnd}
-                    onLoad={() => {
-                      setImageLoading(false);
-                      setImageError(false);
-                    }}
-                  />
+                  <TouchableOpacity onPress={handleViewProfileImage}>
+                    <Image
+                      source={{ uri: profileImage }}
+                      style={styles.avatarImage}
+                      onError={handleImageError}
+                      onLoadStart={handleImageLoadStart}
+                      onLoadEnd={handleImageLoadEnd}
+                      onLoad={() => {
+                        setImageLoading(false);
+                        setImageError(false);
+                      }}
+                    />
+                  </TouchableOpacity>
                 ) : (
-                  <View style={styles.fallbackAvatar}>
-                    <Text style={styles.avatarInitial}>
-                      {userData.fullName ? userData.fullName.charAt(0).toUpperCase() : 'U'}
-                    </Text>
-                  </View>
+                  <TouchableOpacity onPress={handleViewProfileImage}>
+                    <View style={styles.fallbackAvatar}>
+                      <Text style={styles.avatarInitial}>
+                        {userData.fullName ? userData.fullName.charAt(0).toUpperCase() : 'U'}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
                 )}
               </>
             )}
@@ -949,6 +959,47 @@ export default function AccountScreen() {
         </View>
       </ScrollView>
 
+      {/* Image Viewer Modal */}
+      <Modal
+        visible={imageViewerVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setImageViewerVisible(false)}
+      >
+        <View style={styles.imageViewerContainer}>
+          <TouchableOpacity 
+            style={styles.imageViewerCloseButton}
+            onPress={() => setImageViewerVisible(false)}
+          >
+            <X size={24} color="#fff" />
+          </TouchableOpacity>
+          
+          {profileImage && !imageError ? (
+            <Image
+              source={{ uri: profileImage }}
+              style={styles.fullScreenImage}
+              resizeMode="contain"
+            />
+          ) : (
+            <View style={styles.fullScreenFallback}>
+              <Text style={styles.fullScreenFallbackText}>
+                {userData.fullName ? userData.fullName.charAt(0).toUpperCase() : 'U'}
+              </Text>
+            </View>
+          )}
+          
+          <View style={styles.imageViewerActions}>
+            <TouchableOpacity 
+              style={styles.imageActionButton}
+              onPress={handleUpdateProfileImage}
+            >
+              <Ionicons name="camera" size={20} color="#fff" />
+              <Text style={styles.imageActionText}>Change Photo</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       <Modal
         visible={menuVisible}
         transparent={true}
@@ -1003,6 +1054,52 @@ export default function AccountScreen() {
           </View>
 
           <ScrollView style={styles.editForm}>
+            {/* Profile Image Section in Edit Modal */}
+            <View style={styles.editProfileImageSection}>
+              <Text style={styles.inputLabel}>Profile Picture</Text>
+              <View style={styles.editProfileImageContainer}>
+                {profileImage && !imageError ? (
+                  <TouchableOpacity 
+                    style={styles.editProfileImageWrapper}
+                    onPress={handleViewProfileImage}
+                  >
+                    <Image
+                      source={{ uri: profileImage }}
+                      style={styles.editProfileImage}
+                    />
+                    <View style={styles.viewProfileOverlay}>
+                      <Ionicons name="eye" size={20} color="#fff" />
+                      <Text style={styles.viewProfileText}>View</Text>
+                    </View>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity 
+                    style={styles.editProfileFallback}
+                    onPress={handleViewProfileImage}
+                  >
+                    <View style={styles.editFallbackAvatar}>
+                      <Text style={styles.editAvatarInitial}>
+                        {userData.fullName ? userData.fullName.charAt(0).toUpperCase() : 'U'}
+                      </Text>
+                    </View>
+                    <View style={styles.viewProfileOverlay}>
+                      <Ionicons name="eye" size={20} color="#fff" />
+                      <Text style={styles.viewProfileText}>View</Text>
+                    </View>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity
+                  style={styles.editImageButton}
+                  onPress={handleUpdateProfileImage}
+                >
+                  <Ionicons name="camera" size={20} color="#4F46E5" />
+                  <Text style={styles.editImageButtonText}>
+                    {uploadingImage ? "Uploading..." : "Change Photo"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Username</Text>
               <TextInput
@@ -1346,7 +1443,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-    elevation: 3,
   },
   avatarInitial: {
     color: "#FFFFFF",
@@ -1470,6 +1566,129 @@ const styles = StyleSheet.create({
   detailValue: {
     fontSize: 14,
     color: "#333",
+  },
+  imageViewerContainer: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.9)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  imageViewerCloseButton: {
+    position: "absolute",
+    top: 50,
+    right: 20,
+    zIndex: 1000,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  fullScreenImage: {
+    width: "90%",
+    height: "70%",
+  },
+  fullScreenFallback: {
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: "#6c63ff",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  fullScreenFallbackText: {
+    color: "#FFFFFF",
+    fontSize: 64,
+    fontWeight: "bold",
+  },
+  imageViewerActions: {
+    position: "absolute",
+    bottom: 50,
+    flexDirection: "row",
+    justifyContent: "center",
+  },
+  imageActionButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 25,
+    marginHorizontal: 10,
+  },
+  imageActionText: {
+    color: "#FFFFFF",
+    marginLeft: 8,
+    fontSize: 16,
+    fontWeight: "500",
+  },
+  editProfileImageSection: {
+    marginBottom: 20,
+  },
+  editProfileImageContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  editProfileImageWrapper: {
+    position: "relative",
+    marginRight: 16,
+  },
+  editProfileImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: "#E5E5E5",
+  },
+  editProfileFallback: {
+    position: "relative",
+    marginRight: 16,
+  },
+  editFallbackAvatar: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: "#6c63ff",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  editAvatarInitial: {
+    color: "#FFFFFF",
+    fontSize: 24,
+    fontWeight: "bold",
+  },
+  viewProfileOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    borderRadius: 40,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  viewProfileText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    marginTop: 4,
+    fontWeight: "500",
+  },
+  editImageButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F5F5F5",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#E5E5E5",
+  },
+  editImageButtonText: {
+    marginLeft: 8,
+    fontSize: 14,
+    color: "#4F46E5",
+    fontWeight: "500",
   },
   modalOverlay: {
     flex: 1,
