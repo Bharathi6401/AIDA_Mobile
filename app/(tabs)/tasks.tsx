@@ -16,7 +16,7 @@ import { ArrowLeft } from "lucide-react-native";
 import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 import { router } from "expo-router";
 import { scale, verticalScale, moderateScale } from "@/utils/responsive";
-
+import ToastMessage from "./../../app/../src/components/toastmessage"; 
 import { useLocalSearchParams } from "expo-router";
 import { ClipboardList, CheckCircle2 } from "lucide-react-native";
 import { useFocusEffect } from "@react-navigation/native";
@@ -51,9 +51,11 @@ const formatDate = (dateString: string) => {
 const TaskItem = ({
   item,
   onStatusUpdate,
+  showToast,
 }: {
   item: Task;
   onStatusUpdate: (id: number, status: number) => void;
+  showToast: (type: "success" | "error", message: string) => void;
 }) => {
   const [expanded, setExpanded] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
@@ -88,14 +90,13 @@ const TaskItem = ({
 
       onStatusUpdate(item.task_id, 1);
 
-      Toast.show({
-        type: "success",
-        text1: item.status === 4 ? "Task Restarted" : "Task Started",
-        text2:
-          item.status === 4
-            ? "Rejected task has been restarted and is now In Progress"
-            : "Task status changed to In Progress",
-      });
+      // showToast(
+      //   "success",
+      //   item.status === 4
+      //     ? "Task Restarted and now In Progress"
+      //     : "Task Started - now In Progress"
+      // );
+
 
       router.push({
         pathname: "/scan-result",
@@ -107,11 +108,7 @@ const TaskItem = ({
         },
       });
     } catch {
-      Toast.show({
-        type: "error",
-        text1: "Failed to Start Task",
-        text2: "Please try again later.",
-      });
+      showToast("error", "Failed to Start Task. Please try again later.");
     }
   };
 
@@ -237,6 +234,14 @@ const Tasks = () => {
   const [filter, setFilter] = useState<
     "all" | "pending" | "inprogress" | "Yet to approved" | "completed" | "Rejected"
   >("all");
+  const [toast, setToast] = useState({
+    visible: false,
+    type: "success" as "success" | "error",
+    message: "",
+  });
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ visible: true, type, message });
+  };
   const { userData } = useAuthStore();
   const { showFiltered } = useLocalSearchParams<{ showFiltered?: string }>();
 
@@ -262,17 +267,10 @@ const Tasks = () => {
       });
 
       setTasks(res.data);
-      Toast.show({
-        type: "success",
-        text1: "Tasks Loaded",
-        text2: `${res.data.length} task(s) fetched successfully.`,
-      });
+      // ✅ Use custom toast
+      showToast("success", `${res.data.length} task(s) fetched successfully.`);
     } catch {
-      Toast.show({
-        type: "error",
-        text1: "Fetch Failed",
-        text2: "Unable to load your tasks. Please try again.",
-      });
+      showToast("error", "Unable to load your tasks. Please try again.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -427,6 +425,7 @@ const Tasks = () => {
                   prev.map((t) => (t.task_id === id ? { ...t, status } : t))
                 );
               }}
+              showToast={showToast}
             />
           )}
           keyExtractor={(item) => item.task_id.toString()}
@@ -470,25 +469,11 @@ const Tasks = () => {
         />
       )}
 
-      <Toast
-        config={{
-          success: (props) => (
-            <BaseToast
-              {...props}
-              style={{ borderLeftColor: "#10B981" }}
-              text1Style={{ fontWeight: "bold" }}
-              text2Style={{ fontSize: moderateScale(13) }}
-            />
-          ),
-          error: (props) => (
-            <ErrorToast
-              {...props}
-              style={{ borderLeftColor: "#EF4444" }}
-              text1Style={{ fontWeight: "bold" }}
-              text2Style={{ fontSize: moderateScale(13) }}
-            />
-          ),
-        }}
+      <ToastMessage
+        visible={toast.visible}
+        type={toast.type}
+        message={toast.message}
+        onHide={() => setToast({ ...toast, visible: false })}
       />
     </View>
   );
