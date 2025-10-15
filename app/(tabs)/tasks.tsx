@@ -20,7 +20,7 @@ import ToastMessage from "./../../app/../src/components/toastmessage";
 import { useLocalSearchParams } from "expo-router";
 import { ClipboardList, CheckCircle2 } from "lucide-react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { useCallback } from "react";
+import { useCallback,useRef } from "react";
 
 interface Task {
   task_id: number;
@@ -76,6 +76,10 @@ const TaskItem = ({
         return { text: "", color: "" };
     }
   };
+
+  
+
+
 
   const handleStart = async () => {
     try {
@@ -207,13 +211,26 @@ const TaskItem = ({
   );
 };
 
+
+
+
+
+
 const Tasks = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [filterRange, setFilterRange] = useState<"today" | "last7" | "last30" | "all">("all");
+  const menuAnchorRef = useRef<View>(null);
+  const anchorRef = useRef(null);
 
+  // const openMenu = () => setMenuVisible(true);
+  // const closeMenu = () => setMenuVisible(false);
+
+
+  console.log(menuVisible,'menuVisible');
+  
   const [filter, setFilter] = useState<
     "all" | "pending" | "inprogress" | "Yet to approved" | "completed" | "Rejected"
   >("all");
@@ -227,6 +244,12 @@ const Tasks = () => {
   };
   const { userData } = useAuthStore();
   const { showFiltered } = useLocalSearchParams<{ showFiltered?: string }>();
+
+
+  const toggleMenu = () => setMenuVisible((prev) => !prev); // This should toggle the visibility
+
+
+
 
   useFocusEffect(
     useCallback(() => {
@@ -291,66 +314,72 @@ const Tasks = () => {
             {filteredTasks.length} tasks assigned to you
           </Text>
         </View>
+        
 
-        <Menu
-          visible={menuVisible}
-          onDismiss={() => setMenuVisible(false)}
-          anchor={
-            <IconButton
-              icon="filter-variant"
-              size={24}
-              onPress={() => setMenuVisible(true)}
-              iconColor="#1E293B"
-            />
-          }
-          contentStyle={{
-            backgroundColor: "#ffffff",
-            borderRadius: 12,
-            paddingVertical: 4,
-            elevation: 6,
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.15,
-            shadowRadius: 6,
-          }}
-        >
-          {[
-            { key: "all", label: "All" },
-            { key: "pending", label: "Pending" },
-            { key: "inprogress", label: "In Progress" },
-            { key: "Yet to approved", label: "Yet to be approved" },
-            { key: "Rejected", label: "Rejected" },
-            { key: "completed", label: "Completed" },
-          ].map((item) => {
-            const isSelected = filter === item.key;
-            return (
-              <View
-                key={item.key}
-                style={{
-                  backgroundColor: isSelected ? "#4e46e531" : "transparent",
-                  borderRadius: 0,
-                  marginVertical: 4,
-                }}
-              >
-                <Menu.Item
-                  onPress={() => {
-                    setMenuVisible(false);
-                    setFilter(item.key as any);
-                  }}
-                  title={item.label}
-                  titleStyle={{
-                    fontSize: 14,
-                    fontWeight: isSelected ? "700" : "500",
-                    color: isSelected ? "#4F46E5" : "#000",
-                  }}
+          <Menu
+            visible={menuVisible}
+            onDismiss={() => setMenuVisible(false)}
+            anchor={
+              <IconButton
+                icon="filter-variant"
+                size={24}
+                // onPress={() => setMenuVisible(true)}
+                // onPress={() => setMenuVisible((prev) => !prev)}
+                onPress={function() { setMenuVisible(prev => !prev); }}
+                // onPress={() => setMenuVisible(!menuVisible)}
+                iconColor="#1E293B"
+              />
+            }
+            contentStyle={{
+              backgroundColor: "#ffffff",
+              borderRadius: 12,
+              paddingVertical: 4,
+              elevation: 6,
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.15,
+              shadowRadius: 6,
+            }}
+          >
+            {[
+              { key: "all", label: "All" },
+              { key: "pending", label: "Pending" },
+              { key: "inprogress", label: "In Progress" },
+              // { key: "Yet to approved", label: "Yet to be approved" },
+              { key: "yet_to_approved", label: "Yet to be approved" },
+              { key: "Rejected", label: "Rejected" },
+              { key: "completed", label: "Completed" },
+            ].map((item) => {
+              const isSelected = filter === item.key;
+              return (
+                <View
+                  key={item.key}
                   style={{
-                    borderRadius: 6,
+                    backgroundColor: isSelected ? "#4e46e531" : "transparent",
+                    borderRadius: 0,
+                    marginVertical: 4,
                   }}
-                />
-              </View>
-            );
-          })}
-        </Menu>
+                >
+                  <Menu.Item
+                    onPress={() => {
+                      setMenuVisible(false);
+                      setFilter(item.key as any);
+                    }}
+                    title={item.label}
+                    titleStyle={{
+                      fontSize: 14,
+                      fontWeight: isSelected ? "700" : "500",
+                      color: isSelected ? "#4F46E5" : "#000",
+                    }}
+                    style={{
+                      borderRadius: 6,
+                    }}
+                  />
+                </View>
+              );
+            })}
+          </Menu>
+        
       </View>
 
       {/* 🔹 Date Range Filter Tabs */}
