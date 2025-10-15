@@ -54,11 +54,7 @@ export default function Header() {
 
       setProfileImage(`data:${contentType};base64,${base64}`);
     } catch (error) {
-      Toast.show({
-        type: "error",
-        text1: "Failed to Load Image",
-        text2: "Please try again later.",
-      });
+    
     }
   };
 
@@ -70,11 +66,7 @@ export default function Header() {
       );
       setTasks(filtered);
     } catch (err) {
-      Toast.show({
-        type: "error",
-        text1: "Failed to Load Tasks",
-        text2: "Please try again later.",
-      });
+      
     }
   };
 
