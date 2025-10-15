@@ -30,6 +30,8 @@ import axios from "axios";
 import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 import apiClient from "@/lib/apiClient";
 import { useAuthStore } from "@/store/useAuthStore";
+import ToastMessage from ".././src/components/toastmessage"; 
+
 
 const { width } = Dimensions.get("window");
 
@@ -64,6 +66,15 @@ const QualityControlPage = () => {
     passRate: 0,
   });
   const { userData } = useAuthStore();
+  const [toast, setToast] = useState({
+    visible: false,
+    type: "success" as "success" | "error",
+    message: "",
+  });
+
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ visible: true, type, message });
+  };
 
   const fetchTasks = async () => {
     try {
@@ -94,17 +105,9 @@ const QualityControlPage = () => {
         total: total,
         passRate: passRate,
       });
-      Toast.show({
-        type: "success",
-        text1: "Data Loaded",
-        text2: `Loaded ${total} tasks`,
-      });
+      showToast("success", `Loaded ${total} tasks successfully`);
     } catch (error) {
-      Toast.show({
-        type: "error",
-        text1: "Failed to load tasks",
-        text2: "Please try again later",
-      });
+      showToast("error", "Failed to load tasks. Please try again later");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -339,25 +342,11 @@ const QualityControlPage = () => {
           )}
         </View>
       </ScrollView>
-      <Toast
-        config={{
-          success: (props) => (
-            <BaseToast
-              {...props}
-              style={{ borderLeftColor: "#10B981" }}
-              text1Style={{ fontSize: 16, fontWeight: "600" }}
-              text2Style={{ fontSize: 14 }}
-            />
-          ),
-          error: (props) => (
-            <ErrorToast
-              {...props}
-              style={{ borderLeftColor: "#EF4444" }}
-              text1Style={{ fontSize: 16, fontWeight: "600" }}
-              text2Style={{ fontSize: 14 }}
-            />
-          ),
-        }}
+      <ToastMessage
+        visible={toast.visible}
+        type={toast.type}
+        message={toast.message}
+        onHide={() => setToast({ ...toast, visible: false })}
       />
     </View>
   );

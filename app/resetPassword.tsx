@@ -17,6 +17,8 @@ import { Ionicons } from "@expo/vector-icons";
 import apiClient from "@/lib/apiClient";
 import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 import { Stack } from "expo-router";
+import ToastMessage from ".././src/components/toastmessage";
+
 
 
 export default function ResetPasswordScreen() {
@@ -26,6 +28,15 @@ export default function ResetPasswordScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [toast, setToast] = useState({
+      visible: false,
+      type: "success" as "success" | "error",
+      message: "",
+    });
+  
+    const showToast = (type: "success" | "error", message: string) => {
+      setToast({ visible: true, type, message });
+    };
   const router = useRouter();
 
   const validatePassword = (password: string): string | null => {
@@ -96,17 +107,14 @@ export default function ResetPasswordScreen() {
 
       // console.log("Password reset response:", response.data);
 
-      Toast.show({
-        type: "success",
-        text1: "Password reset successfully!",
-        text2: "You can now login with your new password.",
-      });
+      showToast("success","Password resetted successfully");
+
 
       setTimeout(() => {
         router.replace("/LoginScreen");
       }, 2000);
     } catch (error: any) {
-      console.error("Password reset failed:", error);
+        showToast("error", "Failed to reset password.");
 
       if (error.response) {
         Alert.alert("Error", error.response.data?.message || "Reset failed");
@@ -231,26 +239,12 @@ export default function ResetPasswordScreen() {
           </View>
         </ScrollView>
      
-      <Toast
-        config={{
-          success: (props) => (
-            <BaseToast
-              {...props}
-              style={{ borderLeftColor: "#10B981" }}
-              text1Style={{ fontWeight: "bold" }}
-              text2Style={{ fontSize: 13 }}
-            />
-          ),
-          error: (props) => (
-            <ErrorToast
-              {...props}
-              style={{ borderLeftColor: "#EF4444" }}
-              text1Style={{ fontWeight: "bold" }}
-              text2Style={{ fontSize: 13 }}
-            />
-          ),
-        }}
-      />
+      <ToastMessage
+      visible={toast.visible}
+      type={toast.type}
+      message={toast.message}
+      onHide={() => setToast({ ...toast, visible: false })}
+    />
     </ImageBackground>
     </>
   );
