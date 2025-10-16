@@ -7,6 +7,7 @@ import {
   StatusBar,
   ActivityIndicator,
   RefreshControl,
+  TouchableWithoutFeedback,
 } from "react-native";
 import { IconButton, Menu } from "react-native-paper";
 import React, { useEffect, useState } from "react";
@@ -21,6 +22,7 @@ import { useLocalSearchParams } from "expo-router";
 import { ClipboardList, CheckCircle2 } from "lucide-react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useCallback,useRef } from "react";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 interface Task {
   task_id: number;
@@ -300,6 +302,21 @@ const Tasks = () => {
   return (
     <View style={styles.container}>
       <StatusBar backgroundColor="#fff" barStyle="dark-content" />
+     
+      {menuVisible && (
+          <TouchableWithoutFeedback onPress={() => setMenuVisible(false)}>
+            <View
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                zIndex: 998,
+              }}
+            />
+          </TouchableWithoutFeedback>
+        )}
 
       <View style={styles.header}>
         <TouchableOpacity
@@ -314,22 +331,87 @@ const Tasks = () => {
             {filteredTasks.length} tasks assigned to you
           </Text>
         </View>
-        
 
-          <Menu
+
+        
+       
+        <View style={{ position: "relative", zIndex: 999 }}>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => setMenuVisible((prev) => !prev)}
+            style={{
+              padding: 6,
+              borderRadius: 8,
+              backgroundColor: menuVisible ? "#EEF2FF" : "transparent",
+            }}
+          >
+            <IconButton
+              icon="filter-variant"
+              size={24}
+              iconColor={menuVisible ? "#4F46E5" : "#1E293B"}
+              onPress={() => setMenuVisible((prev) => !prev)}
+            />
+          </TouchableOpacity>
+
+          {menuVisible && (
+            <Animated.View
+              entering={FadeIn.duration(150)}
+              // entering={FadeIn.duration(150).springify()}
+              exiting={FadeOut.duration(150)}
+              style={styles.dropdownMenu}
+            >
+              {[
+                { key: "all", label: "All" },
+                { key: "pending", label: "Pending" },
+                { key: "inprogress", label: "In Progress" },
+                { key: "yet_to_approved", label: "Yet to be Approved" },
+                { key: "Rejected", label: "Rejected" },
+                { key: "completed", label: "Completed" },
+              ].map((item) => {
+                const isSelected = filter === item.key;
+                return (
+                  <TouchableOpacity
+                    key={item.key}
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      setFilter(item.key as any);
+                      setMenuVisible(false);
+                    }}
+                    style={[
+                      styles.dropdownItem,
+                      isSelected && styles.dropdownItemSelected,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.dropdownItemText,
+                        isSelected && styles.dropdownItemTextSelected,
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </Animated.View>
+          )}
+        </View>
+
+          {/* <Menu
             visible={menuVisible}
-            onDismiss={() => setMenuVisible(false)}
             anchor={
               <IconButton
                 icon="filter-variant"
                 size={24}
                 // onPress={() => setMenuVisible(true)}
-                // onPress={() => setMenuVisible((prev) => !prev)}
-                onPress={function() { setMenuVisible(prev => !prev); }}
+                onPress={() => setMenuVisible((prev) => !prev)}
+                // onPress={function() { setMenuVisible(prev => !prev); }}
                 // onPress={() => setMenuVisible(!menuVisible)}
                 iconColor="#1E293B"
               />
+
             }
+            onDismiss={() => setMenuVisible(false)}
             contentStyle={{
               backgroundColor: "#ffffff",
               borderRadius: 12,
@@ -378,9 +460,10 @@ const Tasks = () => {
                 </View>
               );
             })}
-          </Menu>
+          </Menu> */}
         
       </View>
+      
 
       {/* 🔹 Date Range Filter Tabs */}
       <View style={styles.filterTabs}>
@@ -482,6 +565,44 @@ const Tasks = () => {
 export default Tasks;
 
 const styles = StyleSheet.create({
+
+dropdownMenu: {
+    position: "absolute",
+    top: 50,
+    right: 0,
+    width: 180,
+    backgroundColor: "#ffffff",
+    borderRadius: 4,
+    paddingVertical: 6,
+    elevation: 10,
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    zIndex: 999,
+  },
+  dropdownItem: {
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 0,
+    marginVertical: 0,
+  },
+  dropdownItemSelected: {
+    backgroundColor: "#dde2ecff",
+    // backgroundColor: "#EEF2FF",
+  },
+  dropdownItemText: {
+    fontSize: 14,
+    color: "#1E293B",
+    fontWeight: "500",
+  },
+  dropdownItemTextSelected: {
+    color: "#4F46E5",
+    fontWeight: "700",
+  },
+
+
+
   container: { 
     flex: 1, 
     backgroundColor: "#f5f5f5" 
