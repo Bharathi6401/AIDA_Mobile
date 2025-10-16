@@ -35,6 +35,15 @@ interface Message {
   timestamp: Date;
 }
 
+const maintenanceService = {
+  getMachineById: async (machineId: number) => {
+    const response = await apiClient.post('/maintenance/upsert-item/get_machine_by_id', {
+      machine_id: machineId
+    });
+    return response.data;
+  }
+};
+
 export default function GuidedMaintenance() {
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [scanned, setScanned] = useState(false);
@@ -111,10 +120,10 @@ export default function GuidedMaintenance() {
         const urlObj = new URL(data);
         machineId = urlObj.searchParams.get("machine_id");
 
-        if (!machineId) throw new Error("No machine_id in QR");
+        if (!machineId) throw new Error("The scanned QR code is not valid. Please scan a valid QR code");
 
-        const response = await apiClient.get(`/maintenance/fetch-item/get_machine_by_id?machine_id=${machineId}`);
-        parsedData = response.data;
+        const response = await maintenanceService.getMachineById(parseInt(machineId));
+        parsedData = response;
       } else {
         try {
           parsedData = JSON.parse(data);
@@ -138,9 +147,7 @@ export default function GuidedMaintenance() {
         },
       });
 
-    } catch (err: any) {
-      console.error('QR Scan Error:', err);
-      
+    } catch (err: any) {      
       let errorMessage = "The scanned QR code is not valid. Please scan a valid QR code.";
       
       if (err.response) {
@@ -278,7 +285,7 @@ export default function GuidedMaintenance() {
     <View style={[styles.messageContainer, styles.botMessage]}>
       <View style={styles.messageHeader}>
         <View style={[styles.avatarContainer, styles.botAvatar]}>
-          <Bot size={16} color="#bf1616ff" strokeWidth={2} />
+          <Bot size={16} color="#FFFFFF" strokeWidth={2} />
         </View>
         <Text style={styles.senderName}>Assistant</Text>
       </View>
@@ -370,11 +377,11 @@ export default function GuidedMaintenance() {
           </View>
 
           {/* Add this error overlay */}
-          {scanned && (
+          {/* {scanned && (
             <View style={styles.errorOverlay}>
-              <Text style={styles.errorText}>Invalid QR code. Please try again.</Text>
+              <Text style={styles.errorText}>Invalid QR code. Please try again</Text>
             </View>
-          )}
+          )} */}
         </CameraView>
       </View>
     );
@@ -464,7 +471,7 @@ export default function GuidedMaintenance() {
           </View>
           <Text style={styles.scanTitle}>Scan Machine</Text>
           <Text style={styles.scanDescription}>
-            Scan Machine codes to get details of machine task and  its process status
+            Scan Machine codes to get details of machine task and its process status
           </Text>
 
           <TouchableOpacity style={styles.scanButton} onPress={openScanner}>
@@ -695,9 +702,9 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
-
   headerInfo: {
     flex: 1,
+    marginLeft: 12,
   },
   statusIndicator: {
     width: 8,
