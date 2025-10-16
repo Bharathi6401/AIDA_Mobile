@@ -17,6 +17,8 @@ import { ArrowLeft, Search, ClipboardList } from "lucide-react-native";
 import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 import type { AxiosError } from "axios";
 import { moderateScale, verticalScale, scale } from "@/utils/responsive";
+import ToastMessage from ".././src/components/toastmessage";
+
 
 interface InventoryItem {
   inventory_id: number;
@@ -61,8 +63,17 @@ const UserActivityLog = () => {
   const [filterRange, setFilterRange] = useState<
     "today" | "last7" | "last30" | "all"
   >("all");
+  const [toast, setToast] = useState({
+    visible: false,
+    type: "success" as "success" | "error",
+    message: "",
+  });
 
-  const fetchTasks = useCallback(async (showToast = true) => {
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ visible: true, type, message });
+  };
+
+  const fetchTasks = useCallback(async (shouldShowToast = true) => {
     try {
       if (!refreshing) setLoading(true);
       const response = await apiClient.post(
@@ -88,20 +99,13 @@ const UserActivityLog = () => {
       setTasks(cleanedData);
       setFilteredTasks(cleanedData);
 
-      if (showToast) {
-        Toast.show({
-          type: "success",
-          text1: "Loaded",
-          text2: `${cleanedData.length} activity records fetched successfully.`,
-        });
+      if (shouldShowToast) {
+        showToast("success", `${cleanedData.length} activity records fetched successfully.`);
+
       }
     } catch (error: unknown) {
       const err = error as AxiosError;
-      Toast.show({
-        type: "error",
-        text1: "Fetch Error",
-        text2: "Failed to load user activity log.",
-      });
+      showToast("error", "Failed to load user activity log.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -284,26 +288,12 @@ const UserActivityLog = () => {
         }
       />
 
-      <Toast
-        config={{
-          success: (props) => (
-            <BaseToast
-              {...props}
-              style={{ borderLeftColor: "#10B981" }}
-              text1Style={{ fontWeight: "bold" }}
-              text2Style={{ fontSize: 13 }}
-            />
-          ),
-          error: (props) => (
-            <ErrorToast
-              {...props}
-              style={{ borderLeftColor: "#EF4444" }}
-              text1Style={{ fontWeight: "bold" }}
-              text2Style={{ fontSize: 13 }}
-            />
-          ),
-        }}
-      />
+      <ToastMessage
+      visible={toast.visible}
+      type={toast.type}
+      message={toast.message}
+      onHide={() => setToast({ ...toast, visible: false })}
+    />
     </SafeAreaView>
   );
 };
@@ -363,12 +353,14 @@ const styles = StyleSheet.create({
     height: 40,
     color: "#1E293B",
   },
-  filterTabs: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
+    filterTabs: {
+  flexDirection: "row",
+  justifyContent: "space-around",
+  paddingVertical: 10,
+  backgroundColor: "#fff",
+},
   filterButton: {
-    paddingVertical: 6,
+    paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 20,
     backgroundColor: "#E2E8F0",

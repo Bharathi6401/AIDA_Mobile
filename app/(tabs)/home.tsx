@@ -13,6 +13,7 @@ import { scale, verticalScale, moderateScale } from '../.././src/utils/responsiv
 
 
 
+
 export default function SilverManufacturingApp() {
   const { token } = useAuthStore();
   const [statsData, setStatsData] = useState({
@@ -23,6 +24,7 @@ export default function SilverManufacturingApp() {
   });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
 
   // Fetch stats function
   const fetchStats = async () => {
@@ -45,8 +47,11 @@ export default function SilverManufacturingApp() {
       pending_task: taskRes.data?.pending_task ?? 0,
       total_machine_count: machineRes.data?.total_machine_count ?? 0,
     });
+    
+
   } catch (err) {
     console.error("Failed to fetch stats", err);
+
   } finally {
     setLoading(false);
   }
@@ -58,6 +63,9 @@ export default function SilverManufacturingApp() {
       fetchStats();
     }
   }, [token]);
+
+
+
 
   // Handle pull-to-refresh
   const onRefresh = useCallback(async () => {
@@ -140,6 +148,8 @@ export default function SilverManufacturingApp() {
           </View>
         </View>
       </ScrollView>
+
+
     </SafeAreaView>
   );
 }

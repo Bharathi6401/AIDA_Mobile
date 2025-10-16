@@ -1065,6 +1065,7 @@ import { useInventoryStore } from "../src/store/inventoryStore";
 import FinalReviewScreen from "./final-review";
 import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 import { scale, verticalScale, moderateScale } from ".././src/utils/responsive";
+import ToastMessage from "@/components/toastmessage";
 
 // import { useInventoryContext } from '../../src/context/InventoryContext';
 
@@ -1090,6 +1091,14 @@ export default function InventoryManagementScreen() {
 
   // CHANGED: Added fallback taskId
   const currentTaskId = taskId?.toString() || "maintenance-chat";
+  const [toast, setToast]=useState ({
+    visible:false,
+    type:"success"as "success" |"error",
+    message:""
+  })
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ visible: true, type, message });
+  };
 
   const selectedInventoryByTask = useInventoryStore(
     (state) => state.selectedInventoryByTask
@@ -1101,7 +1110,6 @@ export default function InventoryManagementScreen() {
   // CHANGED: Added debugging to sessionSelectedMap initialization
   const [sessionSelectedMap, setSessionSelectedMap] = useState<Record<string, number>>(
     () => {
-      console.log("Initializing sessionSelectedMap with previousSelected:", previousSelected);
       return previousSelected.reduce((map, item) => {
         map[item.part_id] = item.quantity_used;
         return map;
@@ -1157,20 +1165,10 @@ export default function InventoryManagementScreen() {
 
       console.log("Inventory items fetched:", response.data.length); // ADDED: Debug log
       setItems(response.data);
-      Toast.show({
-        type: "success",
-        text1: "Items Loaded",
-        text2: `${response.data.length} Items(s) fetched successfully.`,
-      });
+        showToast("success", `${response.data.length} items fetched successfully.`);
+
     } catch (error) {
-      console.error("Error fetching inventory items:", error);
-      setError("Failed to load inventory items"); // ADDED: Set error state
-      Toast.show({
-        type: "error",
-        text1: "Fetch Failed",
-        text2: "Unable to load inventory items. Please try again.",
-      });
-      Alert.alert("Error", "Failed to fetch inventory items");
+      showToast("error", "Unable to load inventory items. Please try again.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -1348,7 +1346,7 @@ export default function InventoryManagementScreen() {
               store.updateItemQuantity(String(currentTaskId), item, item.quantity_used);
             });
             setSessionSelectedMap({});
-            Toast.show({ type: "success", text1: "Saved", text2: "Selections saved." });
+            showToast("success", "Selections saved successfully.");
             if (router.canGoBack?.()) {
               router.back();
             }
@@ -1745,6 +1743,12 @@ export default function InventoryManagementScreen() {
             </TouchableOpacity>
           </View>
         </View>
+        <ToastMessage
+          visible={toast.visible}
+          type={toast.type}
+          message={toast.message}
+          onHide={() => setToast({ ...toast, visible: false })}
+        />
         
       </SafeAreaView>
     </>

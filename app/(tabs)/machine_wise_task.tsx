@@ -17,6 +17,7 @@ import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 import { IconButton, Menu } from "react-native-paper";
 import { scale, verticalScale, moderateScale } from "@/utils/responsive";
 import { ClipboardList, CheckCircle2 } from "lucide-react-native";
+import ToastMessage from "./../../app/../src/components/toastmessage"; 
 
 interface Task {
   task_id: number;
@@ -49,7 +50,11 @@ const MachineWiseTask = () => {
   const [error, setError] = useState<string | null>(null);
   const [menuVisible, setMenuVisible] = useState(false);
   const { showFiltered } = useLocalSearchParams<{ showFiltered?: string }>();
-
+  const [toast, setToast] = useState({
+    visible: false,
+    type: "success" as "success" | "error",
+    message: "",
+  });
   const [filter, setFilter] = useState<
     | "all"
     | "pending"
@@ -58,6 +63,9 @@ const MachineWiseTask = () => {
     | "Rejected"
     | "completed"
   >("all");
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ visible: true, type, message });
+  };
 
   const fetchTasks = async (isRefresh = false) => {
     try {
@@ -92,18 +100,9 @@ const MachineWiseTask = () => {
         );
 
       setTasks(filtered);
-      Toast.show({
-        type: "success",
-        text1: "Tasks loaded",
-        text2: `Fetched ${filtered.length} tasks.`,
-      });
+      showToast("success", `Fetched ${filtered.length} tasks successfully.`);
     } catch (err) {
-      setError("Failed to load tasks.");
-      Toast.show({
-        type: "error",
-        text1: "Fetch Failed",
-        text2: "Failed to load tasks.",
-      });
+      showToast("error", "Failed to load tasks. Please try again.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -342,25 +341,11 @@ const MachineWiseTask = () => {
           )
         }
       />
-      <Toast
-        config={{
-          success: (props) => (
-            <BaseToast
-              {...props}
-              style={{ borderLeftColor: "#10B981" }}
-              text1Style={{ fontSize: 16, fontWeight: "600" }}
-              text2Style={{ fontSize: 14 }}
-            />
-          ),
-          error: (props) => (
-            <ErrorToast
-              {...props}
-              style={{ borderLeftColor: "#EF4444" }}
-              text1Style={{ fontSize: 16, fontWeight: "600" }}
-              text2Style={{ fontSize: 14 }}
-            />
-          ),
-        }}
+      <ToastMessage
+        visible={toast.visible}
+        type={toast.type}
+        message={toast.message}
+        onHide={() => setToast({ ...toast, visible: false })}
       />
     </SafeAreaView>
   );
@@ -380,49 +365,49 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: 20,
+    padding: scale(20),
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: 0,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingTop: verticalScale(0),
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(14),
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#e0e0e0",
   },
   backButton: {
-    padding: 4,
+    padding: scale(4),
   },
   headerCenter: {
     flex: 1,
-    marginLeft: 8,
+    marginLeft: scale(8),
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: moderateScale(20),
     fontWeight: "bold",
     color: "#333",
   },
   headerSubtitle: {
-    fontSize: 12,
+    fontSize: moderateScale(12),
     color: "#666",
   },
   headerActions: {
     flexDirection: "row",
   },
   headerAction: {
-    padding: 8,
-    marginLeft: 4,
+    padding: scale(8),
+    marginLeft: scale(4),
   },
   listContainer: {
-    padding: 15,
+    padding: scale(15),
   },
   taskItem: {
     backgroundColor: "#fff",
-    borderRadius: 10,
-    padding: 15,
-    marginBottom: 15,
+    borderRadius: scale(10),
+    padding: scale(15),
+    marginBottom: verticalScale(15),
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -434,7 +419,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-
   machineName: {
     fontSize: moderateScale(16),
     fontWeight: "600",
@@ -443,67 +427,67 @@ const styles = StyleSheet.create({
     marginRight: scale(8),
   },
   taskId: {
-    fontSize: 12,
+    fontSize: moderateScale(12),
     color: "#777",
-    marginTop: 2,
+    marginTop: verticalScale(2),
   },
   statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
+    paddingHorizontal: scale(10),
+    paddingVertical: verticalScale(4),
+    borderRadius: scale(12),
   },
   statusText: {
     color: "#fff",
-    fontSize: 12,
+    fontSize: moderateScale(12),
     fontWeight: "500",
   },
   description: {
-    fontSize: 14,
+    fontSize: moderateScale(14),
     color: "#555",
-    marginBottom: 12,
+    marginBottom: verticalScale(12),
   },
   expandedContent: {
-    marginTop: 10,
+    marginTop: verticalScale(10),
     borderTopWidth: 1,
     borderTopColor: "#eee",
-    paddingTop: 10,
+    paddingTop: verticalScale(10),
   },
   detailsRow: {
     flexDirection: "row",
-    marginBottom: 5,
+    marginBottom: verticalScale(5),
   },
   detailLabel: {
-    fontSize: 13,
+    fontSize: moderateScale(13),
     color: "#666",
-    width: 100,
+    width: scale(100),
     fontWeight: "500",
   },
   detailValue: {
-    fontSize: 13,
+    fontSize: moderateScale(13),
     color: "#333",
     flex: 1,
   },
   collapsedFooter: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 5,
+    marginTop: verticalScale(5),
   },
   collapsedText: {
-    fontSize: 12,
+    fontSize: moderateScale(12),
     color: "#666",
   },
   filters: {
     flexDirection: "row",
     justifyContent: "space-around",
-    padding: 15,
-    paddingBottom: 24,
+    padding: scale(15),
+    paddingBottom: verticalScale(24),
     backgroundColor: "#fff",
     borderTopWidth: 1,
     borderTopColor: "#e0e0e0",
   },
   filterButton: {
-    padding: 8,
-    borderRadius: 8,
+    padding: scale(8),
+    borderRadius: scale(8),
     borderWidth: 1,
     borderColor: "#e0e0e0",
   },
@@ -516,19 +500,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   emptyText: {
-    fontSize: 16,
+    fontSize: moderateScale(16),
     color: "#666",
   },
   errorText: {
     color: "red",
     textAlign: "center",
-    marginTop: 20,
+    marginTop: verticalScale(20),
   },
   retryButton: {
-    marginTop: 20,
+    marginTop: verticalScale(20),
     backgroundColor: "#1E90FF",
-    padding: 10,
-    borderRadius: 5,
+    padding: scale(10),
+    borderRadius: scale(5),
     alignSelf: "center",
   },
   retryButtonText: {
