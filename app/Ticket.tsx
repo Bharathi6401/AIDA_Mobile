@@ -100,7 +100,7 @@ const UserActivityLog = () => {
       setFilteredTasks(cleanedData);
 
       if (shouldShowToast) {
-        showToast("success", `${cleanedData.length} activity records fetched successfully.`);
+        // showToast("success", `${cleanedData.length} activity records fetched successfully.`);
 
       }
     } catch (error: unknown) {

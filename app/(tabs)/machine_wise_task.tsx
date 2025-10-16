@@ -100,7 +100,7 @@ const MachineWiseTask = () => {
         );
 
       setTasks(filtered);
-      showToast("success", `Fetched ${filtered.length} tasks successfully.`);
+      // showToast("success", `Fetched ${filtered.length} tasks successfully.`);
     } catch (err) {
       showToast("error", "Failed to load tasks. Please try again.");
     } finally {

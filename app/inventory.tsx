@@ -671,7 +671,7 @@ const InventoryPage = () => {
       setLoading(true);
       const response = await apiClient.get("maintenance/fetch-item/inventory-app");
       setItems(response.data);
-      showToast("success", "Inventory loaded successfully");
+      // showToast("success", "Inventory loaded successfully");
     } catch (error) {
       showToast("error", "Failed to load inventory. Please check your connection or try again later.");
     } finally {

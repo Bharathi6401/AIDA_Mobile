@@ -105,7 +105,7 @@ const QualityControlPage = () => {
         total: total,
         passRate: passRate,
       });
-      showToast("success", `Loaded ${total} tasks successfully`);
+      // showToast("success", `Loaded ${total} tasks successfully`);
     } catch (error) {
       showToast("error", "Failed to load tasks. Please try again later");
     } finally {
