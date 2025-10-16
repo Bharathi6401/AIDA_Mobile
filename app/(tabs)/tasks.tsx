@@ -270,7 +270,7 @@ const Tasks = () => {
 
       setTasks(res.data);
       // ✅ Use custom toast
-      showToast("success", `${res.data.length} task(s) fetched successfully.`);
+      // showToast("success", `${res.data.length} task(s) fetched successfully.`);
     } catch {
       showToast("error", "Unable to load your tasks. Please try again.");
     } finally {

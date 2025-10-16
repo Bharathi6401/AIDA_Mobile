@@ -1165,7 +1165,7 @@ export default function InventoryManagementScreen() {
 
       console.log("Inventory items fetched:", response.data.length); // ADDED: Debug log
       setItems(response.data);
-        showToast("success", `${response.data.length} items fetched successfully.`);
+        // showToast("success", `${response.data.length} items fetched successfully.`);
 
     } catch (error) {
       showToast("error", "Unable to load inventory items. Please try again.");
@@ -1346,7 +1346,7 @@ export default function InventoryManagementScreen() {
               store.updateItemQuantity(String(currentTaskId), item, item.quantity_used);
             });
             setSessionSelectedMap({});
-            showToast("success", "Selections saved successfully.");
+            // showToast("success", "Selections saved successfully.");
             if (router.canGoBack?.()) {
               router.back();
             }

@@ -178,7 +178,7 @@ const MachineTasks = () => {
       setError(null);
 
       if (!isRefresh) {
-        showToast("success", `${res.data.length} tasks found for this machine`);
+        // showToast("success", `${res.data.length} tasks found for this machine`);
       }
     } catch (error) {
       showToast("error", "Unable to load tasks for this machine. Please try again.");
