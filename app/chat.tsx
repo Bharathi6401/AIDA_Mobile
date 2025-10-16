@@ -468,38 +468,34 @@ export default function ChatScreen() {
 
   // API call to chat service
   const sendMessageToAPI = async (message: string, detectedLang?: string) => {
-    try {
-      const payload: any = {
-        message: message,
-        user_id: userData?.id,
-        task_message: taskName,
-      };
+  try {
+    const payload: any = {
+      message: message,
+      user_id: userData?.id,
+      task_message: taskName,
+    };
 
-      // Add detected language if provided
-      if (detectedLang) {
-        payload.detected_language = detectedLang;
-      }
-
-      const response = await apiClient.post(
-        "http://192.168.1.131:8000/api/ai_chat/v1/chat/ask",
-        {
-          message: message,
-          user_id:userData?.id,
-          task_message:taskName
-        },
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      return response.data;
-    } catch (error) {
-      console.error("API Error:", error);
-      throw error;
+    // Add detected language if provided
+    if (detectedLang) {
+      payload.detected_language = detectedLang;
     }
-  };
+
+    const response = await apiClient.post(
+      "/api/ai_chat/v1/chat/ask",
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error("API Error:", error);
+    throw error;
+  }
+};
 
   const sendMessage = () => {
     if (inputText.trim() === "") return;
