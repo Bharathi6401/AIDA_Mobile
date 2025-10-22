@@ -32,6 +32,9 @@ import { Buffer } from "buffer";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system";
 import DateTimePicker from '@react-native-community/datetimepicker';
+import ToastMessage from "./../../app/../src/components/toastmessage"; 
+
+
 
 interface UserData {
   fullName: string;
@@ -77,6 +80,18 @@ export default function AccountScreen() {
   const [loadingGenders, setLoadingGenders] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const { logout } = useAuthStore();
+
+
+  const [toast, setToast] = useState({
+    visible: false,
+    type: "success" as "success" | "error",
+    message: "",
+  });
+
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ visible: true, type, message });
+  };
+
 
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -481,20 +496,11 @@ export default function AccountScreen() {
 
   const handleSaveProfile = async () => {
     try {
-      if (!userId) {
-        Alert.alert("Error", "User ID not found");
-        return;
-      }
-
-      if (!editFormData.email || !editFormData.contact) {
-        Alert.alert("Error", "Email and Contact are required fields");
-        return;
-      }
-
-      if (editFormData.dob && !isValidDate(editFormData.dob)) {
-        Alert.alert("Error", "Please enter a valid date in DD-MM-YYYY format");
-        return;
-      }
+      if (!userId) return showToast("error", "User ID not found");
+      if (!editFormData.email || !editFormData.contact)
+        return showToast("error", "Email and Contact are required fields");
+      if (editFormData.dob && !isValidDate(editFormData.dob))
+        return showToast("error", "Please enter a valid date in DD-MM-YYYY format");
 
       const updateData = {
         id: parseInt(userId),
@@ -512,52 +518,31 @@ export default function AccountScreen() {
       );
 
       if (response.data.success || response.data.message) {
-        Alert.alert("Success", "Profile updated successfully");
+        showToast("success", "Profile updated successfully");
         setEditModalVisible(false);
         await fetchUserDetails();
       } else {
         throw new Error(response.data.message || "Failed to update profile");
       }
     } catch (error: any) {
-      let errorMessage = "Failed to update profile";
-
-      if (error.response) {
-        errorMessage = error.response.data?.message || errorMessage;
-      } else if (error.request) {
-        errorMessage =
-          "Cannot connect to server. Please check your connection.";
-      } else {
-        errorMessage = error.message || errorMessage;
-      }
-
-      Alert.alert("Error", errorMessage);
+      showToast("error", error.response?.data?.message || error.message || "Failed to update profile");
     }
   };
 
   const handleChangePasswordSubmit = async () => {
     try {
-      if (!userId) {
-        Alert.alert("Error", "User ID not found");
-        return;
-      }
+      if (!userId) return showToast("error", "User ID not found");
 
       const { currentPassword, newPassword, confirmPassword } =
         passwordFormData;
 
-      if (!currentPassword || !newPassword || !confirmPassword) {
-        Alert.alert("Error", "All password fields are required");
-        return;
-      }
+      if (!currentPassword || !newPassword || !confirmPassword)
+      return showToast("error", "All password fields are required");
+    if (newPassword !== confirmPassword)
+      return showToast("error", "New password and confirm password do not match");
+    if (newPassword.length < 6)
+      return showToast("error", "New password must be at least 6 characters long");
 
-      if (newPassword !== confirmPassword) {
-        Alert.alert("Error", "New password and confirm password do not match");
-        return;
-      }
-
-      if (newPassword.length < 6) {
-        Alert.alert("Error", "New password must be at least 6 characters long");
-        return;
-      }
 
       const passwordData = {
         id: parseInt(userId),
@@ -572,7 +557,7 @@ export default function AccountScreen() {
       );
 
       if (response.data.success || response.data.message) {
-        Alert.alert("Success", "Password changed successfully");
+        showToast("success", "Password changed successfully");
         setPasswordModalVisible(false);
         setPasswordFormData({
           currentPassword: "",
@@ -600,8 +585,7 @@ export default function AccountScreen() {
       } else {
         errorMessage = error.message || errorMessage;
       }
-
-      Alert.alert("Error", errorMessage);
+      showToast("error", errorMessage);
     }
   };
 
@@ -611,10 +595,7 @@ export default function AccountScreen() {
         await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (status !== "granted") {
-        Alert.alert(
-          "Permission Required",
-          "Sorry, we need camera roll permissions to update your profile image."
-        );
+         showToast("error", "Camera roll permission is required to update profile image");
         return;
       }
 
@@ -631,16 +612,13 @@ export default function AccountScreen() {
         await uploadProfileImage(selectedImage.uri);
       }
     } catch (error) {
-      Alert.alert("Error", "Failed to pick image. Please try again.");
+      showToast("error", "Failed to pick image. Please try again.");
     }
   };
 
   const uploadProfileImage = async (imageUri: string) => {
     try {
-      if (!userId) {
-        Alert.alert("Error", "User ID not found");
-        return;
-      }
+      if (!userId) return showToast("error", "User ID not found");
 
       setUploadingImage(true);
 
@@ -672,7 +650,7 @@ export default function AccountScreen() {
       );
 
       if (response.data.success || response.data.message) {
-        Alert.alert("Success", "Profile image updated successfully");
+        showToast("success", "Profile image updated successfully");
 
         await fetchProfileImage();
 
@@ -694,7 +672,7 @@ export default function AccountScreen() {
         errorMessage = error.message || errorMessage;
       }
 
-      Alert.alert("Error", errorMessage);
+      showToast("error", errorMessage);
     } finally {
       setUploadingImage(false);
     }
@@ -1376,6 +1354,13 @@ export default function AccountScreen() {
           </View>
         </View>
       </Modal>
+
+      <ToastMessage
+        visible={toast.visible}
+        type={toast.type}
+        message={toast.message}
+        onHide={() => setToast({ ...toast, visible: false })}
+      />
     </View>
   );
 };
