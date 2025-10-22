@@ -10,12 +10,12 @@ import apiClient from "@/lib/apiClient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect } from "expo-router";
 import { scale, verticalScale, moderateScale } from '../.././src/utils/responsive';
-
+import ToastMessage from "@/components/toastmessage";
 
 
 
 export default function SilverManufacturingApp() {
-  const { token } = useAuthStore();
+  const { token, loginSuccess, setLoginSuccess } = useAuthStore();
   const [statsData, setStatsData] = useState({
     completed: 0,
     pending: 0,
@@ -24,6 +24,17 @@ export default function SilverManufacturingApp() {
   });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+
+  const handleToastHide = () => {
+    setShowToast(false);
+  };
+  useEffect(() => {
+    if (loginSuccess) {
+      setShowToast(true);
+      setLoginSuccess(false);
+    }
+  }, [loginSuccess, setLoginSuccess]);
 
 
   // Fetch stats function
@@ -121,7 +132,9 @@ export default function SilverManufacturingApp() {
 
   return (
     <SafeAreaView style={styles.container}>
+ 
       <StatusBar style="dark" />
+    
       <Header />
       <ScrollView scrollEnabled={false} contentContainerStyle={{ flex: 1 }}
         
@@ -147,6 +160,12 @@ export default function SilverManufacturingApp() {
             </View>
           </View>
         </View>
+      <ToastMessage 
+        type="success"
+        message="Logged in successfully!"
+        visible={showToast}
+        onHide={handleToastHide}
+      />
       </ScrollView>
 
 

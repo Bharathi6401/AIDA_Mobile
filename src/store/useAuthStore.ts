@@ -28,10 +28,12 @@ interface AuthState {
   userData: any;
   hasInitialized: boolean;
   isAuthenticated: boolean;
+  loginSuccess: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
   setTokens: (token: string, refreshToken: string) => void;
   initialize: () => void;
+  setLoginSuccess:(success: boolean)=>void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -43,6 +45,7 @@ export const useAuthStore = create<AuthState>()(
       userData: null,
       hasInitialized: false,
       isAuthenticated: false,
+      loginSuccess: false,
       login: async (email, password) => {
         set({ isLoading: true });
         try {
@@ -56,8 +59,10 @@ export const useAuthStore = create<AuthState>()(
             refreshToken,
             userData,
             isAuthenticated: true,
+            loginSuccess:true,
           });
         } catch (err) {
+          set({ loginSuccess: false });
           throw err;
         } finally {
           set({ isLoading: false });
@@ -69,6 +74,7 @@ export const useAuthStore = create<AuthState>()(
           refreshToken: null,
           userData: null,
           isAuthenticated: false,
+          loginSuccess: false,
         }),
       setTokens: (token, refreshToken) =>
         set({
@@ -83,6 +89,8 @@ export const useAuthStore = create<AuthState>()(
           isAuthenticated: !!token,
         });
       },
+      setLoginSuccess:(success:boolean)=>
+        set({loginSuccess: success}),
     }),
     {
       name: "auth-storage",
