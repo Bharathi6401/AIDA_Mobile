@@ -7,6 +7,7 @@ import {
   StatusBar,
   ActivityIndicator,
   RefreshControl,
+  TouchableWithoutFeedback,
 } from "react-native";
 import { IconButton, Menu } from "react-native-paper";
 import React, { useEffect, useState } from "react";
@@ -16,11 +17,12 @@ import { ArrowLeft } from "lucide-react-native";
 import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 import { router } from "expo-router";
 import { scale, verticalScale, moderateScale } from "@/utils/responsive";
-
+import ToastMessage from "./../../app/../src/components/toastmessage"; 
 import { useLocalSearchParams } from "expo-router";
 import { ClipboardList, CheckCircle2 } from "lucide-react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { useCallback } from "react";
+import { useCallback,useRef } from "react";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 interface Task {
   task_id: number;
@@ -51,9 +53,11 @@ const formatDate = (dateString: string) => {
 const TaskItem = ({
   item,
   onStatusUpdate,
+  showToast,
 }: {
   item: Task;
   onStatusUpdate: (id: number, status: number) => void;
+  showToast: (type: "success" | "error", message: string) => void;
 }) => {
   const [expanded, setExpanded] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
@@ -75,6 +79,10 @@ const TaskItem = ({
     }
   };
 
+  
+
+
+
   const handleStart = async () => {
     try {
       await apiClient.post("maintenance/upsert-item/starttask", {
@@ -84,14 +92,13 @@ const TaskItem = ({
 
       onStatusUpdate(item.task_id, 1);
 
-      Toast.show({
-        type: "success",
-        text1: item.status === 4 ? "Task Restarted" : "Task Started",
-        text2:
-          item.status === 4
-            ? "Rejected task has been restarted and is now In Progress"
-            : "Task status changed to In Progress",
-      });
+      // showToast(
+      //   "success",
+      //   item.status === 4
+      //     ? "Task Restarted and now In Progress"
+      //     : "Task Started - now In Progress"
+      // );
+
 
       router.push({
         pathname: "/scan-result",
@@ -103,11 +110,7 @@ const TaskItem = ({
         },
       });
     } catch {
-      Toast.show({
-        type: "error",
-        text1: "Failed to Start Task",
-        text2: "Please try again later.",
-      });
+      showToast("error", "Failed to Start Task. Please try again later.");
     }
   };
 
@@ -210,18 +213,45 @@ const TaskItem = ({
   );
 };
 
+
+
+
+
+
 const Tasks = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [filterRange, setFilterRange] = useState<"today" | "last7" | "last30" | "all">("all");
+  const menuAnchorRef = useRef<View>(null);
+  const anchorRef = useRef(null);
 
+  // const openMenu = () => setMenuVisible(true);
+  // const closeMenu = () => setMenuVisible(false);
+
+
+  console.log(menuVisible,'menuVisible');
+  
   const [filter, setFilter] = useState<
     "all" | "pending" | "inprogress" | "Yet to approved" | "completed" | "Rejected"
   >("all");
+  const [toast, setToast] = useState({
+    visible: false,
+    type: "success" as "success" | "error",
+    message: "",
+  });
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ visible: true, type, message });
+  };
   const { userData } = useAuthStore();
   const { showFiltered } = useLocalSearchParams<{ showFiltered?: string }>();
+
+
+  const toggleMenu = () => setMenuVisible((prev) => !prev); // This should toggle the visibility
+
+
+
 
   useFocusEffect(
     useCallback(() => {
@@ -239,17 +269,10 @@ const Tasks = () => {
       });
 
       setTasks(res.data);
-      Toast.show({
-        type: "success",
-        text1: "Tasks Loaded",
-        text2: `${res.data.length} task(s) fetched successfully.`,
-      });
+      // ✅ Use custom toast
+      // showToast("success", `${res.data.length} task(s) fetched successfully.`);
     } catch {
-      Toast.show({
-        type: "error",
-        text1: "Fetch Failed",
-        text2: "Unable to load your tasks. Please try again.",
-      });
+      showToast("error", "Unable to load your tasks. Please try again.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -279,6 +302,21 @@ const Tasks = () => {
   return (
     <View style={styles.container}>
       <StatusBar backgroundColor="#fff" barStyle="dark-content" />
+     
+      {menuVisible && (
+          <TouchableWithoutFeedback onPress={() => setMenuVisible(false)}>
+            <View
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                zIndex: 998,
+              }}
+            />
+          </TouchableWithoutFeedback>
+        )}
 
       <View style={styles.header}>
         <TouchableOpacity
@@ -294,66 +332,138 @@ const Tasks = () => {
           </Text>
         </View>
 
-        <Menu
-          visible={menuVisible}
-          onDismiss={() => setMenuVisible(false)}
-          anchor={
+
+        
+       
+        <View style={{ position: "relative", zIndex: 999 }}>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => setMenuVisible((prev) => !prev)}
+            style={{
+              padding: 6,
+              borderRadius: 8,
+              backgroundColor: menuVisible ? "#EEF2FF" : "transparent",
+            }}
+          >
             <IconButton
               icon="filter-variant"
               size={24}
-              onPress={() => setMenuVisible(true)}
-              iconColor="#1E293B"
+              iconColor={menuVisible ? "#4F46E5" : "#1E293B"}
+              onPress={() => setMenuVisible((prev) => !prev)}
             />
-          }
-          contentStyle={{
-            backgroundColor: "#ffffff",
-            borderRadius: 12,
-            paddingVertical: 4,
-            elevation: 6,
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.15,
-            shadowRadius: 6,
-          }}
-        >
-          {[
-            { key: "all", label: "All" },
-            { key: "pending", label: "Pending" },
-            { key: "inprogress", label: "In Progress" },
-            { key: "Yet to approved", label: "Yet to be approved" },
-            { key: "Rejected", label: "Rejected" },
-            { key: "completed", label: "Completed" },
-          ].map((item) => {
-            const isSelected = filter === item.key;
-            return (
-              <View
-                key={item.key}
-                style={{
-                  backgroundColor: isSelected ? "#4e46e531" : "transparent",
-                  borderRadius: 0,
-                  marginVertical: 4,
-                }}
-              >
-                <Menu.Item
-                  onPress={() => {
-                    setMenuVisible(false);
-                    setFilter(item.key as any);
-                  }}
-                  title={item.label}
-                  titleStyle={{
-                    fontSize: 14,
-                    fontWeight: isSelected ? "700" : "500",
-                    color: isSelected ? "#4F46E5" : "#000",
-                  }}
+          </TouchableOpacity>
+
+          {menuVisible && (
+            <Animated.View
+              entering={FadeIn.duration(150)}
+              // entering={FadeIn.duration(150).springify()}
+              exiting={FadeOut.duration(150)}
+              style={styles.dropdownMenu}
+            >
+              {[
+                { key: "all", label: "All" },
+                { key: "pending", label: "Pending" },
+                { key: "inprogress", label: "In Progress" },
+                { key: "yet_to_approved", label: "Yet to be Approved" },
+                { key: "Rejected", label: "Rejected" },
+                { key: "completed", label: "Completed" },
+              ].map((item) => {
+                const isSelected = filter === item.key;
+                return (
+                  <TouchableOpacity
+                    key={item.key}
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      setFilter(item.key as any);
+                      setMenuVisible(false);
+                    }}
+                    style={[
+                      styles.dropdownItem,
+                      isSelected && styles.dropdownItemSelected,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.dropdownItemText,
+                        isSelected && styles.dropdownItemTextSelected,
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </Animated.View>
+          )}
+        </View>
+
+          {/* <Menu
+            visible={menuVisible}
+            anchor={
+              <IconButton
+                icon="filter-variant"
+                size={24}
+                // onPress={() => setMenuVisible(true)}
+                onPress={() => setMenuVisible((prev) => !prev)}
+                // onPress={function() { setMenuVisible(prev => !prev); }}
+                // onPress={() => setMenuVisible(!menuVisible)}
+                iconColor="#1E293B"
+              />
+
+            }
+            onDismiss={() => setMenuVisible(false)}
+            contentStyle={{
+              backgroundColor: "#ffffff",
+              borderRadius: 12,
+              paddingVertical: 4,
+              elevation: 6,
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.15,
+              shadowRadius: 6,
+            }}
+          >
+            {[
+              { key: "all", label: "All" },
+              { key: "pending", label: "Pending" },
+              { key: "inprogress", label: "In Progress" },
+              // { key: "Yet to approved", label: "Yet to be approved" },
+              { key: "yet_to_approved", label: "Yet to be approved" },
+              { key: "Rejected", label: "Rejected" },
+              { key: "completed", label: "Completed" },
+            ].map((item) => {
+              const isSelected = filter === item.key;
+              return (
+                <View
+                  key={item.key}
                   style={{
-                    borderRadius: 6,
+                    backgroundColor: isSelected ? "#4e46e531" : "transparent",
+                    borderRadius: 0,
+                    marginVertical: 4,
                   }}
-                />
-              </View>
-            );
-          })}
-        </Menu>
+                >
+                  <Menu.Item
+                    onPress={() => {
+                      setMenuVisible(false);
+                      setFilter(item.key as any);
+                    }}
+                    title={item.label}
+                    titleStyle={{
+                      fontSize: 14,
+                      fontWeight: isSelected ? "700" : "500",
+                      color: isSelected ? "#4F46E5" : "#000",
+                    }}
+                    style={{
+                      borderRadius: 6,
+                    }}
+                  />
+                </View>
+              );
+            })}
+          </Menu> */}
+        
       </View>
+      
 
       {/* 🔹 Date Range Filter Tabs */}
       <View style={styles.filterTabs}>
@@ -398,6 +508,7 @@ const Tasks = () => {
                   prev.map((t) => (t.task_id === id ? { ...t, status } : t))
                 );
               }}
+              showToast={showToast}
             />
           )}
           keyExtractor={(item) => item.task_id.toString()}
@@ -441,25 +552,11 @@ const Tasks = () => {
         />
       )}
 
-      <Toast
-        config={{
-          success: (props) => (
-            <BaseToast
-              {...props}
-              style={{ borderLeftColor: "#10B981" }}
-              text1Style={{ fontWeight: "bold" }}
-              text2Style={{ fontSize: moderateScale(13) }}
-            />
-          ),
-          error: (props) => (
-            <ErrorToast
-              {...props}
-              style={{ borderLeftColor: "#EF4444" }}
-              text1Style={{ fontWeight: "bold" }}
-              text2Style={{ fontSize: moderateScale(13) }}
-            />
-          ),
-        }}
+      <ToastMessage
+        visible={toast.visible}
+        type={toast.type}
+        message={toast.message}
+        onHide={() => setToast({ ...toast, visible: false })}
       />
     </View>
   );
@@ -468,6 +565,44 @@ const Tasks = () => {
 export default Tasks;
 
 const styles = StyleSheet.create({
+
+dropdownMenu: {
+    position: "absolute",
+    top: 50,
+    right: 0,
+    width: 180,
+    backgroundColor: "#ffffff",
+    borderRadius: 4,
+    paddingVertical: 6,
+    elevation: 10,
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    zIndex: 999,
+  },
+  dropdownItem: {
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 0,
+    marginVertical: 0,
+  },
+  dropdownItemSelected: {
+    backgroundColor: "#dde2ecff",
+    // backgroundColor: "#EEF2FF",
+  },
+  dropdownItemText: {
+    fontSize: 14,
+    color: "#1E293B",
+    fontWeight: "500",
+  },
+  dropdownItemTextSelected: {
+    color: "#4F46E5",
+    fontWeight: "700",
+  },
+
+
+
   container: { 
     flex: 1, 
     backgroundColor: "#f5f5f5" 

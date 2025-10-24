@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 
 const zustandAsyncStorage = {
   getItem: async (name: string) => {
@@ -28,10 +28,12 @@ interface AuthState {
   userData: any;
   hasInitialized: boolean;
   isAuthenticated: boolean;
+  loginSuccess: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
   setTokens: (token: string, refreshToken: string) => void;
   initialize: () => void;
+  setLoginSuccess:(success: boolean)=>void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -43,10 +45,11 @@ export const useAuthStore = create<AuthState>()(
       userData: null,
       hasInitialized: false,
       isAuthenticated: false,
+      loginSuccess: false,
       login: async (email, password) => {
         set({ isLoading: true });
         try {
-          const res = await axios.post('http://192.168.0.30:8000/api/users/auth/login_user', {
+          const res = await apiClient.post("/users/auth/login_user", {
             email_or_id: email,
             password,
           });
@@ -55,33 +58,39 @@ export const useAuthStore = create<AuthState>()(
             token: accessToken,
             refreshToken,
             userData,
-            isAuthenticated: true
+            isAuthenticated: true,
+            loginSuccess:true,
           });
         } catch (err) {
+          set({ loginSuccess: false });
           throw err;
         } finally {
           set({ isLoading: false });
         }
       },
-      logout: () => set({
-        token: null,
-        refreshToken: null,
-        userData: null,
-        isAuthenticated: false
-      }),
-      setTokens: (token, refreshToken) => set({
-        token,
-        refreshToken,
-        isAuthenticated: true
-      }),
+      logout: () =>
+        set({
+          token: null,
+          refreshToken: null,
+          userData: null,
+          isAuthenticated: false,
+          loginSuccess: false,
+        }),
+      setTokens: (token, refreshToken) =>
+        set({
+          token,
+          refreshToken,
+          isAuthenticated: true,
+        }),
       initialize: () => {
-        // Initialize immetdiaely but allow loader to control timing
         const { token } = get();
         set({
           hasInitialized: true,
-          isAuthenticated: !!token
+          isAuthenticated: !!token,
         });
       },
+      setLoginSuccess:(success:boolean)=>
+        set({loginSuccess: success}),
     }),
     {
       name: "auth-storage",

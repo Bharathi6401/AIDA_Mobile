@@ -76,7 +76,6 @@ export default function ScannerScreen() {
         );
       }
     } catch (error) {
-      console.error("Error scanning QR code:", error);
       Alert.alert(
         "Error",
         "Failed to process the QR code. Please try again.",

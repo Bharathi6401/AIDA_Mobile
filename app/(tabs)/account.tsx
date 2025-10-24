@@ -22,6 +22,7 @@ import {
   ChevronDown,
   ChevronUp,
   Calendar,
+  X,
 } from "lucide-react-native";
 import { router } from "expo-router";
 import apiClient from "@/lib/apiClient";
@@ -31,6 +32,9 @@ import { Buffer } from "buffer";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system";
 import DateTimePicker from '@react-native-community/datetimepicker';
+import ToastMessage from "./../../app/../src/components/toastmessage"; 
+
+
 
 interface UserData {
   fullName: string;
@@ -64,6 +68,7 @@ export default function AccountScreen() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [passwordModalVisible, setPasswordModalVisible] = useState(false);
+  const [imageViewerVisible, setImageViewerVisible] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [profileImage, setProfileImage] = useState<string | null>(null);
@@ -75,6 +80,18 @@ export default function AccountScreen() {
   const [loadingGenders, setLoadingGenders] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const { logout } = useAuthStore();
+
+
+  const [toast, setToast] = useState({
+    visible: false,
+    type: "success" as "success" | "error",
+    message: "",
+  });
+
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ visible: true, type, message });
+  };
+
 
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -479,20 +496,11 @@ export default function AccountScreen() {
 
   const handleSaveProfile = async () => {
     try {
-      if (!userId) {
-        Alert.alert("Error", "User ID not found");
-        return;
-      }
-
-      if (!editFormData.email || !editFormData.contact) {
-        Alert.alert("Error", "Email and Contact are required fields");
-        return;
-      }
-
-      if (editFormData.dob && !isValidDate(editFormData.dob)) {
-        Alert.alert("Error", "Please enter a valid date in DD-MM-YYYY format");
-        return;
-      }
+      if (!userId) return showToast("error", "User ID not found");
+      if (!editFormData.email || !editFormData.contact)
+        return showToast("error", "Email and Contact are required fields");
+      if (editFormData.dob && !isValidDate(editFormData.dob))
+        return showToast("error", "Please enter a valid date in DD-MM-YYYY format");
 
       const updateData = {
         id: parseInt(userId),
@@ -510,52 +518,31 @@ export default function AccountScreen() {
       );
 
       if (response.data.success || response.data.message) {
-        Alert.alert("Success", "Profile updated successfully");
+        showToast("success", "Profile updated successfully");
         setEditModalVisible(false);
         await fetchUserDetails();
       } else {
         throw new Error(response.data.message || "Failed to update profile");
       }
     } catch (error: any) {
-      let errorMessage = "Failed to update profile";
-
-      if (error.response) {
-        errorMessage = error.response.data?.message || errorMessage;
-      } else if (error.request) {
-        errorMessage =
-          "Cannot connect to server. Please check your connection.";
-      } else {
-        errorMessage = error.message || errorMessage;
-      }
-
-      Alert.alert("Error", errorMessage);
+      showToast("error", error.response?.data?.message || error.message || "Failed to update profile");
     }
   };
 
   const handleChangePasswordSubmit = async () => {
     try {
-      if (!userId) {
-        Alert.alert("Error", "User ID not found");
-        return;
-      }
+      if (!userId) return showToast("error", "User ID not found");
 
       const { currentPassword, newPassword, confirmPassword } =
         passwordFormData;
 
-      if (!currentPassword || !newPassword || !confirmPassword) {
-        Alert.alert("Error", "All password fields are required");
-        return;
-      }
+      if (!currentPassword || !newPassword || !confirmPassword)
+      return showToast("error", "All password fields are required");
+    if (newPassword !== confirmPassword)
+      return showToast("error", "New password and confirm password do not match");
+    if (newPassword.length < 6)
+      return showToast("error", "New password must be at least 6 characters long");
 
-      if (newPassword !== confirmPassword) {
-        Alert.alert("Error", "New password and confirm password do not match");
-        return;
-      }
-
-      if (newPassword.length < 6) {
-        Alert.alert("Error", "New password must be at least 6 characters long");
-        return;
-      }
 
       const passwordData = {
         id: parseInt(userId),
@@ -570,7 +557,7 @@ export default function AccountScreen() {
       );
 
       if (response.data.success || response.data.message) {
-        Alert.alert("Success", "Password changed successfully");
+        showToast("success", "Password changed successfully");
         setPasswordModalVisible(false);
         setPasswordFormData({
           currentPassword: "",
@@ -598,8 +585,7 @@ export default function AccountScreen() {
       } else {
         errorMessage = error.message || errorMessage;
       }
-
-      Alert.alert("Error", errorMessage);
+      showToast("error", errorMessage);
     }
   };
 
@@ -609,10 +595,7 @@ export default function AccountScreen() {
         await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (status !== "granted") {
-        Alert.alert(
-          "Permission Required",
-          "Sorry, we need camera roll permissions to update your profile image."
-        );
+         showToast("error", "Camera roll permission is required to update profile image");
         return;
       }
 
@@ -629,16 +612,13 @@ export default function AccountScreen() {
         await uploadProfileImage(selectedImage.uri);
       }
     } catch (error) {
-      Alert.alert("Error", "Failed to pick image. Please try again.");
+      showToast("error", "Failed to pick image. Please try again.");
     }
   };
 
   const uploadProfileImage = async (imageUri: string) => {
     try {
-      if (!userId) {
-        Alert.alert("Error", "User ID not found");
-        return;
-      }
+      if (!userId) return showToast("error", "User ID not found");
 
       setUploadingImage(true);
 
@@ -670,7 +650,7 @@ export default function AccountScreen() {
       );
 
       if (response.data.success || response.data.message) {
-        Alert.alert("Success", "Profile image updated successfully");
+        showToast("success", "Profile image updated successfully");
 
         await fetchProfileImage();
 
@@ -692,7 +672,7 @@ export default function AccountScreen() {
         errorMessage = error.message || errorMessage;
       }
 
-      Alert.alert("Error", errorMessage);
+      showToast("error", errorMessage);
     } finally {
       setUploadingImage(false);
     }
@@ -735,6 +715,10 @@ export default function AccountScreen() {
   const handleGenderSelect = (gender: GenderOption) => {
     setEditFormData({ ...editFormData, gender: gender.gender_id.toString() });
     setGenderDropdownVisible(false);
+  };
+
+  const handleViewProfileImage = () => {
+    setImageViewerVisible(true);
   };
 
   if (loading) {
@@ -786,23 +770,27 @@ export default function AccountScreen() {
             ) : (
               <>
                 {profileImage && !imageError ? (
-                  <Image
-                    source={{ uri: profileImage }}
-                    style={styles.avatarImage}
-                    onError={handleImageError}
-                    onLoadStart={handleImageLoadStart}
-                    onLoadEnd={handleImageLoadEnd}
-                    onLoad={() => {
-                      setImageLoading(false);
-                      setImageError(false);
-                    }}
-                  />
+                  <TouchableOpacity onPress={handleViewProfileImage}>
+                    <Image
+                      source={{ uri: profileImage }}
+                      style={styles.avatarImage}
+                      onError={handleImageError}
+                      onLoadStart={handleImageLoadStart}
+                      onLoadEnd={handleImageLoadEnd}
+                      onLoad={() => {
+                        setImageLoading(false);
+                        setImageError(false);
+                      }}
+                    />
+                  </TouchableOpacity>
                 ) : (
-                  <View style={styles.fallbackAvatar}>
-                    <Text style={styles.avatarInitial}>
-                      {userData.fullName ? userData.fullName.charAt(0).toUpperCase() : 'U'}
-                    </Text>
-                  </View>
+                  <TouchableOpacity onPress={handleViewProfileImage}>
+                    <View style={styles.fallbackAvatar}>
+                      <Text style={styles.avatarInitial}>
+                        {userData.fullName ? userData.fullName.charAt(0).toUpperCase() : 'U'}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
                 )}
               </>
             )}
@@ -949,6 +937,47 @@ export default function AccountScreen() {
         </View>
       </ScrollView>
 
+      {/* Image Viewer Modal */}
+      <Modal
+        visible={imageViewerVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setImageViewerVisible(false)}
+      >
+        <View style={styles.imageViewerContainer}>
+          <TouchableOpacity 
+            style={styles.imageViewerCloseButton}
+            onPress={() => setImageViewerVisible(false)}
+          >
+            <X size={24} color="#fff" />
+          </TouchableOpacity>
+          
+          {profileImage && !imageError ? (
+            <Image
+              source={{ uri: profileImage }}
+              style={styles.fullScreenImage}
+              resizeMode="contain"
+            />
+          ) : (
+            <View style={styles.fullScreenFallback}>
+              <Text style={styles.fullScreenFallbackText}>
+                {userData.fullName ? userData.fullName.charAt(0).toUpperCase() : 'U'}
+              </Text>
+            </View>
+          )}
+          
+          <View style={styles.imageViewerActions}>
+            <TouchableOpacity 
+              style={styles.imageActionButton}
+              onPress={handleUpdateProfileImage}
+            >
+              <Ionicons name="camera" size={20} color="#fff" />
+              <Text style={styles.imageActionText}>Change Photo</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       <Modal
         visible={menuVisible}
         transparent={true}
@@ -1003,6 +1032,52 @@ export default function AccountScreen() {
           </View>
 
           <ScrollView style={styles.editForm}>
+            {/* Profile Image Section in Edit Modal */}
+            <View style={styles.editProfileImageSection}>
+              <Text style={styles.inputLabel}>Profile Picture</Text>
+              <View style={styles.editProfileImageContainer}>
+                {profileImage && !imageError ? (
+                  <TouchableOpacity 
+                    style={styles.editProfileImageWrapper}
+                    onPress={handleViewProfileImage}
+                  >
+                    <Image
+                      source={{ uri: profileImage }}
+                      style={styles.editProfileImage}
+                    />
+                    <View style={styles.viewProfileOverlay}>
+                      <Ionicons name="eye" size={20} color="#fff" />
+                      <Text style={styles.viewProfileText}>View</Text>
+                    </View>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity 
+                    style={styles.editProfileFallback}
+                    onPress={handleViewProfileImage}
+                  >
+                    <View style={styles.editFallbackAvatar}>
+                      <Text style={styles.editAvatarInitial}>
+                        {userData.fullName ? userData.fullName.charAt(0).toUpperCase() : 'U'}
+                      </Text>
+                    </View>
+                    <View style={styles.viewProfileOverlay}>
+                      <Ionicons name="eye" size={20} color="#fff" />
+                      <Text style={styles.viewProfileText}>View</Text>
+                    </View>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity
+                  style={styles.editImageButton}
+                  onPress={handleUpdateProfileImage}
+                >
+                  <Ionicons name="camera" size={20} color="#4F46E5" />
+                  <Text style={styles.editImageButtonText}>
+                    {uploadingImage ? "Uploading..." : "Change Photo"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Username</Text>
               <TextInput
@@ -1279,6 +1354,13 @@ export default function AccountScreen() {
           </View>
         </View>
       </Modal>
+
+      <ToastMessage
+        visible={toast.visible}
+        type={toast.type}
+        message={toast.message}
+        onHide={() => setToast({ ...toast, visible: false })}
+      />
     </View>
   );
 };
@@ -1346,7 +1428,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-    elevation: 3,
   },
   avatarInitial: {
     color: "#FFFFFF",
@@ -1470,6 +1551,129 @@ const styles = StyleSheet.create({
   detailValue: {
     fontSize: 14,
     color: "#333",
+  },
+  imageViewerContainer: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.9)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  imageViewerCloseButton: {
+    position: "absolute",
+    top: 50,
+    right: 20,
+    zIndex: 1000,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  fullScreenImage: {
+    width: "90%",
+    height: "70%",
+  },
+  fullScreenFallback: {
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: "#6c63ff",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  fullScreenFallbackText: {
+    color: "#FFFFFF",
+    fontSize: 64,
+    fontWeight: "bold",
+  },
+  imageViewerActions: {
+    position: "absolute",
+    bottom: 50,
+    flexDirection: "row",
+    justifyContent: "center",
+  },
+  imageActionButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 25,
+    marginHorizontal: 10,
+  },
+  imageActionText: {
+    color: "#FFFFFF",
+    marginLeft: 8,
+    fontSize: 16,
+    fontWeight: "500",
+  },
+  editProfileImageSection: {
+    marginBottom: 20,
+  },
+  editProfileImageContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  editProfileImageWrapper: {
+    position: "relative",
+    marginRight: 16,
+  },
+  editProfileImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: "#E5E5E5",
+  },
+  editProfileFallback: {
+    position: "relative",
+    marginRight: 16,
+  },
+  editFallbackAvatar: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: "#6c63ff",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  editAvatarInitial: {
+    color: "#FFFFFF",
+    fontSize: 24,
+    fontWeight: "bold",
+  },
+  viewProfileOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    borderRadius: 40,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  viewProfileText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    marginTop: 4,
+    fontWeight: "500",
+  },
+  editImageButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F5F5F5",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#E5E5E5",
+  },
+  editImageButtonText: {
+    marginLeft: 8,
+    fontSize: 14,
+    color: "#4F46E5",
+    fontWeight: "500",
   },
   modalOverlay: {
     flex: 1,
