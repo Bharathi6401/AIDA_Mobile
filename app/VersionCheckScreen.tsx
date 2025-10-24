@@ -85,10 +85,12 @@ export default function VersionCheckScreen() {
       }
 
       console.log("🧩 Received version data:", data);
-      setUpdateInfo(data);
+      const versionInfo = data.data || data;
+      setUpdateInfo(versionInfo);
+      // setUpdateInfo(data);
       setLoading(false);
 
-      if (data.update && data.forceUpdate) {
+      if (versionInfo.update && versionInfo.forceUpdate) {
         console.log("🚨 Force update required:", data);
         return; // Stay here to show "Update Now" button
       } else {
