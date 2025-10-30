@@ -61,7 +61,7 @@ export default function SilverManufacturingApp() {
     
 
   } catch (err) {
-    console.error("Failed to fetch stats", err);
+    // console.error("Failed to fetch stats", err);
 
   } finally {
     setLoading(false);

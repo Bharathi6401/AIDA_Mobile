@@ -13,12 +13,23 @@ import * as Application from "expo-application";
 import * as Updates from "expo-updates";
 import apiClient from "@/lib/apiClient";
 import { useAuthStore } from "@/store/useAuthStore";
+import ToastMessage from "@/components/toastmessage";
 
 export default function VersionCheckScreen() {
   const router = useRouter();
   const { token } = useAuthStore();
   const [loading, setLoading] = useState(true);
   const [updateInfo, setUpdateInfo] = useState<any>(null);
+  const [toast, setToast] = useState({
+    visible: false,
+    type: "success" as "success" | "error",
+    message: "",
+  });
+
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ visible: true, type, message });
+  };
+
 
   // ✅ Backend Version Check (no auth header)
   const checkAppVersion = async (currentVersion: string) => {
@@ -31,7 +42,9 @@ export default function VersionCheckScreen() {
       console.log("✅ Version check response:", response.data);
       return response.data;
     } catch (error: any) {
-      console.error("❌ Version check error:", error.response?.data || error.message);
+      // console.error("❌ Version check error:", error.response?.data || error.message);
+      showToast("error", "❌ Version check error. Please check your connection or try again later.");
+
       return null;
     }
   };
@@ -138,6 +151,12 @@ export default function VersionCheckScreen() {
         onPress={() =>
           token ? router.replace("/(tabs)/home") : router.replace("/LoginScreen")
         }
+      />
+            <ToastMessage
+        visible={toast.visible}
+        type={toast.type}
+        message={toast.message}
+        onHide={() => setToast({ ...toast, visible: false })}
       />
     </View>
   );

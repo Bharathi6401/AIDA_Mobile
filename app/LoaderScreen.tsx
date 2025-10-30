@@ -65,7 +65,7 @@ export default function LoaderScreen() {
       
       return true;
     } catch (error) {
-      console.error('Error preloading assets:', error);
+      // console.error('Error preloading assets:', error);
       setStatusMessage('⚠️ Some assets failed to load, continuing...');
       setAssetsLoaded(true); // Continue anyway
       return false;

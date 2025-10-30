@@ -16,6 +16,7 @@ import { IconButton, Menu } from "react-native-paper";
 import apiClient from "@/lib/apiClient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { scale, verticalScale, moderateScale } from ".././src/utils/responsive";
+import ToastMessage from "@/components/toastmessage";
 
 interface MachineFile {
   id: number;
@@ -33,6 +34,16 @@ export default function MachineFilesScreen() {
   const [filter, setFilter] = useState<"all" | "completed" | "pending">("all");
   const router = useRouter();
   const params = useLocalSearchParams();
+  const [toast, setToast] = useState({
+      visible: false,
+      type: "success" as "success" | "error",
+      message: "",
+    });
+  
+    const showToast = (type: "success" | "error", message: string) => {
+      setToast({ visible: true, type, message });
+    };
+  
 
   const fetchMachineFiles = async (isRefresh = false) => {
     try {
@@ -46,7 +57,7 @@ export default function MachineFilesScreen() {
         setMachineData(res.data);
       }
     } catch (error) {
-      console.error("Failed to fetch machines:", error);
+      showToast("error","Failed to load machines. Please check your connection or try again later.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -242,6 +253,12 @@ export default function MachineFilesScreen() {
             </View>
           )
         }
+      />
+      <ToastMessage
+        visible={toast.visible}
+        type={toast.type}
+        message={toast.message}
+        onHide={() => setToast({ ...toast, visible: false })}
       />
     </SafeAreaView>
   );
