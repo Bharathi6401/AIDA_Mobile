@@ -31,8 +31,6 @@ import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
 import { scale, verticalScale, moderateScale } from ".././src/utils/responsive";
 import ToastMessage from "@/components/toastmessage";
 
-// import { useInventoryContext } from '../../src/context/InventoryContext';
-
 interface InventoryItem {
   id: number;
   part_id: string;
@@ -53,13 +51,12 @@ export default function InventoryManagementScreen() {
   const store = useInventoryStore();
   const { machineId, taskId } = useLocalSearchParams();
 
-  // CHANGED: Added fallback taskId
   const currentTaskId = taskId?.toString() || "maintenance-chat";
-  const [toast, setToast]=useState ({
-    visible:false,
-    type:"success"as "success" |"error",
-    message:""
-  })
+  const [toast, setToast] = useState({
+    visible: false,
+    type: "success" as "success" | "error",
+    message: "",
+  });
   const showToast = (type: "success" | "error", message: string) => {
     setToast({ visible: true, type, message });
   };
@@ -68,18 +65,17 @@ export default function InventoryManagementScreen() {
     (state) => state.selectedInventoryByTask
   );
 
-  // CHANGED: Using currentTaskId instead of taskId
-  const previousSelected = selectedInventoryByTask?.[currentTaskId]?.items ?? [];
+  const previousSelected =
+    selectedInventoryByTask?.[currentTaskId]?.items ?? [];
 
-  // CHANGED: Added debugging to sessionSelectedMap initialization
-  const [sessionSelectedMap, setSessionSelectedMap] = useState<Record<string, number>>(
-    () => {
-      return previousSelected.reduce((map, item) => {
-        map[item.part_id] = item.quantity_used;
-        return map;
-      }, {} as Record<string, number>)
-    }
-  );
+  const [sessionSelectedMap, setSessionSelectedMap] = useState<
+    Record<string, number>
+  >(() => {
+    return previousSelected.reduce((map, item) => {
+      map[item.part_id] = item.quantity_used;
+      return map;
+    }, {} as Record<string, number>);
+  });
 
   const previousTotalSelected = previousSelected?.reduce(
     (sum: number, it: any) => sum + (it.quantity_used || 0),
@@ -94,43 +90,28 @@ export default function InventoryManagementScreen() {
     "all" | "critical" | "low" | "normal"
   >("all");
   const [refreshing, setRefreshing] = useState(false);
-  
-  // ADDED: Error state
+
   const [error, setError] = useState<string | null>(null);
 
   const [showFinalReview, setShowFinalReview] = useState(false);
   const [finalInventory, setFinalInventory] = useState([]);
 
-  // useEffect(() => {
-  //   setSessionSelectedMap({});
-  // }, [taskId]);
-
-  // ADDED: Debug navigation params
-  useEffect(() => {
-    console.log("Navigation params received:", { machineId, taskId, currentTaskId });
-    console.log("Previous selected items:", previousSelected);
-    console.log("All selected inventory:", selectedInventoryByTask);
-  }, [machineId, taskId, currentTaskId]);
+  useEffect(() => {}, [machineId, taskId, currentTaskId]);
 
   useEffect(() => {
     fetchInventoryItems();
   }, []);
 
-
   const fetchInventoryItems = async () => {
     try {
       setLoading(true);
-      setError(null); // ADDED: Reset error state
-      console.log("Fetching inventory items..."); // ADDED: Debug log
-      
+      setError(null);
+
       const response = await apiClient.get(
         "maintenance/fetch-item/inventory-app"
       );
 
-      console.log("Inventory items fetched:", response.data.length); // ADDED: Debug log
       setItems(response.data);
-        // showToast("success", `${response.data.length} items fetched successfully.`);
-
     } catch (error) {
       showToast("error", "Unable to load inventory items. Please try again.");
     } finally {
@@ -219,7 +200,8 @@ export default function InventoryManagementScreen() {
 
   const getTotalQuantityForItem = (part_id: string) => {
     const prevQty =
-      previousSelected?.find((it) => it.part_id === part_id)?.quantity_used || 0;
+      previousSelected?.find((it) => it.part_id === part_id)?.quantity_used ||
+      0;
     const sessionQty = sessionSelectedMap[part_id] || 0;
     return sessionQty;
   };
@@ -243,7 +225,6 @@ export default function InventoryManagementScreen() {
     });
   };
 
-
   const decrementSession = (item: InventoryItem) => {
     const sessionQty = getSessionSelected(item.part_id);
     if (sessionQty <= 0) return;
@@ -262,11 +243,13 @@ export default function InventoryManagementScreen() {
 
   const handleConfirmSelection = () => {
     if (Object.keys(sessionSelectedMap).length === 0) {
-      Alert.alert("No Items Selected", "Please select at least one item for maintenance.");
+      Alert.alert(
+        "No Items Selected",
+        "Please select at least one item for maintenance."
+      );
       return;
     }
 
-    // CHANGED: Using currentTaskId instead of taskId
     if (!currentTaskId) {
       Alert.alert("Error", "taskId is missing. Cannot save selection.");
       return;
@@ -299,18 +282,23 @@ export default function InventoryManagementScreen() {
 
     Alert.alert(
       "Confirm Selection",
-      `You are about to save ${Object.values(sessionSelectedMap).reduce((s, v) => s + v, 0)} items.`,
+      `You are about to save ${Object.values(sessionSelectedMap).reduce(
+        (s, v) => s + v,
+        0
+      )} items.`,
       [
         { text: "Cancel", style: "cancel" },
         {
           text: "Confirm",
           onPress: () => {
             mergedSelections.forEach((item) => {
-              // CHANGED: Using currentTaskId in store update
-              store.updateItemQuantity(String(currentTaskId), item, item.quantity_used);
+              store.updateItemQuantity(
+                String(currentTaskId),
+                item,
+                item.quantity_used
+              );
             });
             setSessionSelectedMap({});
-            // showToast("success", "Selections saved successfully.");
             if (router.canGoBack?.()) {
               router.back();
             }
@@ -320,14 +308,12 @@ export default function InventoryManagementScreen() {
     );
   };
 
-
   const allSelectedItems = React.useMemo(() => {
     return Object.entries(selectedInventoryByTask)
-      .filter(([tid]) => tid !== String(currentTaskId)) // CHANGED: Using currentTaskId
+      .filter(([tid]) => tid !== String(currentTaskId))
       .flatMap(([_, task]) => task.items);
-  }, [selectedInventoryByTask, currentTaskId]); // CHANGED: Using currentTaskId
+  }, [selectedInventoryByTask, currentTaskId]);
 
-  // CHANGED: Commented out the filtering that was excluding items
   const filteredItems = items.filter((item) => {
     const matchesSearch =
       item.part_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -338,21 +324,10 @@ export default function InventoryManagementScreen() {
       if (status !== selectedCategory) return false;
     }
 
-    // COMMENTED OUT: This was likely causing items to not show up
-    // const isUsedInAnotherTask = allSelectedItems.some(
-    //   (sel) => sel.part_id === item.part_id
-    // );
-    // if (isUsedInAnotherTask) return false;
-
     return matchesSearch;
   });
 
-  // ADDED: Debug filtered items
   useEffect(() => {
-    console.log("Filtered items count:", filteredItems.length);
-    console.log("All items count:", items.length);
-    console.log("Search query:", searchQuery);
-    console.log("Selected category:", selectedCategory);
   }, [filteredItems, items, searchQuery, selectedCategory]);
 
   const InventoryItemCard = ({ item }: { item: InventoryItem }) => {
@@ -364,15 +339,12 @@ export default function InventoryManagementScreen() {
       status === "critical"
         ? AlertTriangle
         : status === "low"
-          ? AlertTriangle
-          : CheckCircle;
+        ? AlertTriangle
+        : CheckCircle;
     const reorderLevel = getReorderLevel(item.quantity);
     const totalQuantityForItem = getTotalQuantityForItem(String(item.part_id));
 
-    const availableForNow = Math.max(
-      0,
-      item.quantity - sessionQty
-    );
+    const availableForNow = Math.max(0, item.quantity - sessionQty);
 
     return (
       <View style={styles.itemCard}>
@@ -387,11 +359,6 @@ export default function InventoryManagementScreen() {
               <Text style={styles.itemLocation}>
                 Available: {item.quantity}
               </Text>
-              {/* {previousSelectedQuantity > 0 && (
-              <Text style={{ color: '#4F46E5', fontSize: 12 }}>
-                Already Selected: {previousSelectedQuantity}
-              </Text>
-            )} */}
               <Text style={styles.reorderText}>
                 Reorder Level: {reorderLevel}
               </Text>
@@ -418,7 +385,6 @@ export default function InventoryManagementScreen() {
                 styles.quantityButton,
                 sessionQty === 0 && styles.quantityButtonDisabled,
               ]}
-              // onPress={() => handleSelectItem(item, Math.max(0, selectedQuantity - 1))}
               onPress={() => decrementSession(item)}
               disabled={sessionQty == 0 && totalQuantityForItem == 0}
             >
@@ -440,7 +406,6 @@ export default function InventoryManagementScreen() {
                 styles.quantityButton,
                 sessionQty >= availableForNow && styles.quantityButtonDisabled,
               ]}
-              // onPress={() => handleSelectItem(item, Math.min(availableForNow , selectedQuantity + 1))}
               onPress={() => incrementSession(item)}
               disabled={sessionQty >= availableForNow}
             >
@@ -522,29 +487,36 @@ export default function InventoryManagementScreen() {
     );
   };
 
-  // for bottom summary
   const totalSessionSelected = Object.values(sessionSelectedMap).reduce(
     (s, v) => s + v,
     0
   );
 
-  const mergedTotalSelected = Object.entries(sessionSelectedMap).reduce((sum, [part_id, qty]) => {
-    return sum + qty;
-  }, 0);
-  
-  const typesSelected = Object.keys(sessionSelectedMap).length;
-  // const combinedTotalSelected = previousTotalSelected + totalSessionSelected;
+  const mergedTotalSelected = Object.entries(sessionSelectedMap).reduce(
+    (sum, [part_id, qty]) => {
+      return sum + qty;
+    },
+    0
+  );
 
-  // ADDED: Error state rendering
+  const typesSelected = Object.keys(sessionSelectedMap).length;
+
   if (error) {
     return (
       <View style={styles.loadingContainer}>
         <StatusBar style="dark" />
         <AlertTriangle size={48} color="#EF4444" />
         <Text style={styles.loadingText}>Failed to Load Inventory</Text>
-        <Text style={[styles.loadingText, {fontSize: moderateScale(14), marginTop: verticalScale(8)}]}>{error}</Text>
-        <TouchableOpacity 
-          style={[styles.confirmButton, {marginTop: verticalScale(16)}]}
+        <Text
+          style={[
+            styles.loadingText,
+            { fontSize: moderateScale(14), marginTop: verticalScale(8) },
+          ]}
+        >
+          {error}
+        </Text>
+        <TouchableOpacity
+          style={[styles.confirmButton, { marginTop: verticalScale(16) }]}
           onPress={fetchInventoryItems}
         >
           <Text style={styles.confirmButtonText}>Try Again</Text>
@@ -577,13 +549,6 @@ export default function InventoryManagementScreen() {
     0
   );
   const combinedTotalSelected = previousTotalSelected + totalSelected;
-
-  // {showFinalReview ? (
-  //  <FinalReviewScreen selectedInventory={finalInventory} />
-
-  // ) : (
-  //   <InventoryManagementScreen/>
-  // )}
 
   return (
     <>
@@ -689,7 +654,7 @@ export default function InventoryManagementScreen() {
         </ScrollView>
 
         {/* Selected Items Summary & Confirm Button */}
-       
+
         <View style={styles.bottomSection}>
           <View style={styles.selectedSummary}>
             <View style={styles.summaryInfo}>
@@ -713,20 +678,17 @@ export default function InventoryManagementScreen() {
           message={toast.message}
           onHide={() => setToast({ ...toast, visible: false })}
         />
-        
       </SafeAreaView>
     </>
   );
 }
 
-// ALL STYLES REMAIN EXACTLY THE SAME - NO CHANGES
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#F8FAFC",
   },
 
-  // Loading
   loadingContainer: {
     flex: 1,
     justifyContent: "center",
@@ -740,7 +702,6 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
 
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -798,7 +759,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
 
-  // Search
   searchSection: {
     paddingHorizontal: scale(16),
     paddingVertical: verticalScale(12),
@@ -822,7 +782,6 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
 
-  // Filters
   filterSection: {
     paddingHorizontal: scale(16),
     paddingBottom: verticalScale(12),
@@ -862,7 +821,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-  // Content
   content: {
     flex: 1,
   },
@@ -877,7 +835,6 @@ const styles = StyleSheet.create({
     letterSpacing: scale(1.5),
   },
 
-  // Item Card
   itemCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: scale(12),
@@ -1007,7 +964,6 @@ const styles = StyleSheet.create({
     marginLeft: scale(4),
   },
 
-  // Bottom Section
   bottomSection: {
     backgroundColor: "#FFFFFF",
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -1058,7 +1014,6 @@ const styles = StyleSheet.create({
     marginLeft: scale(6),
   },
 
-  // Empty State
   emptyState: {
     alignItems: "center",
     paddingVertical: verticalScale(32),
