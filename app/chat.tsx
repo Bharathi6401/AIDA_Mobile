@@ -39,6 +39,7 @@ import {
   ExpoSpeechRecognitionModule,
 } from "expo-speech-recognition";
 import apiClient from "@/lib/apiClient";
+import ToastMessage from "@/components/toastmessage";
 
 interface FixStep {
   id: string;
@@ -93,6 +94,23 @@ export default function ChatScreen() {
   const [autoDetectLanguage, setAutoDetectLanguage] = useState<boolean>(true);
   const [languageAttempts, setLanguageAttempts] = useState<string[]>([]);
   const [showLanguageSelector, setShowLanguageSelector] = useState(false);
+  const [toast, setToast] = useState<{
+    visible: boolean;
+    message: string;
+    type: "success" | "error";
+  }>({
+    visible: false,
+    message: "",
+    type: "error",
+  });
+
+  const showToast = (message: string, type: "success" | "error" = "error") => {
+    setToast({ visible: true, message, type });
+  };
+
+  const hideToast = () => {
+    setToast({ ...toast, visible: false });
+  };
 
   // Speech Recognition Event Handlers
   useSpeechRecognitionEvent("start", () => {
@@ -114,8 +132,7 @@ export default function ChatScreen() {
 
       // If detected language doesn't match current language, inform user
       if (detectedLang !== currentLangCode && detectedLang !== "en") {
-        console.log(`Language mismatch detected: ${detectedLang} vs ${currentLangCode}`);
-      }
+          showToast(`Language mismatch detected: ${detectedLang} vs ${currentLangCode}`, "error");      }
 
       sendSpeechMessage(recordedTranscript.trim());
       setRecordedTranscript("");
@@ -130,7 +147,7 @@ export default function ChatScreen() {
   });
 
   useSpeechRecognitionEvent("error", (event) => {
-    console.error("Speech recognition error:", event.error);
+    showToast("Speech recognition error: Unable to recognize speech", "error");
     setIsRecording(false);
     setRecognizing(false);
     setRecordedTranscript("");
@@ -231,7 +248,7 @@ export default function ChatScreen() {
         );
       }
     } catch (error) {
-      console.error("Error requesting permissions:", error);
+       showToast("Error requesting microphone permissions", "error");
     }
   };
 
@@ -309,7 +326,7 @@ export default function ChatScreen() {
         setIsRecording(true);
       }
     } catch (error) {
-      console.error("Speech recognition error:", error);
+            showToast("Unable to start speech recognition. Please try again.", "error");
       setIsRecording(false);
       Alert.alert(
         "Speech Recognition Error",
@@ -412,19 +429,16 @@ export default function ChatScreen() {
         },
         onError: (error: any) => {
           setIsSpeaking((prev) => ({ ...prev, [messageId]: false }));
-          Alert.alert(
-            "Speech Error",
-            "Unable to read the message. Please try again."
-          );
+          showToast("Unable to read the message. Please try again.", "error");
+
         },
       });
     } catch (error) {
-      console.error("Speech error:", error);
+      showToast("Cannot processs the speech.", "error");
+      // console.error("Speech error:", error);
       setIsSpeaking((prev) => ({ ...prev, [messageId]: false }));
-      Alert.alert(
-        "Speech Error",
-        "Text-to-speech is not available on this device."
-      );
+      showToast("Text-to-speech is not available on this device.", "error");
+
     }
   };
 
@@ -492,7 +506,7 @@ export default function ChatScreen() {
 
     return response.data;
   } catch (error) {
-    console.error("API Error:", error);
+      showToast("Failed to send message. Please try again.", "error");
     throw error;
   }
 };
@@ -564,7 +578,7 @@ export default function ChatScreen() {
         setMessages((prev) => [...prev, botResponse]);
       })
       .catch((error) => {
-        console.error("Error sending message to API:", error);
+        // console.error("Error sending message to API:", error);
         setIsTyping(false);
         setMessages((prev) => [
           ...prev,
@@ -646,7 +660,7 @@ export default function ChatScreen() {
         setMessages((prev) => [...prev, botResponse]);
       })
       .catch((error) => {
-        console.error("Error sending speech message to API:", error);
+        // console.error("Error sending speech message to API:", error);
         setIsTyping(false);
         setMessages((prev) => [
           ...prev,
@@ -1049,6 +1063,12 @@ export default function ChatScreen() {
                   </Text>
                 </TouchableOpacity>
               ))}
+              <ToastMessage
+        type={toast.type}
+        message={toast.message}
+        visible={toast.visible}
+        onHide={hideToast}
+      />
             </ScrollView>
           </View>
         )}
