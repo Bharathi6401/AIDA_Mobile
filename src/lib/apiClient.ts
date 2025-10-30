@@ -3,7 +3,7 @@ import { refreshAccessToken } from "./authUtils";
 import { getTokens } from "../store/authStoreCore";
 
 const apiClient = axios.create({
-  baseURL: "http://192.168.0.7:8000/api/",
+  baseURL: "http://192.168.0.160:8000/api/",
   timeout: 10000,
 });
 
@@ -27,7 +27,7 @@ apiClient.interceptors.request.use(
         console.warn("Token refresh failed, request might be unauthorized");
       }
     } catch (error) {
-      console.error("Error refreshing token:", error);
+      // console.error("Error refreshing token:", error);
     }
 
     config.headers.Accept = config.headers.Accept ?? "application/json";
@@ -41,7 +41,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      console.error("Authentication failed, redirect to login");
+      // console.error("Authentication failed, redirect to login");
     }
 
     return Promise.reject(error);
