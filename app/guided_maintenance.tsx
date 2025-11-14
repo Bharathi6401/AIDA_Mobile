@@ -27,6 +27,7 @@ import {
 import { useFocusEffect } from 'expo-router';
 import { useRouter } from 'expo-router';
 import apiClient from '@/lib/apiClient';
+import CryptoJS from 'crypto-js';
 
 interface Message {
   id: string;
@@ -112,19 +113,52 @@ export default function GuidedMaintenance() {
   const handleBarCodeScanned = async ({ type, data }: { type: string; data: string }) => {
     setScanned(true);
 
+    const SECRET_KEY = "SKYRICH_USER"; // same as VITE_QR_ENCRYPTION_KEY
+
     try {
       let machineId: string | null = null;
       let parsedData: any = {};
 
-      if (data.startsWith("http")) {
+      // 1. Handle encrypted QR from web admin panel
+      if (data.startsWith("aida://encrypted/")) {
+        const encryptedText = data.replace("aida://encrypted/", "").trim();
+
+        try {
+          const decryptedBytes = CryptoJS.AES.decrypt(encryptedText, SECRET_KEY);
+          const decryptedString = decryptedBytes.toString(CryptoJS.enc.Utf8);
+
+          if (!decryptedString) {
+            throw new Error("Failed to decrypt QR code");
+          }
+
+          console.log("DECRYPTED URL => ", decryptedString);
+
+          const urlObj = new URL(decryptedString);
+          machineId = urlObj.searchParams.get("machine_id");
+
+          if (!machineId) throw new Error("Invalid decrypted QR — machine ID missing");
+
+          const response = await maintenanceService.getMachineById(parseInt(machineId));
+          parsedData = response;
+
+        } catch (decryptionError) {
+          console.error("Decryption error:", decryptionError);
+          throw new Error("Invalid encrypted QR code");
+        }
+      }
+
+      // 2. Old QR format (normal HTTP URL)
+      else if (data.startsWith("http")) {
         const urlObj = new URL(data);
         machineId = urlObj.searchParams.get("machine_id");
-
-        if (!machineId) throw new Error("The scanned QR code is not valid. Please scan a valid QR code");
+        if (!machineId) throw new Error("Invalid QR");
 
         const response = await maintenanceService.getMachineById(parseInt(machineId));
         parsedData = response;
-      } else {
+      }
+
+      // 3. If QR contains raw JSON or number
+      else {
         try {
           parsedData = JSON.parse(data);
           machineId = parsedData.id || parsedData.machineId;
@@ -136,6 +170,7 @@ export default function GuidedMaintenance() {
 
       if (!machineId) throw new Error("Machine ID missing");
 
+      // Navigate to task page
       setMachineData(parsedData);
       setShowScanner(false);
 
@@ -147,20 +182,11 @@ export default function GuidedMaintenance() {
         },
       });
 
-    } catch (err: any) {      
-      let errorMessage = "The scanned QR code is not valid. Please scan a valid QR code.";
-      
-      if (err.response) {
-        errorMessage = err.response.data?.message || "Failed to fetch machine data from server.";
-      } else if (err.request) {
-        errorMessage = "Network error. Please check your connection and try again.";
-      } else if (err.message) {
-        errorMessage = err.message;
-      }
-
+    } catch (err: any) {
+      console.error("QR Scan Error:", err);
       Alert.alert(
         "Scan Error",
-        errorMessage,
+        err.message || "Invalid QR code. Please try again.",
         [{ text: "OK", onPress: () => setScanned(false) }]
       );
     }
@@ -242,6 +268,10 @@ export default function GuidedMaintenance() {
   const backToMain = () => {
     setShowChat(false);
     setMessages([]);
+  };
+
+  const openChat = () => {
+    setShowChat(true);
   };
 
   const renderMessage = (message: Message) => (
@@ -375,13 +405,6 @@ export default function GuidedMaintenance() {
               The scanner will automatically detect the code
             </Text>
           </View>
-
-          {/* Add this error overlay */}
-          {/* {scanned && (
-            <View style={styles.errorOverlay}>
-              <Text style={styles.errorText}>Invalid QR code. Please try again</Text>
-            </View>
-          )} */}
         </CameraView>
       </View>
     );
@@ -454,10 +477,10 @@ export default function GuidedMaintenance() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <ArrowLeft size={24} color="#333" />
         </TouchableOpacity>
-        <View style={{ marginLeft: 12 }}>
+        <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Guided Maintenance</Text>
           <Text style={styles.headerSubtitle}>Start by scanning the machine code</Text>
         </View>
@@ -479,6 +502,16 @@ export default function GuidedMaintenance() {
             <Text style={styles.scanButtonText}>Scan QR Code</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Add Chat Option */}
+        {/* <TouchableOpacity style={styles.chatOption} onPress={openChat}>
+          <MessageCircle size={24} color="#4F46E5" />
+          <View style={styles.chatOptionText}>
+            <Text style={styles.chatOptionTitle}>AI Maintenance Assistant</Text>
+            <Text style={styles.chatOptionSubtitle}>Get help with maintenance procedures</Text>
+          </View>
+          <ArrowLeft size={20} color="#64748B" style={{ transform: [{ rotate: '180deg' }] }} />
+        </TouchableOpacity> */}
       </View>
     </View>
   );
@@ -499,7 +532,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: 30,
+    paddingTop: 60,
     paddingHorizontal: 16,
     paddingVertical: 14,
     backgroundColor: "#fff",
@@ -511,7 +544,7 @@ const styles = StyleSheet.create({
   },
   headerCenter: {
     flex: 1,
-    marginLeft: 8,
+    marginLeft: 12,
   },
   headerTitle: {
     fontSize: 20,
@@ -521,13 +554,6 @@ const styles = StyleSheet.create({
   headerSubtitle: {
     fontSize: 12,
     color: "#666",
-  },
-  headerActions: {
-    flexDirection: "row",
-  },
-  headerAction: {
-    padding: 8,
-    marginLeft: 4,
   },
   content: {
     flex: 1,
@@ -580,6 +606,32 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  chatOption: {
+    backgroundColor: '#fff',
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 20,
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  chatOptionText: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  chatOptionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1e293b',
+    marginBottom: 4,
+  },
+  chatOptionSubtitle: {
+    fontSize: 14,
+    color: '#64748b',
   },
   permissionContainer: {
     flex: 1,
@@ -825,22 +877,5 @@ const styles = StyleSheet.create({
   },
   sendButtonInactive: {
     backgroundColor: 'transparent',
-  },
-  errorOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-  },
-  errorText: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: '600',
-    textAlign: 'center',
-    paddingHorizontal: 20,
   },
 });

@@ -3,7 +3,7 @@ import { refreshAccessToken } from "./authUtils";
 import { getTokens } from "../store/authStoreCore";
 
 const apiClient = axios.create({
-  baseURL: "http://192.168.0.160:8000/api/",
+  baseURL: "http://14.96.233.132:8000/api/",
   timeout: 10000,
 });
 
