@@ -504,14 +504,14 @@ export default function GuidedMaintenance() {
         </View>
 
         {/* Add Chat Option */}
-        <TouchableOpacity style={styles.chatOption} onPress={openChat}>
+        {/* <TouchableOpacity style={styles.chatOption} onPress={openChat}>
           <MessageCircle size={24} color="#4F46E5" />
           <View style={styles.chatOptionText}>
             <Text style={styles.chatOptionTitle}>AI Maintenance Assistant</Text>
             <Text style={styles.chatOptionSubtitle}>Get help with maintenance procedures</Text>
           </View>
           <ArrowLeft size={20} color="#64748B" style={{ transform: [{ rotate: '180deg' }] }} />
-        </TouchableOpacity>
+        </TouchableOpacity> */}
       </View>
     </View>
   );
