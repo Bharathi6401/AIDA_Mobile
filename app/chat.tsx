@@ -495,7 +495,7 @@ export default function ChatScreen() {
     }
 
     const response = await apiClient.post(
-      "/api/ai_chat/v1/chat/ask",
+      "ai_chat/v1/chat/ask",
       payload,
       {
         headers: {
