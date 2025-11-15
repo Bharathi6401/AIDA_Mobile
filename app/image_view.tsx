@@ -27,7 +27,16 @@ const containerWidth = width - horizontalPadding * 2;
 export default function ImageViewerScreen() {
   const { files, keyName, Description, stepNumber, referenceId } =
     useLocalSearchParams();
+  console.log("Received params:", {
+    files,
+    keyName,
+    Description,
+    stepNumber,
+    referenceId
+  });
   const fileList = JSON.parse(files as any);
+    console.log("Parsed fileList:", fileList);
+
   const router = useRouter();
 
   const [currentIndex, setCurrentIndex] = useState(0);

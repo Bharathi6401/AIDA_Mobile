@@ -20,7 +20,7 @@ import ToastMessage from "@/components/toastmessage";
 
 interface MachineFile {
   id: number;
-  key: string;
+  fault_name: string;
   description: string;
   files: any[];
   is_completed: boolean;
@@ -95,7 +95,7 @@ export default function MachineFilesScreen() {
             pathname: "/image_view",
             params: {
               files: JSON.stringify(item.files),
-              keyName: item.key,
+              keyName: item.fault_name,
               stepNumber: index + 1,
               referenceId: item.id.toString(),
             },
@@ -105,7 +105,7 @@ export default function MachineFilesScreen() {
       >
         <View style={styles.taskHeader}>
           <Text style={styles.machineName} numberOfLines={1} ellipsizeMode="tail">
-            Step {index + 1} : {item.key}
+            Step {index + 1} : {item.fault_name}
           </Text>
           <View
             style={[
