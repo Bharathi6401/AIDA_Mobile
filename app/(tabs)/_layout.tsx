@@ -63,7 +63,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
         switch (route.name) {
           case 'home':
             IconComponent = Home;
-            label = 'Dashboard';
+            label = 'Home';
             break;
           case 'tasks':
             IconComponent = ClipboardList;

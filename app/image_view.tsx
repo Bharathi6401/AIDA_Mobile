@@ -25,11 +25,11 @@ const horizontalPadding = 20;
 const containerWidth = width - horizontalPadding * 2;
 
 export default function ImageViewerScreen() {
-  const { files, keyName, Description, stepNumber, referenceId } =
+  const { files, FaultName, Description, stepNumber, referenceId } =
     useLocalSearchParams();
   console.log("Received params:", {
     files,
-    keyName,
+    FaultName,
     Description,
     stepNumber,
     referenceId
@@ -107,7 +107,7 @@ export default function ImageViewerScreen() {
         requestData
       );
       if (response.data.success) {
-        showToast("success", `Step ${stepNumber}: ${keyName} Completed`);
+        showToast("success", `Step ${stepNumber}: ${FaultName} Completed`);
         setTimeout(() => {
           router.back();
         }, 1500);
@@ -374,7 +374,7 @@ export default function ImageViewerScreen() {
           <Ionicons name="arrow-back" size={24} color="#000" />
         </TouchableOpacity>
         <Text style={styles.headerTitle} numberOfLines={1}>
-          {keyName}
+          {FaultName}
         </Text>
       </View>
 

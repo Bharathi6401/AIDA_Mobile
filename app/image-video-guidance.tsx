@@ -52,12 +52,19 @@ export default function MachineFilesScreen() {
       const res = await apiClient.post("/maintenance/fetch-item/getfiles", {
         id: params.assetMasterId,
       });
+       
+      let result = [];
 
       if (Array.isArray(res.data)) {
-        setMachineData(res.data);
+        result = res.data;
+      } else if (Array.isArray(res.data.data)) {
+        result = res.data.data;
       }
+
+setMachineData(result);
+
     } catch (error) {
-      showToast("error","Failed to load machines. Please check your connection or try again later.");
+      showToast("error","Failed to load faults.Please check your connection or try again later.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -67,6 +74,7 @@ export default function MachineFilesScreen() {
   useEffect(() => {
     fetchMachineFiles();
   }, [params.assetMasterId]);
+  
 
   useFocusEffect(
     useCallback(() => {
@@ -95,7 +103,7 @@ export default function MachineFilesScreen() {
             pathname: "/image_view",
             params: {
               files: JSON.stringify(item.files),
-              keyName: item.fault_name,
+              FaultName: item.fault_name,
               stepNumber: index + 1,
               referenceId: item.id.toString(),
             },

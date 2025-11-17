@@ -920,6 +920,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: scale(8),
     elevation: 3,
+    paddingBottom:scale(30),
   },
   completeButton: {
     flexDirection: "row",
