@@ -51,9 +51,13 @@ const TaskItem = ({ item }: { item: Task }) => {
       case 1:
         return { text: "In Progress", color: "#1E90FF" };
       case 2:
+        return { text: "Yet to be approved", color: "#bc77c9" };
+      case 3:
         return { text: "Completed", color: "#32CD32" };
+      case 4:
+        return { text: "Rejected", color: "#d61d29" };
       default:
-        return { text: "Unknown", color: "#A9A9A9" };
+        return { text: "", color: "" };
     }
   };
 
